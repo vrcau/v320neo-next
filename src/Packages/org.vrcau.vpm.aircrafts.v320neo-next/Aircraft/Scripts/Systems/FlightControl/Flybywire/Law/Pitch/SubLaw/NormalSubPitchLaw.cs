@@ -23,13 +23,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
         private float _cStarToPitchRateIntegrator;
         private float _cStarToPitchRateLastError;
 
-        protected override float LawUpdate(float pilotPitchInput)
+        protected override float LawUpdate(float pilotPitchInput, bool isPrimary)
         {
             var cStarTarget = GetCStarTarget(pilotPitchInput);
-            return RunCStarToPitchRate(cStarTarget);
+            return RunCStarToPitchRate(cStarTarget, isPrimary);
         }
 
-        private float RunCStarToPitchRate(float cStarTarget)
+        private float RunCStarToPitchRate(float cStarTarget, bool isPrimary)
         {
             var kp = cStarToPitchRateKp;
             var ki = cStarToPitchRateKi;
@@ -42,8 +42,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
             var pitchRateOutput = FlightControlLaw.RunPid(
                 cStarTarget, currentCStar,
                 ref _cStarToPitchRateIntegrator, ref _cStarToPitchRateLastError, kp, ki, kd,
-                cStarToPitchRateKdMinIntegrator, cStarToPitchRateKdMaxIntegrator,
-                weight == 0
+                cStarToPitchRateKdMinIntegrator, cStarToPitchRateKdMaxIntegrator
             );
 
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalLawIntegrator,

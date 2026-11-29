@@ -20,7 +20,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
         private float _aoaProtectionLastError;
         private float _aoaToPitchRateIntegrator;
 
-        protected override float LawUpdate(float pilotPitchInput)
+        protected override float LawUpdate(float pilotPitchInput, bool isPrimary)
         {
             var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
             var maxAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxAoa);

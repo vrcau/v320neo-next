@@ -1,5 +1,4 @@
 ﻿using UdonSharp;
-using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 
 namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubLaw
@@ -7,14 +6,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public abstract class SubPitchLaw : AbstractAvionicsBusClient
     {
-        public float weight = 1;
-        private float _lastWeight;
+        private bool _lastIsPrimary;
 
-        public float RunLaw(float pilotPitchInput)
+        public float RunLaw(float pilotPitchInput, bool isPrimary)
         {
-            if (!Mathf.Approximately(weight, _lastWeight))
+            if (isPrimary != _lastIsPrimary)
             {
-                if (weight > 0)
+                if (isPrimary)
                 {
                     OnLawActivated();
                 }
@@ -24,10 +22,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
                 }
             }
 
-            return LawUpdate(pilotPitchInput) * weight;
+            _lastIsPrimary = isPrimary;
+
+            return LawUpdate(pilotPitchInput, isPrimary);
         }
 
-        protected abstract float LawUpdate(float pilotPitchInput);
+        protected abstract float LawUpdate(float pilotPitchInput, bool isPrimary);
 
         protected virtual void OnLawActivated()
         {
