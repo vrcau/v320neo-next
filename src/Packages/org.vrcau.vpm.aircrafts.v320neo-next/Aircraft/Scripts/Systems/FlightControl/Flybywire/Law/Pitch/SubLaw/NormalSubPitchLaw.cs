@@ -1,13 +1,13 @@
-﻿using UnityEngine;
+﻿using UdonSharp;
+using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 
-namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
+namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubLaw
 {
-    public partial class PitchLaw
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public sealed class NormalSubPitchLaw : SubPitchLaw
     {
-        [Header("Pitch Law PID")] [Header("C Star -> Pitch Rate")]
-        public float cStarToPitchRateKp = 1;
-
+        [Header("C Star -> Pitch Rate")] public float cStarToPitchRateKp = 1;
         public float cStarToPitchRateKi = 10;
         public float cStarToPitchRateKd = 0.05f;
         public float cStarToPitchRateKdMinIntegrator = -1;
@@ -16,26 +16,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         [Header("Pitch Attitude Limit")] public float pitchAttitudeLimitKp = 0.5f;
         [Header("High Speed Protection")] public float highSpeedProtectionKp = -0.3f;
 
-        private const float MaxPitchLimit = 25;
-        private const float MaxPitchLimitFlapFull = 15;
-        private const float MinPitchLimit = -15;
-
-        [Header("C Star Debug")]
-        public float currentCStar;
-        public float cStarTarget;
-        public float cStarError;
-        public float cStarToPitchRateIntegrator;
+        [Header("Attitude Protection")] public float maxPitchLimit = 25;
+        public float maxPitchLimitFlapFull = 15;
+        public float minPitchLimit = -15;
 
         private float _cStarToPitchRateIntegrator;
         private float _cStarToPitchRateLastError;
 
-        [Header("High Speed Protection Debug")]
-        public float highSpeedProtectionError;
-        public float highSpeedProtectionLastError;
-        public float highSpeedProtectionOutput;
-        public float highSpeedProtectionIntegrator;
+        protected override float LawUpdate(float pilotPitchInput, bool isPrimary)
+        {
+            var cStarTarget = GetCStarTarget(pilotPitchInput);
+            return RunCStarToPitchRate(cStarTarget, isPrimary);
+        }
 
-        private float RunCStarToPitchRate(float cStarTarget)
+        private float RunCStarToPitchRate(float cStarTarget, bool isPrimary)
         {
             var kp = cStarToPitchRateKp;
             var ki = cStarToPitchRateKi;
@@ -44,39 +38,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             var currentCStar = GetCStar();
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalLawTargetCStar, cStarTarget);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalLawCurrentCStar, currentCStar);
-            this.cStarTarget = cStarTarget;
-            this.currentCStar = currentCStar;
-            this.cStarError = cStarTarget - currentCStar;
-            this.cStarToPitchRateIntegrator = _cStarToPitchRateIntegrator;
 
             var pitchRateOutput = FlightControlLaw.RunPid(
                 cStarTarget, currentCStar,
                 ref _cStarToPitchRateIntegrator, ref _cStarToPitchRateLastError, kp, ki, kd,
-                cStarToPitchRateKdMinIntegrator, cStarToPitchRateKdMaxIntegrator,
-                _inAoAProtection
+                cStarToPitchRateKdMinIntegrator, cStarToPitchRateKdMaxIntegrator
             );
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalLawIntegrator, _cStarToPitchRateIntegrator);
+
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalLawIntegrator,
+                _cStarToPitchRateIntegrator);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalLawOutput, pitchRateOutput);
             return pitchRateOutput;
         }
 
-        private float GetCStar()
-        {
-            var gLoad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Vertical_G_Load);
-            var pitchRad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch) * Mathf.Deg2Rad;
-            var rollRad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll) * Mathf.Deg2Rad;
-            var pitchRateRad =
-                _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_PitchRateInDegPerSecond) * Mathf.Deg2Rad;
-
-            const float crossSpeed = 121.92f; // m/s 400ft/s~
-            const float gravity = 9.80665f;
-
-            var nzAero = gLoad - Mathf.Cos(pitchRad) / Mathf.Cos(rollRad);
-
-            return nzAero + (crossSpeed / gravity) * pitchRateRad;
-        }
-
-        private float GetFinalCStarTarget(float pilotPitchInput)
+        private float GetCStarTarget(float pilotPitchInput)
         {
             var flapPosition = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_SFCC_1_ActualFlapPosition);
             var pitch = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
@@ -108,22 +83,38 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                 // Max Speed vMax+16
                 var targetSpeed = vMax + pilotPitchInput * 10;
                 var speedError = targetSpeed - ias;
-                highSpeedProtectionError = speedError;
-                highSpeedProtectionOutput = speedError * highSpeedProtectionKp;
+                var output = speedError * highSpeedProtectionKp;
 
-                cStarTarget += Mathf.Clamp(highSpeedProtectionOutput, cStarMinLimit, cStarMaxLimit);;
+                cStarTarget += Mathf.Clamp(output, cStarMinLimit, cStarMaxLimit);
+                ;
             }
 
             // Pitch Attitude Limit
-            var maxPitchUpAngle = isFlapFull ? MaxPitchLimitFlapFull : MaxPitchLimit;
-            if (pitch > maxPitchUpAngle || pitch < MinPitchLimit)
+            var maxPitchUpAngle = isFlapFull ? maxPitchLimitFlapFull : maxPitchLimit;
+            if (pitch > maxPitchUpAngle || pitch < minPitchLimit)
             {
-                var pitchLimit = pitch > 0 ? maxPitchUpAngle : MinPitchLimit;
+                var pitchLimit = pitch > 0 ? maxPitchUpAngle : minPitchLimit;
                 var pitchLimitError = pitchLimit - pitch;
                 cStarTarget += pitchLimitError * pitchAttitudeLimitKp;
             }
 
             return Mathf.Clamp(cStarTarget, cStarMinLimit, cStarMaxLimit);
+        }
+
+        private float GetCStar()
+        {
+            var gLoad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Vertical_G_Load);
+            var pitchRad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch) * Mathf.Deg2Rad;
+            var rollRad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll) * Mathf.Deg2Rad;
+            var pitchRateRad =
+                _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_PitchRateInDegPerSecond) * Mathf.Deg2Rad;
+
+            const float crossSpeed = 121.92f; // m/s 400ft/s~
+            const float gravity = 9.80665f;
+
+            var nzAero = gLoad - Mathf.Cos(pitchRad) / Mathf.Cos(rollRad);
+
+            return nzAero + (crossSpeed / gravity) * pitchRateRad;
         }
     }
 }
