@@ -1,76 +1,74 @@
 ﻿using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubLaw;
 
 namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 {
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
-    public sealed partial class PitchLaw : AbstractAvionicsBusClient
+    public sealed class PitchLaw : AbstractAvionicsBusClient
     {
-        [Header("Pitch Rate -> Sacc Output")]
-        public float pitchRateToSaccInputKp = -1;
-        public float pitchRateToSaccInputKi = -1;
-        public float pitchRateToSaccInputKd = -0.02f;
-        public float pitchRateToSaccInputMinIntegrator = -1;
-        public float pitchRateToSaccInputMaxIntegrator = 1;
+        private PitchRateLaw _pitchRateLaw;
 
-        [Header("Pitch Law PID")] [Header("C Star -> Pitch Rate")]
-        public float cStarToPitchRateKp = 1;
+        private SubPitchLaw _normalSubPitchLaw;
+        private SubPitchLaw _aoaSubPitchLaw;
 
-        public float cStarToPitchRateKi = 10;
-        public float cStarToPitchRateKd = 0.05f;
-        public float cStarToPitchRateKdMinIntegrator = -1;
-        public float cStarToPitchRateKdMaxIntegrator = 1;
+        private bool _inAoAProtection;
+        private float _lastAoaProtectionWeight;
 
-        [Header("Pitch Attitude Limit")] public float pitchAttitudeLimitKp = 0.5f;
-        [Header("High Speed Protection")] public float highSpeedProtectionKp = -0.3f;
+        public void InitLaw()
+        {
+            _pitchRateLaw = GetComponentInChildren<PitchRateLaw>();
 
-        [Header("Aoa -> Pitch Rate")]
-        public float aoaToPitchRateKp = 1;
-        public float aoaToPitchRateKi = 10;
-        public float aoaToPitchRateKd = 0.05f;
-        public float aoaToPitchRateKdMaxIntegrator = 1;
-        public float aoaToPitchRateKdMinIntegrator = -1;
-
-        private float _pitchRateToSaccInputIntegrator;
-        private float _pitchRateToSaccInputLastError;
+            _normalSubPitchLaw = GetComponentInChildren<NormalSubPitchLaw>();
+            _aoaSubPitchLaw = GetComponentInChildren<AoaSubPitchLaw>();
+        }
 
         public float RunPitchLaw(float pilotPitchInput)
         {
-            var cStarTarget = GetFinalCStarTarget(pilotPitchInput);
-            var targetPitchRate = RunCStarToPitchRate(cStarTarget);
+            var targetPitchRate = _normalSubPitchLaw.RunLaw(pilotPitchInput);
 
             var highAoaProtectionWeight = GetHighAoaProtectionWeight();
             if (highAoaProtectionWeight > 0)
             {
                 targetPitchRate = targetPitchRate * (1 - highAoaProtectionWeight) +
-                                  RunHighAoaProtection(pilotPitchInput) * highAoaProtectionWeight;
+                                  _aoaSubPitchLaw.RunLaw(pilotPitchInput) * highAoaProtectionWeight;
             }
 
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateTarget, targetPitchRate);
-            var outputToSacc = RunPitchRateToSaccOutput(targetPitchRate);
+            var outputToSacc = _pitchRateLaw.RunLaw(targetPitchRate);
 
             if (!_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_LandingGear_Sync_GearLeverUp))
                 return pilotPitchInput;
             return outputToSacc;
         }
-        
-        private float RunPitchRateToSaccOutput(float pitchRateTarget)
+
+        private float GetHighAoaProtectionWeight()
         {
-            var kp = pitchRateToSaccInputKp;
-            var ki = pitchRateToSaccInputKi;
-            var kd = pitchRateToSaccInputKd;
+            var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
+            var protectionAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
 
-            var currentPitchRate =
-                _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_PitchRateInDegPerSecond);
+            if (!_inAoAProtection)
+            {
+                _inAoAProtection = aoa > protectionAoa;
+            }
+            else if (aoa < protectionAoa - 0.5f)
+            {
+                _inAoAProtection = false;
+            }
 
-            var pitchRateRawOutput = FlightControlLaw.RunPid(
-                pitchRateTarget, currentPitchRate,
-                ref _pitchRateToSaccInputIntegrator, ref _pitchRateToSaccInputLastError, kp, ki, kd,
-                pitchRateToSaccInputMinIntegrator, pitchRateToSaccInputMaxIntegrator
-            );
+            var weightTarget = _inAoAProtection ? 1 : 0;
+            var weightMaxDelta = Time.fixedDeltaTime * 1.5f;
 
-            return Mathf.Clamp(pitchRateRawOutput, -1f, 1f);
+            var weight =
+                Mathf.MoveTowards(_lastAoaProtectionWeight, weightTarget, weightMaxDelta);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_HighAoAProtectionWeight, weight);
+            _lastAoaProtectionWeight = weight;
+
+            _normalSubPitchLaw.weight = 1 - weight;
+            _aoaSubPitchLaw.weight = weight;
+
+            return weight;
         }
     }
 }
