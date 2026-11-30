@@ -29,9 +29,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
         [NonSerialized] public bool isTrimUpHold;
         [NonSerialized] public bool isTrimDownHold;
 
-        // 菜单项 isActivatedVariableName
-        [NonSerialized] [PublicAPI] public bool autoTrimActive;
-
         // 菜单项 titleVariableName
         [NonSerialized] public string trimDisplayString;
 
@@ -45,12 +42,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
         private bool _hasPendingTrim;
 
         private bool _hasReadStatus;
-        private bool _lastAutoTrimActive;
         private float _lastTrim;
-
-        /// <summary>Auto Trim 状态本身（总线即状态，读写同一个 id）。</summary>
-        private const AvionicsBusBoolDataIds AutoTrimActiveId =
-            AvionicsBusBoolDataIds.V32NN_Infrequent_ElevatorTrim_Sync_AutoTrimActive;
 
         /// <summary>配平位置本身（总线即状态，本类直接写、轮询读）。</summary>
         private const AvionicsBusFloatDataIds TrimPositionId =
@@ -64,16 +56,13 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
 
         private void UpdateStatus()
         {
-            var autoTrim = _ReadBool(AutoTrimActiveId);
             var trim = _ReadFloat(TrimPositionId);
 
-            if (_hasReadStatus && autoTrim == _lastAutoTrimActive && Mathf.Approximately(trim, _lastTrim)) return;
+            if (_hasReadStatus && Mathf.Approximately(trim, _lastTrim)) return;
 
             _hasReadStatus = true;
-            _lastAutoTrimActive = autoTrim;
             _lastTrim = trim;
 
-            autoTrimActive = autoTrim;
             trimDisplayString = (trim > 0 ? "UP" : "DOWN") + " " + Mathf.Abs(trim).ToString("f2");
         }
 
@@ -136,13 +125,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
             }
 
             WriteTrim(_pendingTrim + step);
-        }
-
-        [PublicAPI]
-        public void _ToggleAutoTrim()
-        {
-            // 总线即状态：直接取反总线上的值，不依赖本类轮询出来的镜像
-            _WriteAndNotifyBool(AutoTrimActiveId, !_ReadBool(AutoTrimActiveId));
         }
     }
 }

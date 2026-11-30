@@ -162,10 +162,6 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoStart_Sync_Start,
         V32NN_Infrequent_AutoStart_IndicatorActivated,
 
-        // ATA27. Flight Control / Elevator Trim (FlightMenu)
-        // Auto Trim 状态本身（总线即状态），由 ElevatorTrimAvionicsBusSync 做网络同步
-        V32NN_Infrequent_ElevatorTrim_Sync_AutoTrimActive,
-
         // ATA22. Auto Flight / Auto Thrust (FlightMenu)
         // Engage 只是「按了一次 Toggle A/THR」的目标状态：接通状态只在 owner 本地有意义，
         // 因此 **不做网络同步**（无 _Sync_、无 Sync 类），谁按谁本地应用、只有 owner 生效。
