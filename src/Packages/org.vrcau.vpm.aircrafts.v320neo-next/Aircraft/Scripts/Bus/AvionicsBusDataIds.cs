@@ -55,7 +55,15 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_Engine_Both_ThrustLever,
 
         // ATA27. Flight Control / FlyByWire Debug
-        V32NN_Frequent_FlyByWireDebug_HighAoAProtectionWeight,
+        V32NN_Frequent_FlyByWireDebug_DirectWeight,
+        V32NN_Frequent_FlyByWireDebug_PitchRateWeight,
+
+        V32NN_Frequent_FlyByWireDebug_FlareWeight,
+        V32NN_Frequent_FlyByWireDebug_NormalWeight,
+        V32NN_Frequent_FlyByWireDebug_AoAWeight,
+
+        V32NN_Frequent_FlyByWireDebug_PitchRateOutput,
+
         V32NN_Frequent_FlyByWireDebug_HighAoAProtectionOutput,
         V32NN_Frequent_FlyByWireDebug_HighAoAProtectionTargetAoA,
         V32NN_Frequent_FlyByWireDebug_HighAoAProtectionIntegrator,
