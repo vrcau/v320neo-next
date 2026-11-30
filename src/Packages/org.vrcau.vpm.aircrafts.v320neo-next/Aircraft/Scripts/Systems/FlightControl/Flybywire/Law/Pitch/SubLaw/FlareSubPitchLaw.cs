@@ -7,7 +7,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
     {
         protected override float LawUpdate(float pilotPitchInput, bool isPrimary)
         {
-            return pilotPitchInput;
+            // TODO: Actual Flare Law
+            return 0;
         }
     }
 }
