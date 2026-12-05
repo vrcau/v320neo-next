@@ -70,8 +70,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_PitchRateInDegPerSecond,
                 pitchRateInDegPerSecond);
 
+            var oldroll = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll);
             var roll = -_saccEntityTransform.eulerAngles.z;
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll, roll < -180 ? 360 + roll : roll);
+            roll = roll < -180 ? 360 + roll : roll;
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll, roll);
+
+            var rollRateInDegPerSecond = (roll - oldroll) / Time.fixedDeltaTime;
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond,
+                rollRateInDegPerSecond);
         }
     }
 }

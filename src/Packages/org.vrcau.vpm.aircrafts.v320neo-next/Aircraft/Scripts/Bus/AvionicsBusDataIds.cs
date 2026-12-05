@@ -47,6 +47,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_ADIRS_IR_1_Pitch,
         V32NN_Frequent_ADIRS_IR_1_PitchRateInDegPerSecond,
         V32NN_Frequent_ADIRS_IR_1_Roll,
+        V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond,
 
         // ATA34. Navigation / Radio Altimeter
         V32NN_Frequent_RA_1_RadioAltitude,
