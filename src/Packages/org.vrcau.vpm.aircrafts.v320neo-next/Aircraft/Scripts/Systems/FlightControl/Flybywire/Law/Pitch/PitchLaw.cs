@@ -77,16 +77,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
         #region State Machine
 
-        private float _lastOnGroundAt = -1;
+        private float _lastOnGroundAt;
 
         private void RunStateMachine()
         {
             var aircraftOnGround = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
             var radioAltitude = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
             var pitch = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
-
-            var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
-            var protectionAoA = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
 
             var currentTime = Time.time;
 
@@ -101,6 +98,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     _lastOnGroundAt = 0;
                 }
             }
+            
+            var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
+            var protectionAoA = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
+            var overProtectionAoA = aoa > (protectionAoA + 1);
 
             switch (_pitchLawCurrentState)
             {
@@ -116,6 +117,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
                     break;
                 case PitchLawState.Flight:
+                    if (overProtectionAoA)
+                    {
+                        RequestStateTransition(PitchLawState.HighAoA, 1);
+                        break;
+                    }
+
                     if (radioAltitude <= 50)
                     {
                         RequestStateTransition(PitchLawState.Flare, 1);
@@ -124,17 +131,35 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     {
                         RequestStateTransition(PitchLawState.Flight, 0);
                     }
-
                     break;
                 case PitchLawState.HighAoA:
+                    if (protectionAoA - aoa > 0.5)
+                    {
+                        if (radioAltitude <= 50)
+                        {
+                            RequestStateTransition(PitchLawState.Flare, 1);
+                        }
+                        else
+                        {
+                            RequestStateTransition(PitchLawState.Flight, 1);
+                        }
+                    }
                     break;
                 case PitchLawState.Flare:
                     var onGroundFor = _lastOnGroundAt - currentTime;
                     if (radioAltitude > 50)
                     {
                         RequestStateTransition(PitchLawState.Flight, 1);
+                        break;
                     }
-                    else if (pitch < 2.5 && onGroundFor >= 5)
+
+                    if (overProtectionAoA)
+                    {
+                        RequestStateTransition(PitchLawState.HighAoA, 1);
+                        break;
+                    }
+
+                    if (pitch < 2.5 && onGroundFor >= 5)
                     {
                         RequestStateTransition(PitchLawState.Ground, 5);
                     }
@@ -188,32 +213,5 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         }
 
         #endregion
-
-        private float GetHighAoaProtectionWeight()
-        {
-            var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
-            var protectionAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
-
-            if (!_inAoAProtection)
-            {
-                _inAoAProtection = aoa > protectionAoa;
-            }
-            else if (aoa < protectionAoa - 0.5f)
-            {
-                _inAoAProtection = false;
-            }
-
-            var weightTarget = _inAoAProtection ? 1 : 0;
-            var weightMaxDelta = Time.fixedDeltaTime * 1.5f;
-
-            var weight =
-                Mathf.MoveTowards(_lastAoaProtectionWeight, weightTarget, weightMaxDelta);
-            _lastAoaProtectionWeight = weight;
-
-            // _normalSubPitchLaw.weight = 1 - weight;
-            // _aoaSubPitchLaw.weight = weight;
-
-            return weight;
-        }
     }
 }
