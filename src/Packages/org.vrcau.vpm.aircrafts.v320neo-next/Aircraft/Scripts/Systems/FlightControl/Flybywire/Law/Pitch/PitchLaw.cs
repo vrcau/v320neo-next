@@ -45,7 +45,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
         public float RunPitchLaw(float pilotPitchInput)
         {
-            RunStateMachine();
+            RunStateMachine(pilotPitchInput);
 
             var directWeight = Mathf.Max(WeightDirectMode, WeightFlareLaw);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_DirectWeight, directWeight);
@@ -78,8 +78,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         #region State Machine
 
         private float _lastOnGroundAt;
+        private float _pilotPitchInputLowerThanLowestExitAoAThresholdAt;
+        private bool _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame;
 
-        private void RunStateMachine()
+        private void RunStateMachine(float pilotPitchInput)
         {
             var aircraftOnGround = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
             var radioAltitude = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
@@ -98,10 +100,43 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     _lastOnGroundAt = 0;
                 }
             }
-            
+
             var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
             var protectionAoA = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
-            var overProtectionAoA = aoa > (protectionAoA + 1);
+            var maxAoA = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxAoa);
+
+            if (pilotPitchInput < -0.03125f)
+            {
+                if (!_isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame)
+                {
+                    _pilotPitchInputLowerThanLowestExitAoAThresholdAt = currentTime;
+                    _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame = true;
+                }
+            }
+            else
+            {
+                _pilotPitchInputLowerThanLowestExitAoAThresholdAt = 0;
+                _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame = false;
+            }
+
+            var pilotPitchInputLowerThanLowestExitAoAThresholdFor =
+                _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame
+                    ? currentTime - _pilotPitchInputLowerThanLowestExitAoAThresholdAt
+                    : -1;
+
+            var shouldEnterHighAoAProtection = (
+                aoa > protectionAoA &&
+                (
+                    aoa >= maxAoA ||
+                    // Exit High AoA Condition
+                    !(
+                        (pilotPitchInput < -0.03125f &&
+                         pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f) &&
+                        pilotPitchInput < -0.5f &&
+                        (radioAltitude < 200 && pilotPitchInput < 0.5f)
+                    )
+                )
+            );
 
             switch (_pitchLawCurrentState)
             {
@@ -117,7 +152,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
                     break;
                 case PitchLawState.Flight:
-                    if (overProtectionAoA)
+                    if (shouldEnterHighAoAProtection)
                     {
                         RequestStateTransition(PitchLawState.HighAoA, 1);
                         break;
@@ -129,11 +164,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     }
                     else
                     {
-                        RequestStateTransition(PitchLawState.Flight, 0);
+                        RequestStateTransition(PitchLawState.Flight, 1);
                     }
+
                     break;
                 case PitchLawState.HighAoA:
-                    if (protectionAoA - aoa > 0.5)
+                    if (aoa < protectionAoA - 0.5f ||
+                        pilotPitchInput < -0.5f ||
+                        (aoa < maxAoA && pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f) ||
+                        (radioAltitude < 200f && pilotPitchInput < 0.5f && aoa < protectionAoA - 2)
+                       )
                     {
                         if (radioAltitude <= 50)
                         {
@@ -144,26 +184,28 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                             RequestStateTransition(PitchLawState.Flight, 1);
                         }
                     }
+
                     break;
                 case PitchLawState.Flare:
                     var onGroundFor = _lastOnGroundAt - currentTime;
+                    if (pitch < 2.5 && onGroundFor >= 5)
+                    {
+                        RequestStateTransition(PitchLawState.Ground, 5);
+                    }
+
+                    if (shouldEnterHighAoAProtection)
+                    {
+                        RequestStateTransition(PitchLawState.HighAoA, 1);
+                        break;
+                    }
+
                     if (radioAltitude > 50)
                     {
                         RequestStateTransition(PitchLawState.Flight, 1);
                         break;
                     }
 
-                    if (overProtectionAoA)
-                    {
-                        RequestStateTransition(PitchLawState.HighAoA, 1);
-                        break;
-                    }
-
-                    if (pitch < 2.5 && onGroundFor >= 5)
-                    {
-                        RequestStateTransition(PitchLawState.Ground, 5);
-                    }
-
+                    RequestStateTransition(PitchLawState.Flare, 1);
                     break;
                 default:
                     Debug.LogWarning("Pitch law are in invalid state, this shouldn't happen.", this);
