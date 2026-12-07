@@ -38,6 +38,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
 
         private void FixedUpdate()
         {
+            var entityTransformUp = _saccEntityTransform.up;
+            var entityTransformForward = _saccEntityTransform.forward;
+
             var entityPositionY = _saccEntityTransform.position.y;
             var airVehicleVelocity = airVehicle.CurrentVel;
 
@@ -59,6 +62,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
                 _WriteFloat(_machNumberId, airSpeedInMeter * 295f);
             }
 
+            _WriteFloat(
+                AvionicsBusFloatDataIds.V32NN_Frqeuent_ADIRS_ADR_1_DynamicPressure,
+                1.225f * airVehicle.Atmosphere
+            );
+
             _WriteFloat(_verticalGLoadId, airVehicle.VertGs);
 
             var oldPitch = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
@@ -78,6 +86,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             var rollRateInDegPerSecond = (roll - oldroll) / Time.fixedDeltaTime;
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond,
                 rollRateInDegPerSecond);
+
+            var beta = Vector3.SignedAngle(
+                entityTransformForward,
+                Vector3.ProjectOnPlane(airVehicleVelocity, entityTransformUp),
+                entityTransformUp
+            );
+
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Beta, beta);
         }
     }
 }

@@ -63,6 +63,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral.Su
                 pilotInputWeight * (15f * pilotRollInput) +
                 protectionRollRate;
 
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWire_Internal_TargetRollRate, targetRollRate);
+
             var rollRate = -_ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond);
             rollOutput = Mathf.Clamp(FlightControlLaw.RunPid(
                 targetRollRate, rollRate,
