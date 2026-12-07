@@ -41,12 +41,16 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_ADIRS_ADR_1_VerticalSpeedFeetPerMinute,
         V32NN_Frequent_ADIRS_ADR_1_MachNumber,
         V32NN_Frequent_ADIRS_ADR_1_AoA,
+        V32NN_Frqeuent_ADIRS_ADR_1_DynamicPressure,
 
         // ATA34. Navigation / ADIRS / IR
         V32NN_Frequent_ADIRS_IR_1_Vertical_G_Load,
         V32NN_Frequent_ADIRS_IR_1_Pitch,
         V32NN_Frequent_ADIRS_IR_1_PitchRateInDegPerSecond,
         V32NN_Frequent_ADIRS_IR_1_Roll,
+        V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond,
+        V32NN_Frequent_ADIRS_IR_1_Beta,
+        V32NN_Frequent_ADIRS_IR_1_YawRate,
 
         // ATA34. Navigation / Radio Altimeter
         V32NN_Frequent_RA_1_RadioAltitude,
@@ -72,6 +76,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_FlyByWireDebug_NormalLawCurrentCStar,
         V32NN_Frequent_FlyByWireDebug_NormalLawIntegrator,
         V32NN_Frequent_FlyByWireDebug_PitchRateTarget,
+        
+        V32NN_Frequent_FlyByWire_Internal_TargetRollRate,
+
         // ATA27. Flight Control / Flaps & Elevator Trim
         // 襟翼移动期间每帧都会变：只写不 Notify，由 FlapFlightMenuController 轮询后自行算状态文本
         V32NN_Frequent_Flap_SlatAngle,

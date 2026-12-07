@@ -1,6 +1,8 @@
 ﻿using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral;
+using VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch;
 
 namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law
 {
@@ -9,13 +11,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law
     public sealed partial class FlightControlLaw : AbstractAvionicsBusClient
     {
         // Use variable in partial will mess up version control due to u# bugs.....
-        private Pitch.PitchLaw _pitchLaw;
+        private PitchLaw _pitchLaw;
+        private LateralLaw _lateralLaw;
 
         private void Start()
         {
-            _pitchLaw = GetComponentInChildren<Pitch.PitchLaw>();
+            _pitchLaw = GetComponentInChildren<PitchLaw>();
+            _lateralLaw = GetComponentInChildren<LateralLaw>();
 
             _pitchLaw.InitLaw();
+            _lateralLaw.InitLaw();
         }
 
         private void FixedUpdate()
@@ -26,8 +31,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law
             var pilotInput = GetPilotInput();
 
             var pitchOutput = _pitchLaw.RunPitchLaw(pilotInput.x);
-            var rollOutput = RunRollLaw(pilotInput.z);
-            var yawOutput = RunYawLaw(pilotInput.y);
+            _lateralLaw.RunLateralLaw(
+                pilotInput.z, pilotInput.y,
+                out var rollOutput, out var yawOutput
+            );
 
             _WriteVector3(
                 AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_FinalPilotInputToSacc,
