@@ -47,7 +47,9 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
         internal static List<BusBinding> FindSceneBuses()
         {
             var result = new List<BusBinding>();
-            AvionicsBus[] buses = UnityEngine.Object.FindObjectsOfType<AvionicsBus>(true);
+            AvionicsBus[] buses = UnityEngine.Object.FindObjectsByType<AvionicsBus>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
 
             for (int i = 0; i < buses.Length; i++)
             {

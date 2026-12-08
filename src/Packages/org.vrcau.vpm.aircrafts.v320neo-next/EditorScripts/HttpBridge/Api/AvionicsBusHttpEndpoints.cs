@@ -39,7 +39,8 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
         public AvionicsBusHttpEndpoints(IAvionicsBusBridgeRuntime runtime)
         {
             _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
-            _cachedSchemaJson = AvionicsBusHttpJson.BuildSchemaJson(AvionicsBusParamCatalog.GetAll());
+            SchemaResponse schema = AvionicsBusHttpModelMapper.ToSchemaResponse(AvionicsBusParamCatalog.GetAll());
+            _cachedSchemaJson = HttpJsonSerializer.Serialize(schema);
         }
 
         public void Register(LocalHttpServer server)
@@ -63,27 +64,30 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
         private Task HandleStatusAsync(HttpRequestContext ctx, CancellationToken ct)
         {
             AvionicsBusInfo[] buses = _runtime.Buffer.GetBuses();
-            string json = AvionicsBusHttpJson.BuildStatusJson(
-                _runtime.IsPlaying,
-                _runtime.SamplingPhase.ToString(),
-                _runtime.Buffer.Capacity,
-                _runtime.AllowWrite,
-                buses.Length,
-                _runtime.Server.ActiveSseConnections,
-                _runtime.Sampler.TotalSamplesCaptured);
+            var dto = new StatusResponse
+            {
+                IsPlaying = _runtime.IsPlaying,
+                Sampling = _runtime.SamplingPhase.ToString(),
+                BufferCapacity = _runtime.Buffer.Capacity,
+                AllowWrite = _runtime.AllowWrite,
+                BusCount = buses.Length,
+                ActiveSseConnections = _runtime.Server.ActiveSseConnections,
+                TotalSamples = _runtime.Sampler.TotalSamplesCaptured,
+                ServerTimeUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)
+            };
 
-            return ctx.WriteJsonAsync(json, 200);
+            return ctx.WriteJsonAsync(dto, 200);
         }
 
         private Task HandleBusesAsync(HttpRequestContext ctx, CancellationToken ct)
         {
-            string json = AvionicsBusHttpJson.BuildBusesJson(_runtime.Buffer.GetBuses());
-            return ctx.WriteJsonAsync(json, 200);
+            BusesResponse dto = AvionicsBusHttpModelMapper.ToBusesResponse(_runtime.Buffer.GetBuses());
+            return ctx.WriteJsonAsync(dto, 200);
         }
 
         private Task HandleSchemaAsync(HttpRequestContext ctx, CancellationToken ct)
         {
-            return ctx.WriteJsonAsync(_cachedSchemaJson, 200);
+            return ctx.WriteRawJsonAsync(_cachedSchemaJson, 200);
         }
 
         private Task HandleSnapshotAsync(HttpRequestContext ctx, CancellationToken ct)
@@ -104,15 +108,14 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                 return ctx.WriteErrorAsync(400, keyError);
             }
 
-            string json = AvionicsBusHttpJson.BuildSnapshotJson(
+            SnapshotResponse dto = AvionicsBusHttpModelMapper.ToSnapshotResponse(
                 busId,
                 _runtime.SamplingPhase.ToString(),
                 latest,
                 entries,
-                null,
-                out _);
+                null);
 
-            return ctx.WriteJsonAsync(json, 200);
+            return ctx.WriteJsonAsync(dto, 200);
         }
 
         private async Task HandleStreamAsync(HttpRequestContext ctx, CancellationToken ct)
@@ -145,7 +148,6 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             using (_runtime.Server.TrackSseConnection())
             using (SseStreamWriter sse = ctx.BeginSseStream())
             {
-                // 立即发一条连接确认注释，触发客户端 EventSource.onopen
                 if (!await sse.SendCommentAsync("connected", ct).ConfigureAwait(false))
                 {
                     return;
@@ -168,7 +170,6 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                             hasActiveBus = true;
                             lastSentLatestFrame = null;
 
-                            // 首次连上且没有 Last-Event-ID 时，batch 模式从当前最新位置往前最多取 1 帧作为起点
                             if (lastSeq == 0 && mode == "batch")
                             {
                                 long currentSeq = _runtime.Buffer.GetLatestSeq(activeBusId);
@@ -182,16 +183,16 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                             if (frames.Count > 0)
                             {
                                 long newestSeq = frames[frames.Count - 1].Seq;
-                                string payload = AvionicsBusHttpJson.BuildBatchJson(
+                                BatchResponse dto = AvionicsBusHttpModelMapper.ToBatchResponse(
                                     activeBusId,
                                     _runtime.SamplingPhase.ToString(),
                                     frames,
                                     entries,
                                     dropped);
 
-                                bool ok = await sse.SendEventAsync(
+                                bool ok = await sse.SendJsonEventAsync(
                                     "batch",
-                                    payload,
+                                    dto,
                                     newestSeq.ToString(CultureInfo.InvariantCulture),
                                     ct).ConfigureAwait(false);
 
@@ -206,19 +207,18 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                             if (latest != null && latest.Seq > lastSeq)
                             {
                                 AvionicsBusFrame diffBase = diff ? lastSentLatestFrame : null;
-                                string payload = AvionicsBusHttpJson.BuildSnapshotJson(
+                                SnapshotResponse dto = AvionicsBusHttpModelMapper.ToSnapshotResponse(
                                     activeBusId,
                                     _runtime.SamplingPhase.ToString(),
                                     latest,
                                     entries,
-                                    diffBase,
-                                    out int writtenCount);
+                                    diffBase);
 
-                                if (!diff || diffBase == null || writtenCount > 0)
+                                if (!diff || diffBase == null || dto.Values.Count > 0)
                                 {
-                                    bool ok = await sse.SendEventAsync(
+                                    bool ok = await sse.SendJsonEventAsync(
                                         "snapshot",
-                                        payload,
+                                        dto,
                                         latest.Seq.ToString(CultureInfo.InvariantCulture),
                                         ct).ConfigureAwait(false);
 
@@ -281,7 +281,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                 return;
             }
 
-            if (!AvionicsBusHttpJson.TryParseWriteRequest(body, out AvionicsBusWriteRequest request, out string parseError))
+            if (!AvionicsBusHttpModelMapper.TryParseWriteRequest(body, out AvionicsBusWriteRequest request, out string parseError))
             {
                 await ctx.WriteErrorAsync(400, parseError).ConfigureAwait(false);
                 return;
@@ -298,8 +298,8 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                         .ConfigureAwait(false);
 
                     int statusCode = result.Ok ? 200 : (result.Results.Count > 0 ? 207 : 400);
-                    string json = AvionicsBusHttpJson.BuildWriteResultJson(result);
-                    await ctx.WriteJsonAsync(json, statusCode).ConfigureAwait(false);
+                    WriteResponse dto = AvionicsBusHttpModelMapper.ToWriteResponse(result);
+                    await ctx.WriteJsonAsync(dto, statusCode).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
