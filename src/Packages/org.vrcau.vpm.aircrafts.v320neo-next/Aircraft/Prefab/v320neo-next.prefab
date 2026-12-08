@@ -54576,8 +54576,8 @@ MonoBehaviour:
   _udonSharpBackingUdonBehaviour: {fileID: 7135009880546979875}
   _avionicsBus: {fileID: 0}
   pitchRateToSaccInputKp: -1
-  pitchRateToSaccInputKi: -1
-  pitchRateToSaccInputKd: -0.02
+  pitchRateToSaccInputKi: -1.15
+  pitchRateToSaccInputKd: -0.1
   pitchRateToSaccInputMinIntegrator: -1
   pitchRateToSaccInputMaxIntegrator: 1
 --- !u!114 &7135009880546979875
@@ -63987,9 +63987,9 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 9171116001155722358}
   _avionicsBus: {fileID: 0}
-  cStarToPitchRateKp: 1
+  cStarToPitchRateKp: 1.5
   cStarToPitchRateKi: 10
-  cStarToPitchRateKd: 0.05
+  cStarToPitchRateKd: 0.0001
   cStarToPitchRateKdMinIntegrator: -1
   cStarToPitchRateKdMaxIntegrator: 1
   pitchAttitudeLimitKp: 0.5
