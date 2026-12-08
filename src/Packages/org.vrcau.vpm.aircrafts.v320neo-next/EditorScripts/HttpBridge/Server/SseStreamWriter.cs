@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace VAU.V320NeoNext.Editor.HttpBridge.Server
 {
     /// <summary>
-    /// Server-Sent Events (SSE) 流式写入器。
+    /// Server-Sent Events (SSE) stream writer.
     /// </summary>
     internal sealed class SseStreamWriter : IDisposable
     {

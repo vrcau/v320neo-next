@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace VAU.V320NeoNext.Editor.HttpBridge.Server
 {
     /// <summary>
-    /// 通用 HTTP 请求上下文封装，提供 Query 解析、Body 读取、JSON/HTML 响应以及 SSE 推流入口。
+    /// Generic HTTP request context wrapper providing query parsing, body reading, JSON/HTML responses, and SSE streaming.
     /// </summary>
     internal sealed class HttpRequestContext
     {
@@ -99,7 +99,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Server
                     total += read;
                     if (total > maxBytes)
                     {
-                        throw new InvalidOperationException("请求体超过大小限制。");
+                        throw new InvalidOperationException("Request body exceeds the size limit.");
                     }
 
                     memory.Write(buffer, 0, read);

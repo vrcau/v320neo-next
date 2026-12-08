@@ -9,7 +9,7 @@ using VAU.V320NeoNext.Editor.HttpBridge.UdonBridge;
 namespace VAU.V320NeoNext.Editor.HttpBridge.Api
 {
     /// <summary>
-    /// API 层与顶层服务之间的只读运行态契约。
+    /// Runtime contract exposed by the top-level bridge service to HTTP endpoints.
     /// </summary>
     internal interface IAvionicsBusBridgeRuntime
     {
@@ -22,7 +22,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
     }
 
     /// <summary>
-    /// AvionicsBus HTTP 接口层：向 <see cref="LocalHttpServer"/> 注册所有 /api/v1/* 与诊断页路由。
+    /// AvionicsBus HTTP API layer: registers all /api/v1/* endpoints and the built-in diagnostics page.
     /// </summary>
     internal sealed class AvionicsBusHttpEndpoints
     {
@@ -100,7 +100,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             AvionicsBusFrame latest = _runtime.Buffer.GetLatest(busId);
             if (latest == null)
             {
-                return ctx.WriteErrorAsync(503, "尚无采样数据（请确认已进入 Play Mode 且场景中存在 AvionicsBus）。");
+                return ctx.WriteErrorAsync(503, "No samples captured yet. Enter Play Mode and ensure an AvionicsBus exists in the scene.");
             }
 
             if (!TryResolveRequestedEntries(ctx, out IReadOnlyList<AvionicsBusParamEntry> entries, out string keyError))
@@ -129,7 +129,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             string mode = (ctx.GetQueryString("mode", "batch") ?? "batch").Trim().ToLowerInvariant();
             if (mode != "batch" && mode != "latest")
             {
-                await ctx.WriteErrorAsync(400, "无效的 mode 参数，仅支持 batch 或 latest。").ConfigureAwait(false);
+                await ctx.WriteErrorAsync(400, "Invalid 'mode' query parameter. Expected 'batch' or 'latest'.").ConfigureAwait(false);
                 return;
             }
 
@@ -148,6 +148,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             using (_runtime.Server.TrackSseConnection())
             using (SseStreamWriter sse = ctx.BeginSseStream())
             {
+                // Send an immediate comment so EventSource.onopen fires right away.
                 if (!await sse.SendCommentAsync("connected", ct).ConfigureAwait(false))
                 {
                     return;
@@ -260,13 +261,13 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
         {
             if (!_runtime.AllowWrite)
             {
-                await ctx.WriteErrorAsync(403, "当前已禁止外部写入，请在 Unity Editor 的 Avionics Bus HTTP Bridge 窗口中开启“允许外部写入”。").ConfigureAwait(false);
+                await ctx.WriteErrorAsync(403, "External writes are disabled. Enable 'Allow External Writes' in the Avionics Bus HTTP Bridge window.").ConfigureAwait(false);
                 return;
             }
 
             if (!_runtime.IsPlaying)
             {
-                await ctx.WriteErrorAsync(503, "当前未处于 Play Mode，无法写入 AvionicsBus 运行时数据。").ConfigureAwait(false);
+                await ctx.WriteErrorAsync(503, "Not in Play Mode; cannot write runtime AvionicsBus data.").ConfigureAwait(false);
                 return;
             }
 
@@ -304,7 +305,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                 catch (OperationCanceledException)
                 {
                     if (ct.IsCancellationRequested) throw;
-                    await ctx.WriteErrorAsync(504, "等待 Unity 主线程执行写入超时（编辑器可能正处于暂停或阻塞状态）。").ConfigureAwait(false);
+                    await ctx.WriteErrorAsync(504, "Timed out waiting for the Unity main thread to apply write request.").ConfigureAwait(false);
                 }
             }
         }
@@ -319,8 +320,8 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             }
 
             error = requested.HasValue
-                ? "找不到指定的 AvionicsBus：" + requested.Value
-                : "当前场景中未检测到 AvionicsBus。";
+                ? "Target AvionicsBus not found: " + requested.Value
+                : "No AvionicsBus detected in loaded scenes.";
             return false;
         }
 
@@ -350,7 +351,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                 if (!AvionicsBusParamCatalog.TryResolve(token, out AvionicsBusParamEntry entry))
                 {
                     entries = null;
-                    error = "未知的参数 key/name：" + token;
+                    error = "Unknown parameter key/name: " + token;
                     return false;
                 }
 

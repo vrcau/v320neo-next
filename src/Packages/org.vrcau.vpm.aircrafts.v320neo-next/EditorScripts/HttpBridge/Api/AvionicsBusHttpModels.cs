@@ -106,7 +106,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
     }
 
     /// <summary>
-    /// 协议模型映射与写入请求校验。
+    /// Maps internal bus frames/results to HTTP DTOs and validates incoming write requests.
     /// </summary>
     internal static class AvionicsBusHttpModelMapper
     {
@@ -257,7 +257,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
         }
 
         /// <summary>
-        /// 解析 POST /api/v1/write 请求体，兼容批量 items 数组和单条快捷对象两种写法。
+        /// Parses a POST /api/v1/write body, accepting either a batch "items" array or a single-item object.
         /// </summary>
         public static bool TryParseWriteRequest(string jsonBody, out AvionicsBusWriteRequest request, out string error)
         {
@@ -266,7 +266,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
 
             if (string.IsNullOrWhiteSpace(jsonBody))
             {
-                error = "请求体不能为空。";
+                error = "Request body cannot be empty.";
                 return false;
             }
 
@@ -277,7 +277,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             }
             catch (JsonException ex)
             {
-                error = "请求体不是合法的 JSON 对象：" + ex.Message;
+                error = "Request body is not a valid JSON object: " + ex.Message;
                 return false;
             }
 
@@ -287,7 +287,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             {
                 if (!TryGetNumeric(busToken, out double busNum))
                 {
-                    error = "字段 bus/busId 必须是整数。";
+                    error = "Field 'bus'/'busId' must be an integer.";
                     return false;
                 }
 
@@ -299,7 +299,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             {
                 if (!(itemsToken is JArray itemsArray) || itemsArray.Count == 0)
                 {
-                    error = "字段 items 必须是非空数组。";
+                    error = "Field 'items' must be a non-empty array.";
                     return false;
                 }
 
@@ -307,7 +307,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                 {
                     if (!(itemsArray[i] is JObject itemObj))
                     {
-                        error = $"items[{i}] 必须是 JSON 对象。";
+                        error = $"items[{i}] must be a JSON object.";
                         return false;
                     }
 
@@ -343,20 +343,20 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
             string keyOrName = obj.Value<string>("key") ?? obj.Value<string>("name");
             if (string.IsNullOrWhiteSpace(keyOrName))
             {
-                error = "缺少参数标识 key 或 name。";
+                error = "Missing parameter identifier 'key' or 'name'.";
                 return false;
             }
 
             if (!AvionicsBusParamCatalog.TryResolve(keyOrName, out AvionicsBusParamEntry entry))
             {
-                error = "未找到参数：" + keyOrName;
+                error = "Unknown parameter: " + keyOrName;
                 return false;
             }
 
             JToken valueToken = obj["value"];
             if (valueToken == null)
             {
-                error = "缺少字段 value。";
+                error = "Missing field 'value'.";
                 return false;
             }
 
@@ -393,7 +393,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                     return true;
                 }
 
-                error = "Float 参数需要数值类型。";
+                error = "Float parameter requires a numeric value.";
                 return false;
             }
 
@@ -405,7 +405,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                     return true;
                 }
 
-                error = "Byte 参数需要 0 ~ 255 之间的整数。";
+                error = "Byte parameter requires an integer in [0, 255].";
                 return false;
             }
 
@@ -417,7 +417,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                     return true;
                 }
 
-                error = "Int 参数需要整数类型。";
+                error = "Int parameter requires an integer value.";
                 return false;
             }
 
@@ -435,7 +435,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                     return true;
                 }
 
-                error = "Bool 参数需要 true/false。";
+                error = "Bool parameter requires true or false.";
                 return false;
             }
 
@@ -453,7 +453,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                     return true;
                 }
 
-                error = "String 参数需要字符串类型。";
+                error = "String parameter requires a string value.";
                 return false;
             }
 
@@ -477,11 +477,11 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
                     return true;
                 }
 
-                error = "Vector3 参数需要 [x, y, z] 数组或 {\"x\":...,\"y\":...,\"z\":...} 对象。";
+                error = "Vector3 parameter requires a [x, y, z] array or {\"x\":...,\"y\":...,\"z\":...} object.";
                 return false;
             }
 
-            error = "不支持的参数类型。";
+            error = "Unsupported parameter type.";
             return false;
         }
 

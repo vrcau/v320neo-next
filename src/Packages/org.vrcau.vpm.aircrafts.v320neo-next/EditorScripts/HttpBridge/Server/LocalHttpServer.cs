@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 namespace VAU.V320NeoNext.Editor.HttpBridge.Server
 {
     /// <summary>
-    /// 通用本地 HTTP 服务器实现（基于 <see cref="HttpListener"/>，仅绑定 127.0.0.1）。
-    /// 不耦合任何业务数据逻辑，只负责监听、CORS、路由分发与生命周期管理。
+    /// Generic loopback HTTP server backed by <see cref="HttpListener"/> (bound to 127.0.0.1 only).
+    /// Handles listening, CORS headers, exact-match routing, and graceful shutdown without coupling to domain logic.
     /// </summary>
     internal sealed class LocalHttpServer : IDisposable
     {
@@ -69,7 +69,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Server
 
             if (port < 1024 || port > 65535)
             {
-                error = "端口号必须在 1024 ~ 65535 之间。";
+                error = "Port must be between 1024 and 65535.";
                 Volatile.Write(ref _lastError, error);
                 return false;
             }
@@ -92,7 +92,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Server
                 catch (Exception ex)
                 {
                     try { listener.Close(); } catch { }
-                    error = $"启动监听 {prefix} 失败：{ex.Message}";
+                    error = $"Failed to start listening on {prefix}: {ex.Message}";
                     Volatile.Write(ref _lastError, error);
                     return false;
                 }

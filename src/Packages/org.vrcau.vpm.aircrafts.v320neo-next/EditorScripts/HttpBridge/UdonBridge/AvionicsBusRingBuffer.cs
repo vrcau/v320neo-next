@@ -7,7 +7,7 @@ using VAU.V320NeoNext.Runtime.Bus;
 namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
 {
     /// <summary>
-    /// 场景中检测到的单个 AvionicsBus 元信息（不可变快照）。
+    /// Immutable metadata snapshot for a detected AvionicsBus instance in the scene.
     /// </summary>
     internal sealed class AvionicsBusInfo
     {
@@ -26,7 +26,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
     }
 
     /// <summary>
-    /// 单次采样捕获的不可变总线快照帧。
+    /// Immutable bus data snapshot captured on a single sampling tick.
     /// </summary>
     internal sealed class AvionicsBusFrame
     {
@@ -114,8 +114,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
     }
 
     /// <summary>
-    /// 参数元数据项及其按 key（如 Float:12）或 name 的快速查找表。
-    /// 复用 <see cref="AvionicsBusEditorUtil.GetCatalog"/> 作为唯一数据源。
+    /// Parameter metadata entry backed by <see cref="AvionicsBusEditorUtil.GetCatalog"/>.
     /// </summary>
     internal sealed class AvionicsBusParamEntry
     {
@@ -135,6 +134,9 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
         }
     }
 
+    /// <summary>
+    /// Fast lookup catalog for AvionicsBus parameters by key (e.g. "Float:12") or enum name.
+    /// </summary>
     internal static class AvionicsBusParamCatalog
     {
         private static readonly object SyncRoot = new object();
@@ -195,7 +197,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
     }
 
     /// <summary>
-    /// 线程安全的定长环形采样缓冲区，支持多 Bus 并发写入（主线程）与按 seq 增量读取（多 SSE / HTTP 线程）。
+    /// Thread-safe fixed-capacity ring buffer supporting main-thread sampling and concurrent multi-client reads by sequence number.
     /// </summary>
     internal sealed class AvionicsBusRingBuffer
     {
@@ -279,7 +281,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                         }
                     }
 
-                    // 兼容按索引 0, 1, ... 选择 Bus
+                    // Also allow selecting a bus by 0-based index.
                     if (target >= 0 && target < _buses.Length)
                     {
                         resolvedBusId = _buses[target].BusId;
@@ -338,8 +340,8 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
         }
 
         /// <summary>
-        /// 读取指定 bus 在 <paramref name="afterSeq"/> 之后采集到的所有帧（最多 <paramref name="maxFrames"/> 帧）。
-        /// 若旧帧已被环形覆盖，通过 <paramref name="dropped"/> 返回丢失帧数。
+        /// Reads all frames captured after <paramref name="afterSeq"/> for the specified bus (up to <paramref name="maxFrames"/>).
+        /// Reports the number of overwritten frames via <paramref name="dropped"/>.
         /// </summary>
         public List<AvionicsBusFrame> ReadSince(int busId, long afterSeq, int maxFrames, out int dropped)
         {

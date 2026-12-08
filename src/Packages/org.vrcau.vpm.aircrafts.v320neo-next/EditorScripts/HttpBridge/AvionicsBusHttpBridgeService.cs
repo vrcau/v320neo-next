@@ -8,8 +8,8 @@ using VAU.V320NeoNext.Editor.HttpBridge.UdonBridge;
 namespace VAU.V320NeoNext.Editor.HttpBridge
 {
     /// <summary>
-    /// 顶层组装服务：串联 <see cref="LocalHttpServer"/>、<see cref="AvionicsBusHttpEndpoints"/>
-    /// 与 <see cref="UdonBridge"/>，并负责 Editor 生命周期（Domain Reload / PlayMode / 退出）和配置持久化。
+    /// Top-level bridge service wiring <see cref="LocalHttpServer"/>, <see cref="AvionicsBusHttpEndpoints"/>,
+    /// and <see cref="UdonBridge"/>, while managing Unity Editor lifecycle hooks and persisted settings.
     /// </summary>
     [InitializeOnLoad]
     internal sealed class AvionicsBusHttpBridgeService : IAvionicsBusBridgeRuntime
@@ -147,7 +147,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
 
             if (!_server.Start(_port, out error))
             {
-                _lastError = error ?? "启动 HTTP 服务失败。";
+                _lastError = error ?? "Failed to start HTTP server.";
                 return false;
             }
 
@@ -188,7 +188,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
                     {
                         if (!Start(out string err))
                         {
-                            Debug.LogWarning("[AvionicsBusHttpBridge] Domain Reload 后自动重启失败：" + err);
+                            Debug.LogWarning("[AvionicsBusHttpBridge] Failed to auto-resume after domain reload: " + err);
                         }
                     }
                 };

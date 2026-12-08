@@ -54,9 +54,9 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
     }
 
     /// <summary>
-    /// 通过 Unity <see cref="PlayerLoop"/> 精准挂钩 FixedUpdate / Update / LateUpdate 末尾，
-    /// 在主线程驱动 <see cref="AvionicsBusRingBuffer"/> 采样以及外部写入队列消费。
-    /// 无需创建任何场景物体或 MonoBehaviour。
+    /// Hooks into Unity's <see cref="PlayerLoop"/> at the end of FixedUpdate / Update / LateUpdate
+    /// to sample <see cref="AvionicsBusRingBuffer"/> and drain external write requests on the main thread,
+    /// without creating any scene GameObjects or MonoBehaviours.
     /// </summary>
     internal sealed class AvionicsBusPlayerLoopSampler : IDisposable
     {
@@ -119,7 +119,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
             _attached = false;
             EditorApplication.update -= OnEditorUpdate;
             RemovePlayerLoopHook();
-            FailPendingWrites("HTTP Bridge 采样器已停止。");
+            FailPendingWrites("HTTP Bridge sampler stopped.");
         }
 
         public void ResetSamples()
@@ -138,7 +138,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 request.Completion.TrySetResult(new AvionicsBusWriteBatchResult
                 {
                     Ok = false,
-                    Error = "HTTP Bridge 采样器未运行。"
+                    Error = "HTTP Bridge sampler is not running."
                 });
                 return request.Completion.Task;
             }
@@ -177,7 +177,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 RefreshBindings();
             }
 
-            // 即使 PlayMode 暂停或未触发 FixedUpdate，也保证写入请求及时得到响应
+            // Drain writes even if Play Mode is paused or FixedUpdate has not ticked yet.
             ProcessWriteQueue();
         }
 
@@ -248,7 +248,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
             if (!Application.isPlaying)
             {
                 batchResult.Ok = false;
-                batchResult.Error = "当前未处于 Play Mode，无法写入 AvionicsBus 运行时数据。";
+                batchResult.Error = "Not in Play Mode; cannot write runtime AvionicsBus data.";
                 return batchResult;
             }
 
@@ -257,7 +257,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
             if (!_buffer.TryResolveBusId(req.BusId, out int resolvedBusId))
             {
                 batchResult.Ok = false;
-                batchResult.Error = "找不到目标 AvionicsBus。";
+                batchResult.Error = "Target AvionicsBus not found.";
                 return batchResult;
             }
 
@@ -274,7 +274,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
             if (targetBinding == null || targetBinding.Bus == null)
             {
                 batchResult.Ok = false;
-                batchResult.Error = "目标 AvionicsBus 已被销毁或不可用。";
+                batchResult.Error = "Target AvionicsBus has been destroyed or is unavailable.";
                 return batchResult;
             }
 

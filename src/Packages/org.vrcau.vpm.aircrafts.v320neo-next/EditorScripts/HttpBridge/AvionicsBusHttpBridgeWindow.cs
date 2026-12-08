@@ -5,7 +5,7 @@ using VAU.V320NeoNext.Editor.HttpBridge.UdonBridge;
 namespace VAU.V320NeoNext.Editor.HttpBridge
 {
     /// <summary>
-    /// AvionicsBus HTTP Bridge 控制面板（Tools / V320NeoNext / Avionics Bus HTTP Bridge）。
+    /// Unity Editor control window for the AvionicsBus HTTP Bridge (Tools / V320NeoNext / Avionics Bus HTTP Bridge).
     /// </summary>
     public sealed class AvionicsBusHttpBridgeWindow : EditorWindow
     {
@@ -56,48 +56,48 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
 
         private static void DrawStatusSection(AvionicsBusHttpBridgeService service)
         {
-            EditorGUILayout.LabelField("运行状态", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Status", EditorStyles.boldLabel);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField("服务状态", service.IsRunning ? "运行中 (" + service.BaseUrl + ")" : "已停止");
+                    EditorGUILayout.LabelField("Server", service.IsRunning ? "Running (" + service.BaseUrl + ")" : "Stopped");
 
                     if (service.IsRunning)
                     {
-                        if (GUILayout.Button("停止", GUILayout.Width(64f)))
+                        if (GUILayout.Button("Stop", GUILayout.Width(64f)))
                         {
                             service.Stop();
                         }
                     }
                     else
                     {
-                        if (GUILayout.Button("启动", GUILayout.Width(64f)))
+                        if (GUILayout.Button("Start", GUILayout.Width(64f)))
                         {
                             service.Start(out _);
                         }
                     }
                 }
 
-                EditorGUILayout.LabelField("Play Mode", Application.isPlaying ? "运行中（正在采样）" : "未运行（仅元信息可读）");
-                EditorGUILayout.LabelField("活跃 SSE 连接", service.Server.ActiveSseConnections.ToString());
-                EditorGUILayout.LabelField("累计采样帧 / 请求数", $"{service.Sampler.TotalSamplesCaptured} / {service.Server.TotalRequests}");
+                EditorGUILayout.LabelField("Play Mode", Application.isPlaying ? "Playing (sampling active)" : "Stopped (metadata only)");
+                EditorGUILayout.LabelField("Active SSE Clients", service.Server.ActiveSseConnections.ToString());
+                EditorGUILayout.LabelField("Samples / Requests", $"{service.Sampler.TotalSamplesCaptured} / {service.Server.TotalRequests}");
 
                 using (new EditorGUI.DisabledScope(!service.IsRunning))
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("在浏览器打开诊断页"))
+                    if (GUILayout.Button("Open Diagnostics Page"))
                     {
                         Application.OpenURL(service.BaseUrl + "/");
                     }
 
-                    if (GUILayout.Button("复制地址", GUILayout.Width(84f)))
+                    if (GUILayout.Button("Copy URL", GUILayout.Width(84f)))
                     {
                         EditorGUIUtility.systemCopyBuffer = service.BaseUrl;
                     }
 
-                    if (GUILayout.Button("清空缓冲", GUILayout.Width(84f)))
+                    if (GUILayout.Button("Clear Buffer", GUILayout.Width(92f)))
                     {
                         service.ClearSamples();
                     }
@@ -112,38 +112,38 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
 
         private static void DrawConfigSection(AvionicsBusHttpBridgeService service)
         {
-            EditorGUILayout.LabelField("服务配置", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Configuration", EditorStyles.boldLabel);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 using (new EditorGUI.DisabledScope(service.IsRunning))
                 {
-                    int newPort = EditorGUILayout.IntField("监听端口 (127.0.0.1)", service.Port);
+                    int newPort = EditorGUILayout.IntField("Port (127.0.0.1)", service.Port);
                     if (newPort != service.Port)
                     {
                         service.Port = newPort;
                     }
                 }
 
-                var newPhase = (AvionicsBusHttpSamplingPhase)EditorGUILayout.EnumPopup("采样时机", service.SamplingPhase);
+                var newPhase = (AvionicsBusHttpSamplingPhase)EditorGUILayout.EnumPopup("Sampling Phase", service.SamplingPhase);
                 if (newPhase != service.SamplingPhase)
                 {
                     service.SamplingPhase = newPhase;
                 }
 
-                int newCapacity = EditorGUILayout.IntField("环形缓冲容量（帧）", service.BufferCapacity);
+                int newCapacity = EditorGUILayout.IntField("Ring Buffer Capacity (frames)", service.BufferCapacity);
                 if (newCapacity != service.BufferCapacity)
                 {
                     service.BufferCapacity = newCapacity;
                 }
 
-                bool allowWrite = EditorGUILayout.Toggle("允许外部写入 (POST /write)", service.AllowWrite);
+                bool allowWrite = EditorGUILayout.Toggle("Allow External Writes", service.AllowWrite);
                 if (allowWrite != service.AllowWrite)
                 {
                     service.AllowWrite = allowWrite;
                 }
 
-                bool autoResume = EditorGUILayout.Toggle("脚本重编译后自动恢复", service.AutoResumeAfterReload);
+                bool autoResume = EditorGUILayout.Toggle("Auto-Resume After Reload", service.AutoResumeAfterReload);
                 if (autoResume != service.AutoResumeAfterReload)
                 {
                     service.AutoResumeAfterReload = autoResume;
@@ -154,13 +154,13 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
         private static void DrawBusesSection(AvionicsBusHttpBridgeService service)
         {
             AvionicsBusInfo[] buses = service.Buffer.GetBuses();
-            EditorGUILayout.LabelField($"检测到的 AvionicsBus ({buses.Length})", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField($"Detected AvionicsBus Instances ({buses.Length})", EditorStyles.boldLabel);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 if (buses.Length == 0)
                 {
-                    EditorGUILayout.LabelField("（当前场景未检测到 AvionicsBus，启动服务后自动扫描）", EditorStyles.miniLabel);
+                    EditorGUILayout.LabelField("(No AvionicsBus detected; start the server to scan loaded scenes)", EditorStyles.miniLabel);
                     return;
                 }
 
@@ -168,7 +168,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
                 {
                     AvionicsBusInfo info = buses[i];
                     long latestSeq = service.Buffer.GetLatestSeq(info.BusId);
-                    string state = info.Ready ? $"就绪 · seq={latestSeq}" : "未就绪";
+                    string state = info.Ready ? $"Ready · seq={latestSeq}" : "Not Ready";
                     EditorGUILayout.LabelField($"[{info.BusId}] {info.Name} ({state})");
                     EditorGUILayout.LabelField("  " + info.Path, EditorStyles.miniLabel);
                 }
@@ -177,7 +177,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
 
         private void DrawLogsSection(AvionicsBusHttpBridgeService service)
         {
-            _showLogs = EditorGUILayout.Foldout(_showLogs, "最近写入记录", true);
+            _showLogs = EditorGUILayout.Foldout(_showLogs, "Recent Write Logs", true);
             if (!_showLogs) return;
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
@@ -185,7 +185,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
                 string[] logs = service.Sampler.GetRecentLogs();
                 if (logs.Length == 0)
                 {
-                    EditorGUILayout.LabelField("（暂无外部写入记录）", EditorStyles.miniLabel);
+                    EditorGUILayout.LabelField("(No external write operations yet)", EditorStyles.miniLabel);
                     return;
                 }
 
@@ -198,20 +198,20 @@ namespace VAU.V320NeoNext.Editor.HttpBridge
 
         private void DrawEndpointsReference(AvionicsBusHttpBridgeService service)
         {
-            _showEndpoints = EditorGUILayout.Foldout(_showEndpoints, "HTTP API 速查", true);
+            _showEndpoints = EditorGUILayout.Foldout(_showEndpoints, "HTTP API Reference", true);
             if (!_showEndpoints) return;
 
             string baseUrl = service.IsRunning ? service.BaseUrl : $"http://127.0.0.1:{service.Port}";
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 EditorGUILayout.SelectableLabel(
-                    $"GET  {baseUrl}/                                    内置极简诊断页\n" +
-                    $"GET  {baseUrl}/api/v1/status                       运行与采样状态\n" +
-                    $"GET  {baseUrl}/api/v1/buses                        场景中的 Bus 列表\n" +
-                    $"GET  {baseUrl}/api/v1/schema                       全部参数元数据\n" +
-                    $"GET  {baseUrl}/api/v1/snapshot?bus=0&keys=...      当前帧快照\n" +
-                    $"GET  {baseUrl}/api/v1/stream?mode=batch&rate=15    SSE 实时流 (batch/latest)\n" +
-                    $"POST {baseUrl}/api/v1/write                        单条或批量写入",
+                    $"GET  {baseUrl}/                                    Built-in diagnostics page\n" +
+                    $"GET  {baseUrl}/api/v1/status                       Server and sampling status\n" +
+                    $"GET  {baseUrl}/api/v1/buses                        Detected AvionicsBus instances\n" +
+                    $"GET  {baseUrl}/api/v1/schema                       Full parameter metadata catalog\n" +
+                    $"GET  {baseUrl}/api/v1/snapshot?bus=0&keys=...      Latest frame snapshot\n" +
+                    $"GET  {baseUrl}/api/v1/stream?mode=batch&rate=15    SSE stream (batch / latest)\n" +
+                    $"POST {baseUrl}/api/v1/write                        Single or batch parameter write",
                     EditorStyles.miniLabel,
                     GUILayout.Height(112f));
             }

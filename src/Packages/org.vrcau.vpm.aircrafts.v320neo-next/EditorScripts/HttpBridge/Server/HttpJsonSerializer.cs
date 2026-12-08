@@ -6,13 +6,17 @@ using UnityEngine;
 namespace VAU.V320NeoNext.Editor.HttpBridge.Server
 {
     /// <summary>
-    /// HTTP 服务统一的 Newtonsoft.Json 序列化配置（camelCase、Vector3 输出为 [x,y,z]、NaN/Infinity 输出为 null）。
+    /// Shared Newtonsoft.Json serialization settings for the HTTP server
+    /// (camelCase properties, preserved dictionary keys, Vector3 as [x, y, z], NaN/Infinity as null).
     /// </summary>
     internal static class HttpJsonSerializer
     {
         public static readonly JsonSerializerSettings Settings = new JsonSerializerSettings
         {
-            ContractResolver = new CamelCasePropertyNamesContractResolver(),
+            ContractResolver = new DefaultContractResolver
+            {
+                NamingStrategy = new CamelCaseNamingStrategy(processDictionaryKeys: false, overrideSpecifiedNames: false)
+            },
             NullValueHandling = NullValueHandling.Include,
             Formatting = Formatting.None,
             Converters =

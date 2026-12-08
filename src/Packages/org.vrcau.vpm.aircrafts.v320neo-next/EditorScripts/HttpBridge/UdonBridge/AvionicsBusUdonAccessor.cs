@@ -9,9 +9,9 @@ using VRC.Udon;
 namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
 {
     /// <summary>
-    /// 主线程 Udon 桥接器：负责发现场景中的 <see cref="AvionicsBus"/>，
-    /// 直接读写其 backing <see cref="UdonBehaviour"/> 上的数据数组，并按需触发订阅者事件。
-    /// <para>所有方法都必须在 Unity 主线程调用。</para>
+    /// Main-thread Udon bridge: discovers <see cref="AvionicsBus"/> instances in loaded scenes,
+    /// reads/writes their backing <see cref="UdonBehaviour"/> data arrays, and optionally dispatches subscriber events.
+    /// <para>All methods must be called on the Unity main thread.</para>
     /// </summary>
     internal static class AvionicsBusUdonAccessor
     {
@@ -139,13 +139,13 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
 
             if (udon == null)
             {
-                error = "找不到目标 AvionicsBus 对应的 UdonBehaviour。";
+                error = "Backing UdonBehaviour not found for the target AvionicsBus.";
                 return false;
             }
 
             if (id < 0)
             {
-                error = "无效的数据 id：" + id;
+                error = "Invalid data id: " + id;
                 return false;
             }
 
@@ -154,7 +154,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 float[] array = udon.GetProgramVariable(VarFloatData) as float[];
                 if (array == null || id >= array.Length)
                 {
-                    error = "Float 数组未初始化或 id 越界：" + id;
+                    error = "Float array not initialized or id out of range: " + id;
                     return false;
                 }
 
@@ -168,7 +168,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 byte[] array = udon.GetProgramVariable(VarByteData) as byte[];
                 if (array == null || id >= array.Length)
                 {
-                    error = "Byte 数组未初始化或 id 越界：" + id;
+                    error = "Byte array not initialized or id out of range: " + id;
                     return false;
                 }
 
@@ -182,7 +182,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 int[] array = udon.GetProgramVariable(VarIntData) as int[];
                 if (array == null || id >= array.Length)
                 {
-                    error = "Int 数组未初始化或 id 越界：" + id;
+                    error = "Int array not initialized or id out of range: " + id;
                     return false;
                 }
 
@@ -196,7 +196,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 bool[] array = udon.GetProgramVariable(VarBoolData) as bool[];
                 if (array == null || id >= array.Length)
                 {
-                    error = "Bool 数组未初始化或 id 越界：" + id;
+                    error = "Bool array not initialized or id out of range: " + id;
                     return false;
                 }
 
@@ -210,7 +210,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 string[] array = udon.GetProgramVariable(VarStringData) as string[];
                 if (array == null || id >= array.Length)
                 {
-                    error = "String 数组未初始化或 id 越界：" + id;
+                    error = "String array not initialized or id out of range: " + id;
                     return false;
                 }
 
@@ -224,13 +224,13 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 Vector3[] array = udon.GetProgramVariable(VarVector3Data) as Vector3[];
                 if (array == null || id >= array.Length)
                 {
-                    error = "Vector3 数组未初始化或 id 越界：" + id;
+                    error = "Vector3 array not initialized or id out of range: " + id;
                     return false;
                 }
 
                 if (!(value is Vector3 vec))
                 {
-                    error = "Vector3 参数值类型无效。";
+                    error = "Invalid Vector3 value type.";
                     return false;
                 }
 
@@ -239,7 +239,7 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.UdonBridge
                 return true;
             }
 
-            error = "不支持的数据类型：" + dataType;
+            error = "Unsupported data type: " + dataType;
             return false;
         }
 

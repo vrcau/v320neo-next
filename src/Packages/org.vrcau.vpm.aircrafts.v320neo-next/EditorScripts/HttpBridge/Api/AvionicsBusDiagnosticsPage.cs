@@ -1,13 +1,13 @@
 namespace VAU.V320NeoNext.Editor.HttpBridge.Api
 {
     /// <summary>
-    /// 内置极简诊断页（GET /），零外网依赖，方便验证实时 SSE（batch/latest）、
-    /// 简易多通道 PID 波形预览以及 POST /api/v1/write 写入。
+    /// Built-in minimal diagnostics page (GET /), zero external dependencies.
+    /// Provides parameter search, real-time SSE (batch/latest), multi-channel waveform preview, and write testing.
     /// </summary>
     internal static class AvionicsBusDiagnosticsPage
     {
         public const string Html = @"<!DOCTYPE html>
-<html lang=""zh-CN"">
+<html lang=""en"">
 <head>
 <meta charset=""utf-8"">
 <title>AvionicsBus HTTP Bridge Diagnostics</title>
@@ -42,33 +42,33 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
 </head>
 <body>
   <h1>
-    AvionicsBus HTTP Bridge 诊断页
-    <span id=""playBadge"" class=""badge"">检测中...</span>
-    <span id=""sseBadge"" class=""badge"">SSE 未连接</span>
+    AvionicsBus HTTP Bridge Diagnostics
+    <span id=""playBadge"" class=""badge"">Checking...</span>
+    <span id=""sseBadge"" class=""badge"">SSE Disconnected</span>
     <span id=""statText"" class=""muted mono""></span>
   </h1>
 
   <div class=""card row"">
     <label>Bus: <select id=""busSelect""></select></label>
-    <label>模式:
+    <label>Mode:
       <select id=""modeSelect"">
-        <option value=""batch"" selected>batch (不丢帧波形)</option>
-        <option value=""latest"">latest (单帧快照)</option>
+        <option value=""batch"" selected>batch (lossless frames)</option>
+        <option value=""latest"">latest (single snapshot)</option>
       </select>
     </label>
-    <label>推送 Hz: <input id=""rateInput"" type=""number"" value=""15"" min=""1"" max=""60"" style=""width:64px""></label>
-    <button id=""connectBtn"" class=""primary"">连接 SSE</button>
-    <button id=""disconnectBtn"">断开</button>
-    <button id=""clearPlotBtn"">清空波形</button>
-    <button id=""refreshMetaBtn"">刷新 Bus/状态</button>
+    <label>Push Hz: <input id=""rateInput"" type=""number"" value=""15"" min=""1"" max=""60"" style=""width:64px""></label>
+    <button id=""connectBtn"" class=""primary"">Connect SSE</button>
+    <button id=""disconnectBtn"">Disconnect</button>
+    <button id=""clearPlotBtn"">Clear Plot</button>
+    <button id=""refreshMetaBtn"">Refresh Status</button>
   </div>
 
   <div class=""grid"">
     <div class=""card"">
       <div class=""row"" style=""margin-bottom:6px"">
-        <input id=""searchInput"" placeholder=""搜索参数名或 key (如 FlyByWire / Float:12)"" style=""flex:1"">
+        <input id=""searchInput"" placeholder=""Search parameter name or key (e.g. FlyByWire / Float:12)"" style=""flex:1"">
       </div>
-      <div class=""muted"" style=""font-size:12px"">点击 + 加入监视与波形；最多同时显示 50 条搜索结果。</div>
+      <div class=""muted"" style=""font-size:12px"">Click + to watch and plot (up to 50 search results shown).</div>
       <div id=""catalogList"" class=""list""></div>
     </div>
 
@@ -80,12 +80,12 @@ namespace VAU.V320NeoNext.Editor.HttpBridge.Api
 
       <div class=""card"">
         <div class=""row"" style=""justify-content:space-between"">
-          <strong>监视列表（支持实时写入）</strong>
+          <strong>Watch List (Live Read / Write)</strong>
           <span id=""writeMsg"" class=""mono muted""></span>
         </div>
         <table>
           <thead>
-            <tr><th>Key</th><th>参数名</th><th>当前值</th><th>写入测试</th><th></th></tr>
+            <tr><th>Key</th><th>Parameter</th><th>Value</th><th>Write Test</th><th></th></tr>
           </thead>
           <tbody id=""watchBody""></tbody>
         </table>
@@ -100,7 +100,7 @@ let schema = [];
 let schemaMap = new Map();
 let watched = [];
 let latestValues = new Map();
-let series = new Map(); // key -> [{t, v}]
+let series = new Map();
 let eventSource = null;
 let totalFrames = 0;
 let totalDropped = 0;
@@ -114,7 +114,7 @@ async function fetchMeta() {
       fetch('/api/v1/buses').then(r => r.json())
     ]);
     const pb = $('playBadge');
-    pb.textContent = (st.isPlaying ? 'PlayMode' : 'EditMode') + ' · ' + st.sampling + (st.allowWrite ? ' · 可写' : ' · 只读');
+    pb.textContent = (st.isPlaying ? 'PlayMode' : 'EditMode') + ' · ' + st.sampling + (st.allowWrite ? ' · Writable' : ' · Read-Only');
     pb.className = 'badge ' + (st.isPlaying ? 'ok' : 'warn');
 
     const sel = $('busSelect');
@@ -123,12 +123,12 @@ async function fetchMeta() {
     (bs.buses || []).forEach(b => {
       const opt = document.createElement('option');
       opt.value = b.busId;
-      opt.textContent = `${b.name} (${b.busId})${b.ready ? '' : ' [未就绪]'}`;
+      opt.textContent = `${b.name} (${b.busId})${b.ready ? '' : ' [Not Ready]'}`;
       sel.appendChild(opt);
     });
     if (prev) sel.value = prev;
   } catch (e) {
-    $('playBadge').textContent = '连接失败';
+    $('playBadge').textContent = 'Connection Failed';
   }
 }
 
@@ -191,9 +191,9 @@ function renderWatchTable() {
       <td class=""mono"">${p.name}</td>
       <td class=""mono"" id=""val_${p.key}"">${val}</td>
       <td>
-        <input id=""w_${p.key}"" style=""width:110px"" placeholder=""新值"">
+        <input id=""w_${p.key}"" style=""width:110px"" placeholder=""New value"">
         <label style=""font-size:11px""><input type=""checkbox"" id=""n_${p.key}"">Notify</label>
-        <button data-write=""${p.key}"">写</button>
+        <button data-write=""${p.key}"">Write</button>
       </td>
       <td><button data-del=""${p.key}"">×</button></td>`;
     tr.querySelector('[data-write]').onclick = () => writeParam(p);
@@ -224,13 +224,13 @@ async function writeParam(p) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ bus: busId, key: p.key, value, notify })
   }).then(r => r.json());
-  $('writeMsg').textContent = res.ok ? `写入成功: ${p.key}` : `失败: ${res.error || JSON.stringify(res.results)}`;
+  $('writeMsg').textContent = res.ok ? `Write succeeded: ${p.key}` : `Failed: ${res.error || JSON.stringify(res.results)}`;
 }
 
 function connectSse() {
   disconnectSse();
   if (watched.length === 0) {
-    $('sseBadge').textContent = '请先添加监视参数';
+    $('sseBadge').textContent = 'Add parameters first';
     return;
   }
   const params = new URLSearchParams();
@@ -243,11 +243,11 @@ function connectSse() {
   totalDropped = 0;
   eventSource = new EventSource('/api/v1/stream?' + params.toString());
   eventSource.onopen = () => {
-    $('sseBadge').textContent = 'SSE 已连接';
+    $('sseBadge').textContent = 'SSE Connected';
     $('sseBadge').className = 'badge ok';
   };
   eventSource.onerror = () => {
-    $('sseBadge').textContent = 'SSE 重连中...';
+    $('sseBadge').textContent = 'SSE Reconnecting...';
     $('sseBadge').className = 'badge warn';
   };
   eventSource.addEventListener('batch', ev => {
@@ -294,7 +294,7 @@ function disconnectSse() {
     eventSource.close();
     eventSource = null;
   }
-  $('sseBadge').textContent = 'SSE 未连接';
+  $('sseBadge').textContent = 'SSE Disconnected';
   $('sseBadge').className = 'badge';
 }
 
