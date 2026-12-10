@@ -55048,9 +55048,9 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 1306816435677683049}
   _avionicsBus: {fileID: 0}
-  rollRateKp: 0.1
+  rollRateKp: 2
   rollRateKi: 0.9
-  rollRateKd: 0.1
+  rollRateKd: 0.09
   spiralStaticStabilityKp: 5
   bankLimitKp: 5
 --- !u!114 &1306816435677683049
@@ -106762,9 +106762,9 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 6261665519039588631}
   _avionicsBus: {fileID: 0}
-  turnCoordinationKff: 0.005
-  turnCoordinationKp: 0.4
-  turnCoordinationKi: 0.1
+  turnCoordinationKff: 0
+  turnCoordinationKp: 0
+  turnCoordinationKi: 0
   turnCoordinationKd: 0
 --- !u!114 &6261665519039588631
 MonoBehaviour:

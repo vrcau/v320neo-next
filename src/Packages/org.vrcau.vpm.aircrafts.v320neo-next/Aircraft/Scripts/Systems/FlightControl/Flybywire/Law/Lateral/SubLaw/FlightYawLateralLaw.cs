@@ -7,9 +7,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral.Su
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public sealed class FlightYawLateralLaw : SubLateralLaw
     {
-        public float turnCoordinationKff = 0.005f;
-        public float turnCoordinationKp = 0.4f;
-        public float turnCoordinationKi = 0.1f;
+        // TODO: Find someone familiar with how to make a fly by wire system tune this 
+        public float turnCoordinationKff;
+        public float turnCoordinationKp;
+        public float turnCoordinationKi;
         public float turnCoordinationKd;
 
         private float _turnCoordinationIntegrator;
@@ -26,7 +27,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral.Su
             var dynamicPressure = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frqeuent_ADIRS_ADR_1_DynamicPressure);
 
             var turnCoordinationForwardOutput =
-                -turnCoordinationKff * targetRollRate * Mathf.Max(dynamicPressure, 1f);
+                turnCoordinationKff * targetRollRate * Mathf.Max(dynamicPressure, 1f);
 
             var turnCoordinationFeedbackOutput = -FlightControlLaw.RunPid(
                 0, beta,
