@@ -29,13 +29,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - See how many trim you have apply, and change trim by push/pull thumbtack in trim menu.
   - Choice auto brake arm mode from menu.
   - Set almost everything using thumbtack instead of hold trigger and move your controller.
-- Stall warning speed calculation.
+- Fly by wire system.
+  - All protection available.
+    - High speed protection.
+    - Load factor limit.
+    - High AoA protection.
+    - Bank/Pitch angle limit.
+  - Simulation of normal law.
+    - C-Star (or load factor) target.
+  - Transition of flight mode and ground mode.
+  - Calculation of VLS, VaProt, VaMax.
 - Functional flight director and auto pilot, just like real A320 do.
 - New `LocalAircraftSettings` and `GlobalAircraftSetting` help you setup aircraft and change settings.
 - Instrument rendering in static camera to reduce instrument glitch when far away from world origin.
 - Functional ND map display. (map will move and rotation as aircraft moving, instead of stop at world origin).
 - Workaround for camera position shifting in desktop mode.
-- Avionics bus parameter recorder (`AvionicsBusRecorder`) with editor inspector, in-game JSON field / Debug.Log output, and a standalone web viewer for charts. See [docs/avionics-bus-recorder.md](docs/avionics-bus-recorder.md).
 
 ### Fixed
 
