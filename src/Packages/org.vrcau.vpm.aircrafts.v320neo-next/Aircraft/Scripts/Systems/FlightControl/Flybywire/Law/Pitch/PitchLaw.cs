@@ -105,7 +105,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             var protectionAoA = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
             var maxAoA = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxAoa);
 
-            if (pilotPitchInput < -0.03125f)
+            if (pilotPitchInput > 0.03125f)
             {
                 if (!_isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame)
                 {
@@ -130,9 +130,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     aoa >= maxAoA ||
                     // Exit High AoA Condition
                     !(
-                        (pilotPitchInput < -0.03125f &&
+                        (pilotPitchInput > -0.03125f &&
                          pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f) &&
-                        pilotPitchInput < -0.5f &&
+                        pilotPitchInput > 0.5f &&
                         (radioAltitude < 200 && pilotPitchInput < 0.5f)
                     )
                 )
@@ -170,7 +170,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     break;
                 case PitchLawState.HighAoA:
                     if (aoa < protectionAoA - 0.5f ||
-                        pilotPitchInput < -0.5f ||
+                        pilotPitchInput > 0.5f ||
                         (aoa < maxAoA && pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f) ||
                         (radioAltitude < 200f && pilotPitchInput < 0.5f && aoa < protectionAoA - 2)
                        )
