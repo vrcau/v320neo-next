@@ -36,9 +36,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             _normalSubPitchLaw = GetComponentInChildren<NormalSubPitchLaw>();
             _aoaSubPitchLaw = GetComponentInChildren<AoaSubPitchLaw>();
 
+            ResetLaw();
+        }
+
+        public void ResetLaw()
+        {
             _pitchLawCurrentState = PitchLawState.Ground;
             _pitchLawTargetState = PitchLawState.Ground;
             WeightDirectMode = 1;
+
+            WeightAoALaw = 0;
+            WeightFlareLaw = 0;
+            WeightNormalLaw = 0;
         }
 
         #region Mix Law Output

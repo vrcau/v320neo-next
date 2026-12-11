@@ -42,6 +42,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law
             );
         }
 
+        protected override void _OnAvionicsBusRespawn_RunInOwner()
+        {
+            _pitchLaw.ResetLaw();
+            _lateralLaw.ResetLaw();
+        }
+
         private Vector3 GetPilotInput()
         {
             if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoPilot_Engaged))
