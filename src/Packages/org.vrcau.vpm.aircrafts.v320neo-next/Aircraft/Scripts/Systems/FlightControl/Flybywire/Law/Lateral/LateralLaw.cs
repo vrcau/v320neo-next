@@ -26,9 +26,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral
             _flightYawSubLateralLaw = GetComponentInChildren<FlightYawLateralLaw>();
             _groundSubLateralLaw = GetComponentInChildren<GroundSubLateralLaw>();
 
+            ResetLaw();
+        }
+
+        public void ResetLaw()
+        {
             _currentLateralLawState = LateralLawState.Ground;
             _targetLateralLawState = LateralLawState.Ground;
             WeightGroundMode = 1;
+            WeightFlightMode = 0;
         }
 
         public void RunLateralLaw(
