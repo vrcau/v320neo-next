@@ -83,17 +83,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
         private float GetMaxAoa()
         {
             var flapIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_SFCC_1_ActualFlapPosition);
-            // 负值表示正在向 -index-1 档移动，取目标档位
+            // Negative value mean we are moving toward -index-1
             if (flapIndex < 0) flapIndex = -flapIndex - 1;
             switch (flapIndex)
             {
                 case 1:
-                    return Flap1MaxAoa;
                 case 2:
-                    return Flap2MaxAoa;
+                    return Flap1MaxAoa;
                 case 3:
-                    return Flap3MaxAoa;
+                    return Flap2MaxAoa;
                 case 4:
+                    return Flap3MaxAoa;
+                case 5:
                     return FlapFullMaxAoa;
                 default:
                     return FlapUpMaxAoA;
