@@ -8,7 +8,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral.Su
     public sealed class FlightRollSubLateralLaw : SubLateralLaw
     {
         public float rollRateKp = 2f;
-        public float rollRateKi = 0.9f;
+        public float rollRateKi = 0.2f;
         public float rollRateKd = 0.09f;
 
         public float spiralStaticStabilityKp = 5f;
