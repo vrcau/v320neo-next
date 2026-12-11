@@ -7,9 +7,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral.Su
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public sealed class FlightRollSubLateralLaw : SubLateralLaw
     {
-        public float rollRateKp = 0.1f;
+        public float rollRateKp = 2f;
         public float rollRateKi = 0.9f;
-        public float rollRateKd = 0.1f;
+        public float rollRateKd = 0.09f;
 
         public float spiralStaticStabilityKp = 5f;
         public float bankLimitKp = 5f;
@@ -63,7 +63,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Lateral.Su
                 pilotInputWeight * (15f * pilotRollInput) +
                 protectionRollRate;
 
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWire_Internal_TargetRollRate, targetRollRate);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWire_Internal_TargetRollRate, -targetRollRate);
 
             var rollRate = -_ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond);
             rollOutput = Mathf.Clamp(FlightControlLaw.RunPid(

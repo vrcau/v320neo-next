@@ -54576,8 +54576,8 @@ MonoBehaviour:
   _udonSharpBackingUdonBehaviour: {fileID: 7135009880546979875}
   _avionicsBus: {fileID: 0}
   pitchRateToSaccInputKp: -1
-  pitchRateToSaccInputKi: -1
-  pitchRateToSaccInputKd: -0.02
+  pitchRateToSaccInputKi: -1.15
+  pitchRateToSaccInputKd: -0.1
   pitchRateToSaccInputMinIntegrator: -1
   pitchRateToSaccInputMaxIntegrator: 1
 --- !u!114 &7135009880546979875
@@ -55048,9 +55048,9 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 1306816435677683049}
   _avionicsBus: {fileID: 0}
-  rollRateKp: 0.1
+  rollRateKp: 2
   rollRateKi: 0.9
-  rollRateKd: 0.1
+  rollRateKd: 0.09
   spiralStaticStabilityKp: 5
   bankLimitKp: 5
 --- !u!114 &1306816435677683049
@@ -63987,9 +63987,9 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 9171116001155722358}
   _avionicsBus: {fileID: 0}
-  cStarToPitchRateKp: 1
+  cStarToPitchRateKp: 1.5
   cStarToPitchRateKi: 10
-  cStarToPitchRateKd: 0.05
+  cStarToPitchRateKd: 0.0001
   cStarToPitchRateKdMinIntegrator: -1
   cStarToPitchRateKdMaxIntegrator: 1
   pitchAttitudeLimitKp: 0.5
@@ -106762,9 +106762,9 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 6261665519039588631}
   _avionicsBus: {fileID: 0}
-  turnCoordinationKff: 0.005
-  turnCoordinationKp: 0.4
-  turnCoordinationKi: 0.1
+  turnCoordinationKff: 0
+  turnCoordinationKp: 0
+  turnCoordinationKi: 0
   turnCoordinationKd: 0
 --- !u!114 &6261665519039588631
 MonoBehaviour:
@@ -116311,13 +116311,19 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 7307803532659441669}
   _avionicsBus: {fileID: 0}
-  aoaToPitchRateKp: 1
-  aoaToPitchRateKi: 10
+  aoaToPitchRateKp: 1.5
+  aoaToPitchRateKi: 1.6
   aoaToPitchRateKd: 0.05
   aoaToPitchRateKdMaxIntegrator: 1
   aoaToPitchRateKdMinIntegrator: -1
   aoaToPitchRateMin: -5
   aoaToPitchRateMax: 5
+  maxPitchLimit: 25
+  maxPitchLimitFlapFull: 15
+  minPitchLimit: -15
+  pitchAttitudeLimitKp: 1
+  pitchAttitudeLimitMaxPitchRate: 5
+  pitchAttitudeLimitMinPitchRate: -5
 --- !u!114 &7307803532659441669
 MonoBehaviour:
   m_ObjectHideFlags: 0

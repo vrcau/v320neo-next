@@ -7,9 +7,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public sealed class NormalSubPitchLaw : SubPitchLaw
     {
-        [Header("C Star -> Pitch Rate")] public float cStarToPitchRateKp = 1;
+        [Header("C Star -> Pitch Rate")] public float cStarToPitchRateKp = 1.5f;
         public float cStarToPitchRateKi = 10;
-        public float cStarToPitchRateKd = 0.05f;
+        public float cStarToPitchRateKd = 0.0001f;
         public float cStarToPitchRateKdMinIntegrator = -1;
         public float cStarToPitchRateKdMaxIntegrator = 1;
 

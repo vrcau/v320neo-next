@@ -8,8 +8,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
     public sealed class PitchRateLaw : AbstractAvionicsBusClient
     {
         [Header("Pitch Rate -> Sacc Output")] public float pitchRateToSaccInputKp = -1;
-        public float pitchRateToSaccInputKi = -1;
-        public float pitchRateToSaccInputKd = -0.02f;
+        public float pitchRateToSaccInputKi = -1.15f;
+        public float pitchRateToSaccInputKd = -0.1f;
         public float pitchRateToSaccInputMinIntegrator = -1;
         public float pitchRateToSaccInputMaxIntegrator = 1;
 
