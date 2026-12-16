@@ -86,7 +86,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
                 var output = speedError * highSpeedProtectionKp;
 
                 cStarTarget += Mathf.Clamp(output, cStarMinLimit, cStarMaxLimit);
-                ;
             }
 
             // Pitch Attitude Limit
