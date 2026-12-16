@@ -16,6 +16,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
         private AvionicsBusFloatDataIds _aoaId;
 
         private AvionicsBusFloatDataIds _verticalGLoadId;
+        private AvionicsBusFloatDataIds _lateralGLoadId;
         private AvionicsBusFloatDataIds _pitchId;
         private AvionicsBusFloatDataIds _rollId;
 
@@ -30,6 +31,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _aoaId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA;
 
             _verticalGLoadId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Vertical_G_Load;
+            _lateralGLoadId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Lateral_G_Load;
             _pitchId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch;
             _rollId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll;
 
@@ -68,6 +70,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             );
 
             _WriteFloat(_verticalGLoadId, airVehicle.VertGs);
+
+            var lateralGLoad = airVehicle.NumFUinAvgTime > 0
+                ? airVehicle.Gs_all.x / airVehicle.NumFUinAvgTime
+                : 0f;
+            _WriteFloat(_lateralGLoadId, lateralGLoad);
 
             var oldPitch = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
             var pitch = -_saccEntityTransform.eulerAngles.x;

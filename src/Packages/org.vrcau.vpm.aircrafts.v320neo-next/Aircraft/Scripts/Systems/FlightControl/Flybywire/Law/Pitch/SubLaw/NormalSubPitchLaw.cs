@@ -103,6 +103,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
         private float GetCStar()
         {
             var gLoad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Vertical_G_Load);
+            var lateralGLoad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Lateral_G_Load);
             var pitchRad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch) * Mathf.Deg2Rad;
             var rollRad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll) * Mathf.Deg2Rad;
             var pitchRateRad =
@@ -110,8 +111,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
 
             const float crossSpeed = 121.92f; // m/s 400ft/s~
             const float gravity = 9.80665f;
+            const float maxTurnCompensationBankRad = 33f * Mathf.Deg2Rad;
 
-            var nzAero = gLoad - Mathf.Cos(pitchRad) / Mathf.Cos(rollRad);
+            var compensatedRollRad = Mathf.Clamp(rollRad, -maxTurnCompensationBankRad, maxTurnCompensationBankRad);
+            var turnCompensationNz = Mathf.Cos(pitchRad) / Mathf.Cos(compensatedRollRad)
+                                     + lateralGLoad * Mathf.Tan(compensatedRollRad);
+            var nzAero = gLoad - turnCompensationNz;
 
             return nzAero + (crossSpeed / gravity) * pitchRateRad;
         }

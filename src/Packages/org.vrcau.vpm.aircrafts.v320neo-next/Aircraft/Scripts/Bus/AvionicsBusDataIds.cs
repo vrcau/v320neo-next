@@ -45,6 +45,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
 
         // ATA34. Navigation / ADIRS / IR
         V32NN_Frequent_ADIRS_IR_1_Vertical_G_Load,
+        V32NN_Frequent_ADIRS_IR_1_Lateral_G_Load,
         V32NN_Frequent_ADIRS_IR_1_Pitch,
         V32NN_Frequent_ADIRS_IR_1_PitchRateInDegPerSecond,
         V32NN_Frequent_ADIRS_IR_1_Roll,
