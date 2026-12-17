@@ -309,20 +309,37 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
         [PublicAPI]
         public void NDPageNextLocal()
         {
-            NavigationDisplayPage = (NavigationDisplayPage)((int)NavigationDisplayPage + 1);
+            SetNdPage((int)NavigationDisplayPage + 1);
         }
 
         [PublicAPI]
         public void NDPagePrevLocal()
         {
-            NavigationDisplayPage = (NavigationDisplayPage)((int)NavigationDisplayPage - 1);
+            SetNdPage((int)NavigationDisplayPage - 1);
         }
 
         [PublicAPI]
         public void NDPageChangeLocal()
         {
             // for one direction
-            NavigationDisplayPage = (NavigationDisplayPage)(((int)NavigationDisplayPage + 1) % 5);
+            SetNdPage(((int)NavigationDisplayPage + 1) % 5);
+        }
+
+        private void SetNdPage(int pageIndex)
+        {
+            if (pageIndex < 0)
+            {
+                NavigationDisplayPage = NavigationDisplayPage.Plan;
+                return;
+            }
+
+            if (pageIndex > (int)NavigationDisplayPage.Plan + 1)
+            {
+                NavigationDisplayPage = NavigationDisplayPage.Ils;
+                return;
+            }
+
+            NavigationDisplayPage = (NavigationDisplayPage)pageIndex;
         }
 
         #endregion
