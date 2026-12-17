@@ -72993,7 +72993,7 @@ MonoBehaviour:
   PitchConstantFriction: 20
   PitchResponse: 14.4
   ReversingPitchStrengthMulti: 2
-  YawStrength: 0.30833334
+  YawStrength: 3
   YawThrustVecMulti: 0
   YawFriction: 20.833334
   YawConstantFriction: 4.1666665
@@ -106762,10 +106762,22 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 6261665519039588631}
   _avionicsBus: {fileID: 0}
-  turnCoordinationKff: 0
-  turnCoordinationKp: 0
-  turnCoordinationKi: 0
-  turnCoordinationKd: 0
+  rtlLowSpeedKt: 160
+  rtlHighSpeedKt: 320
+  maxTargetBetaLowSpeed: 8
+  maxTargetBetaHighSpeed: 2
+  rudderLimitLowSpeed: 1
+  rudderLimitHighSpeed: 0.35
+  betaToYawRateKp: 0.5
+  betaToYawRateKi: 0.15
+  betaToYawRateKd: 0
+  betaMaxIntegrator: 3
+  maxTargetYawRate: 15
+  yawRateToRudderKff: 0.068
+  yawRateToRudderKp: 0.2
+  yawRateToRudderKi: 0
+  yawRateToRudderKd: 0.015
+  yawRateMaxIntegrator: 1
 --- !u!114 &6261665519039588631
 MonoBehaviour:
   m_ObjectHideFlags: 0
