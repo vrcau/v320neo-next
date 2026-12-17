@@ -1,7 +1,6 @@
 using System;
 using UdonSharp;
 using UnityEngine;
-using VRC.SDK3.Data;
 using VRC.SDKBase;
 
 namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
@@ -22,7 +21,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
         public DesktopInteractionHudController hudController;
 
         [Header("Desktop Raycast Settings")]
-        [Tooltip("Dedicated Physics Layer for proxy colliders (VRChat custom layers 22-31).")]
+        [Tooltip("Mirrored/superseded by CockpitControlRegistry.proxyLayer (VRChat custom layers 22-31).")]
         public int proxyLayer = 30;
         public float maxInteractDistance = 2.0f;
         public float scrollCooldown = 0.04f;
@@ -35,16 +34,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
         public KeyCode toggleInteractKey = KeyCode.None;
         public bool interactionSuppressed;
 
-        [Header("Baked Proxy Data (Populated by Build Processor)")]
-        [HideInInspector] public Transform desktopProxyRoot;
-        [HideInInspector] public Collider[] proxyColliders;
-        [HideInInspector] public int[] dynamicControlIndices;
-        [HideInInspector] public Transform[] dynamicSourceTransforms;
-        [HideInInspector] public Transform[] dynamicProxyTransforms;
-
         [NonSerialized] private bool _initialized;
         [NonSerialized] private VRCPlayerApi _localPlayer;
-        [NonSerialized] private DataDictionary _colliderToIndex;
         [NonSerialized] private bool _isSeatedDesktop;
         [NonSerialized] private bool _isInteractEnabled = true;
         [NonSerialized] private int _hoveredIndex = -1;
@@ -57,11 +48,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
         private void Start()
         {
             EnsureInitialized();
-
-            if (!_isSeatedDesktop && desktopProxyRoot != null)
-            {
-                desktopProxyRoot.gameObject.SetActive(false);
-            }
         }
 
         private void EnsureInitialized()
@@ -69,22 +55,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
             if (_initialized) return;
             _initialized = true;
             _localPlayer = Networking.LocalPlayer;
-            BuildLookupTable();
-        }
-
-        private void BuildLookupTable()
-        {
-            _colliderToIndex = new DataDictionary();
-            if (proxyColliders == null) return;
-
-            for (int i = 0; i < proxyColliders.Length; i++)
-            {
-                Collider col = proxyColliders[i];
-                if (col != null)
-                {
-                    _colliderToIndex.SetValue(new DataToken((object)col), new DataToken(i));
-                }
-            }
         }
 
         public void _OnDesktopPilotEntered()
@@ -103,7 +73,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
             _isSeatedDesktop = false;
             ClearHoverState();
 
-            if (desktopProxyRoot != null) desktopProxyRoot.gameObject.SetActive(false);
+            if (registry != null) registry._SetProxyActive(false);
             if (hudController != null) hudController._SetHudVisible(false);
         }
 
@@ -139,10 +109,10 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
                 return;
             }
 
-            if (registry == null || cockpitInteractionRoot == null || desktopProxyRoot == null) return;
+            if (registry == null || cockpitInteractionRoot == null) return;
             if (!Utilities.IsValid(_localPlayer)) return;
 
-            SyncDynamicProxyColliders();
+            registry._SyncDynamicProxyColliders();
 
             if (_lockedIndex >= 0)
             {
@@ -164,7 +134,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
         private void ApplyActiveState()
         {
             bool active = _isSeatedDesktop && _isInteractEnabled && !interactionSuppressed;
-            if (desktopProxyRoot != null) desktopProxyRoot.gameObject.SetActive(active);
+            if (registry != null) registry._SetProxyActive(active);
             if (hudController != null) hudController._SetHudVisible(active);
 
             if (!active)
@@ -174,43 +144,13 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
             }
         }
 
-        private void SyncDynamicProxyColliders()
-        {
-            if (dynamicControlIndices == null || dynamicSourceTransforms == null || dynamicProxyTransforms == null) return;
-
-            Quaternion invRootRot = Quaternion.Inverse(cockpitInteractionRoot.rotation);
-            int len = dynamicControlIndices.Length;
-            for (int i = 0; i < len; i++)
-            {
-                Transform src = dynamicSourceTransforms[i];
-                Transform dst = dynamicProxyTransforms[i];
-                if (src == null || dst == null) continue;
-
-                dst.localPosition = cockpitInteractionRoot.InverseTransformPoint(src.position);
-                dst.localRotation = invRootRot * src.rotation;
-            }
-        }
-
         private void UpdateHoverRaycast()
         {
             VRCPlayerApi.TrackingData head = _localPlayer.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
             Vector3 localOrigin = cockpitInteractionRoot.InverseTransformPoint(head.position);
             Vector3 localDir = cockpitInteractionRoot.InverseTransformDirection(head.rotation * Vector3.forward);
 
-            Vector3 proxyOrigin = desktopProxyRoot.TransformPoint(localOrigin);
-            Vector3 proxyDir = desktopProxyRoot.TransformDirection(localDir);
-
-            int layerMask = 1 << proxyLayer;
-            int newHovered = -1;
-
-            if (Physics.Raycast(proxyOrigin, proxyDir, out RaycastHit hit, maxInteractDistance, layerMask, QueryTriggerInteraction.Collide))
-            {
-                if (_colliderToIndex != null && _colliderToIndex.TryGetValue(new DataToken((object)hit.collider), out DataToken token))
-                {
-                    newHovered = token.Int;
-                }
-                // Note: If hit.collider is not in _colliderToIndex, it is an occlusion collider -> keep newHovered = -1
-            }
+            int newHovered = registry._RaycastControl(localOrigin, localDir, maxInteractDistance, 0f);
 
             if (newHovered != _hoveredIndex)
             {

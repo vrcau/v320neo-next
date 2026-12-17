@@ -2,6 +2,7 @@ using System;
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
+using VRC.SDK3.Data;
 using VRC.Udon.Common.Interfaces;
 
 namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
@@ -16,6 +17,18 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [Header("References")]
         public Transform cockpitInteractionRoot;
         public CockpitInteractionSoundPlayer soundPlayer;
+
+        [Header("Proxy Raycast Space")]
+        [Tooltip("Dedicated Physics Layer for proxy colliders (VRChat custom layers 22-31).")]
+        public int proxyLayer = 30;
+
+        [Header("Baked Proxy Data (Populated by Build Processor)")]
+        [HideInInspector] public Transform proxyRoot;
+        [HideInInspector] public Collider[] proxyColliders;
+        [HideInInspector] public int[] dynamicControlIndices;
+        [HideInInspector] public Transform[] dynamicSourceTransforms;
+        [HideInInspector] public Transform[] dynamicProxyTransforms;
+        [HideInInspector] public Vector3[] vrDragAxesLocal;
 
         [Header("Baked SoA Control Table (Populated by Build Processor)")]
         [HideInInspector] public byte[] controlKinds;
@@ -55,12 +68,157 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
 
         [NonSerialized] private bool _busReady;
         [NonSerialized] private bool[] _localGuardOpen;
+        [NonSerialized] private bool _proxyLookupInitialized;
+        [NonSerialized] private DataDictionary _colliderToIndex;
+        [NonSerialized] private bool _proxyActiveExplicitlySet;
+
+        [NonSerialized] public Vector3 lastHitLocalPoint;
+        [NonSerialized] public Vector3 lastHitLocalNormal;
+        [NonSerialized] public float lastHitDistance;
+        [NonSerialized] public bool lastHitAnyProxy;
+
+        private void Start()
+        {
+            if (!_proxyActiveExplicitlySet && proxyRoot != null)
+            {
+                proxyRoot.gameObject.SetActive(false);
+            }
+        }
 
         protected override void _OnAvionicsBusStart()
         {
             _busReady = true;
             var count = _GetControlCount();
             _localGuardOpen = new bool[count];
+            EnsureProxyLookup();
+        }
+
+        private void EnsureProxyLookup()
+        {
+            if (_proxyLookupInitialized) return;
+            _proxyLookupInitialized = true;
+            _colliderToIndex = new DataDictionary();
+            if (proxyColliders == null) return;
+
+            for (int i = 0; i < proxyColliders.Length; i++)
+            {
+                Collider col = proxyColliders[i];
+                if (col != null)
+                {
+                    _colliderToIndex.SetValue(new DataToken((object)col), new DataToken(i));
+                }
+            }
+        }
+
+        public void _SetProxyActive(bool active)
+        {
+            _proxyActiveExplicitlySet = true;
+            if (active)
+            {
+                EnsureProxyLookup();
+            }
+
+            if (proxyRoot != null)
+            {
+                proxyRoot.gameObject.SetActive(active);
+            }
+        }
+
+        public void _SyncDynamicProxyColliders()
+        {
+            if (cockpitInteractionRoot == null || dynamicControlIndices == null || dynamicSourceTransforms == null || dynamicProxyTransforms == null)
+            {
+                return;
+            }
+
+            Quaternion invRootRot = Quaternion.Inverse(cockpitInteractionRoot.rotation);
+            int len = dynamicControlIndices.Length;
+            for (int i = 0; i < len; i++)
+            {
+                Transform src = dynamicSourceTransforms[i];
+                Transform dst = dynamicProxyTransforms[i];
+                if (src == null || dst == null) continue;
+
+                dst.localPosition = cockpitInteractionRoot.InverseTransformPoint(src.position);
+                dst.localRotation = invRootRot * src.rotation;
+            }
+        }
+
+        public int _RaycastControl(Vector3 localOrigin, Vector3 localDir, float maxDistance, float sphereFallbackRadius)
+        {
+            EnsureProxyLookup();
+
+            lastHitAnyProxy = false;
+            lastHitLocalPoint = Vector3.zero;
+            lastHitLocalNormal = Vector3.up;
+            lastHitDistance = maxDistance;
+
+            if (proxyRoot == null || cockpitInteractionRoot == null) return -1;
+
+            Vector3 proxyOrigin = proxyRoot.TransformPoint(localOrigin);
+            Vector3 proxyDir = proxyRoot.TransformDirection(localDir).normalized;
+            int layerMask = 1 << proxyLayer;
+            float occluderLimit = maxDistance;
+
+            if (Physics.Raycast(proxyOrigin, proxyDir, out RaycastHit hit, maxDistance, layerMask, QueryTriggerInteraction.Collide))
+            {
+                lastHitAnyProxy = true;
+                lastHitLocalPoint = proxyRoot.InverseTransformPoint(hit.point);
+                lastHitLocalNormal = proxyRoot.InverseTransformDirection(hit.normal);
+                lastHitDistance = hit.distance;
+
+                if (_colliderToIndex != null && _colliderToIndex.TryGetValue(new DataToken((object)hit.collider), out DataToken token))
+                {
+                    return token.Int;
+                }
+
+                occluderLimit = hit.distance;
+            }
+
+            if (sphereFallbackRadius > 0.0001f)
+            {
+                if (Physics.SphereCast(proxyOrigin, sphereFallbackRadius, proxyDir, out RaycastHit sHit, occluderLimit, layerMask, QueryTriggerInteraction.Collide))
+                {
+                    if (sHit.distance <= occluderLimit + 0.002f &&
+                        _colliderToIndex != null &&
+                        _colliderToIndex.TryGetValue(new DataToken((object)sHit.collider), out DataToken sToken))
+                    {
+                        lastHitAnyProxy = true;
+                        lastHitLocalPoint = proxyRoot.InverseTransformPoint(sHit.point);
+                        lastHitLocalNormal = proxyRoot.InverseTransformDirection(sHit.normal);
+                        lastHitDistance = sHit.distance;
+                        return sToken.Int;
+                    }
+                }
+            }
+
+            return -1;
+        }
+
+        public Vector3 _GetControlCenterLocal(int index)
+        {
+            if (index < 0 || index >= _GetControlCount()) return Vector3.zero;
+
+            if ((flags[index] & CockpitControlFlags.FollowTargetTransform) != 0 &&
+                highlightFollowTargets != null &&
+                highlightFollowTargets[index] != null &&
+                cockpitInteractionRoot != null)
+            {
+                Vector3 worldPos = highlightFollowTargets[index].TransformPoint(highlightTargetLocalPositions[index]);
+                return cockpitInteractionRoot.InverseTransformPoint(worldPos);
+            }
+
+            return highlightLocalPositions != null ? highlightLocalPositions[index] : Vector3.zero;
+        }
+
+        public Vector3 _GetVrDragAxisLocal(int index)
+        {
+            if (vrDragAxesLocal != null && index >= 0 && index < vrDragAxesLocal.Length && vrDragAxesLocal[index].sqrMagnitude > 1e-6f)
+            {
+                return vrDragAxesLocal[index];
+            }
+
+            return Vector3.forward;
         }
 
         public int _GetControlCount()

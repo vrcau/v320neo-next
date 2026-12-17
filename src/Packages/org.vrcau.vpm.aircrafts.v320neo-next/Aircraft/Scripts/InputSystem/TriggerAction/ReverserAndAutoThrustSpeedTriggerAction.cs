@@ -1,4 +1,5 @@
-﻿using UdonSharp;
+﻿using System;
+using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 using VRC.SDKBase;
@@ -6,6 +7,7 @@ using VRC.SDKBase;
 namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
 {
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    [DefaultExecutionOrder(AircraftScriptsExecutionOrder.VrTriggerAction)]
     public class ReverserAndAutoThrustSpeedTriggerAction : AbstractAvionicsBusClient
     {
         public string triggerAxis = "Oculus_CrossPlatform_SecondaryIndexTrigger";
@@ -20,6 +22,12 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
         private VRCPlayerApi _localPlayer;
         private bool _playerInVr;
         private Transform _objectTransform;
+        [NonSerialized] private bool _vrTriggerSuppressed;
+
+        public void _SetVrTriggerSuppressed(bool suppressed)
+        {
+            _vrTriggerSuppressed = suppressed;
+        }
 
         private void Start()
         {
@@ -47,6 +55,15 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
 
         private void HandleVrInput(bool allowStartReverse)
         {
+            if (_vrTriggerSuppressed)
+            {
+                _inAutoThrustMode = false;
+                _referenceSpeed = -1;
+                _triggerPressedLastFrame = false;
+                _lastTriggerReleasedAtTime = -999f;
+                return;
+            }
+
             var isTriggerPressed = Input.GetAxisRaw(triggerAxis) > 0.75f;
             if (isTriggerPressed)
             {

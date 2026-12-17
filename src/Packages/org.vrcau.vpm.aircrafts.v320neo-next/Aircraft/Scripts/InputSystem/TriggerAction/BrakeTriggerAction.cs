@@ -1,3 +1,4 @@
+using System;
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
@@ -5,6 +6,7 @@ using VAU.V320NeoNext.Runtime.Bus;
 namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
 {
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    [DefaultExecutionOrder(AircraftScriptsExecutionOrder.VrTriggerAction)]
     public class BrakeTriggerAction : AbstractAvionicsBusClient
     {
         public string triggerAxisName = "Oculus_CrossPlatform_PrimaryIndexTrigger";
@@ -12,7 +14,14 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
         public KeyCode brakeKey = KeyCode.B;
         public KeyCode toggleParkBrakeKey = KeyCode.N;
 
-        private void LateUpdate()
+        [NonSerialized] private bool _vrTriggerSuppressed;
+
+        public void _SetVrTriggerSuppressed(bool suppressed)
+        {
+            _vrTriggerSuppressed = suppressed;
+        }
+
+        public override void PostLateUpdate()
         {
             var vrInput = HandleVrControllerInput();
             var desktopInput = HandleDesktopBrakeInput();
@@ -28,6 +37,13 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
 
         private float HandleVrControllerInput()
         {
+            if (_vrTriggerSuppressed)
+            {
+                _triggeredLastFrame = false;
+                _triggerHoldTime = 1f;
+                return 0f;
+            }
+
             var triggerInput = Input.GetAxisRaw(triggerAxisName);
             _triggerHoldTime += Time.deltaTime;
 

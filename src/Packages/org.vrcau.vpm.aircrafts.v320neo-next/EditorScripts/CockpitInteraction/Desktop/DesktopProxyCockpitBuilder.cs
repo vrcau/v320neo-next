@@ -9,6 +9,7 @@ using VAU.V320NeoNext.CockpitInteraction.EditorOnly;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction;
 using VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop;
+using VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR;
 
 namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
 {
@@ -25,7 +26,10 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             public int ErrorCount;
         }
 
-        public static List<string> ValidateAircraft(CockpitControlRegistry registry, DesktopCockpitInteractor interactor)
+        public static List<string> ValidateAircraft(
+            CockpitControlRegistry registry,
+            DesktopCockpitInteractor interactor,
+            VrCockpitInteractor vrInteractor = null)
         {
             var issues = new List<string>();
 
@@ -33,6 +37,11 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             {
                 issues.Add("CockpitControlRegistry reference is missing.");
                 return issues;
+            }
+
+            if (registry.proxyLayer < 22 || registry.proxyLayer > 31)
+            {
+                issues.Add($"{GetHierarchyPath(registry.transform)}: proxyLayer ({registry.proxyLayer}) must be in VRChat custom range [22, 31].");
             }
 
             if (registry.cockpitInteractionRoot == null)
@@ -47,10 +56,27 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                 {
                     issues.Add($"{GetHierarchyPath(interactor.transform)}: proxyLayer ({interactor.proxyLayer}) must be in VRChat custom range [22, 31].");
                 }
+                else if (interactor.proxyLayer != registry.proxyLayer)
+                {
+                    issues.Add($"[Warning] {GetHierarchyPath(interactor.transform)}: DesktopCockpitInteractor.proxyLayer ({interactor.proxyLayer}) differs from CockpitControlRegistry.proxyLayer ({registry.proxyLayer}). Registry layer is used at runtime.");
+                }
 
                 if (interactor.cockpitInteractionRoot != registry.cockpitInteractionRoot)
                 {
                     issues.Add("DesktopCockpitInteractor.cockpitInteractionRoot does not match CockpitControlRegistry.cockpitInteractionRoot.");
+                }
+            }
+
+            if (vrInteractor != null)
+            {
+                if (vrInteractor.registry != registry)
+                {
+                    issues.Add($"{GetHierarchyPath(vrInteractor.transform)}: VrCockpitInteractor.registry does not reference this CockpitControlRegistry.");
+                }
+
+                if (vrInteractor.cockpitInteractionRoot != registry.cockpitInteractionRoot)
+                {
+                    issues.Add($"{GetHierarchyPath(vrInteractor.transform)}: VrCockpitInteractor.cockpitInteractionRoot does not match CockpitControlRegistry.cockpitInteractionRoot.");
                 }
             }
 
@@ -131,7 +157,12 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                 return summary;
             }
 
-            int proxyLayer = interactor != null ? interactor.proxyLayer : 30;
+            int proxyLayer = registry.proxyLayer;
+            if (interactor != null && proxyLayer == 30 && interactor.proxyLayer != 30 && interactor.proxyLayer >= 22 && interactor.proxyLayer <= 31)
+            {
+                proxyLayer = interactor.proxyLayer;
+                registry.proxyLayer = proxyLayer;
+            }
             if (proxyLayer < 22 || proxyLayer > 31)
             {
                 ReportError($"proxyLayer ({proxyLayer}) must be in VRChat custom range 22-31.", throwOnBuildError, ref summary);
@@ -193,6 +224,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             var highlightTargetLocalPositions = new Vector3[count];
             var highlightTargetLocalRotations = new Quaternion[count];
             var highlightTargetLocalScales = new Vector3[count];
+            var vrDragAxesLocal = new Vector3[count];
 
             // Create/replace unique Proxy_<AircraftName>_<Id> so duplicate aircraft names in a scene never collide
             string aircraftName = registry.transform.root != null ? registry.transform.root.name : registry.name;
@@ -324,6 +356,16 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                     srcCol.enabled = false;
                 }
 
+                if (control.vrDragAxis.sqrMagnitude > 1e-6f)
+                {
+                    DecomposeRelativeTransform(root, control.transform, out _, out Quaternion ctrlRelRot, out _);
+                    vrDragAxesLocal[i] = (ctrlRelRot * control.vrDragAxis).normalized;
+                }
+                else
+                {
+                    vrDragAxesLocal[i] = Vector3.forward;
+                }
+
                 // Precompute Highlight Geometry
                 ComputeHighlightGeometry(
                     control,
@@ -408,20 +450,15 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             registry.highlightTargetLocalRotations = highlightTargetLocalRotations;
             registry.highlightTargetLocalScales = highlightTargetLocalScales;
 
+            registry.proxyRoot = proxyRoot;
+            registry.proxyColliders = proxyColliders;
+            registry.dynamicControlIndices = dynamicIndices.ToArray();
+            registry.dynamicSourceTransforms = dynamicSources.ToArray();
+            registry.dynamicProxyTransforms = dynamicProxies.ToArray();
+            registry.vrDragAxesLocal = vrDragAxesLocal;
+
             EditorUtility.SetDirty(registry);
             UdonSharpEditorUtility.CopyProxyToUdon(registry);
-
-            if (interactor != null)
-            {
-                interactor.desktopProxyRoot = proxyRoot;
-                interactor.proxyColliders = proxyColliders;
-                interactor.dynamicControlIndices = dynamicIndices.ToArray();
-                interactor.dynamicSourceTransforms = dynamicSources.ToArray();
-                interactor.dynamicProxyTransforms = dynamicProxies.ToArray();
-
-                EditorUtility.SetDirty(interactor);
-                UdonSharpEditorUtility.CopyProxyToUdon(interactor);
-            }
 
             return summary;
         }

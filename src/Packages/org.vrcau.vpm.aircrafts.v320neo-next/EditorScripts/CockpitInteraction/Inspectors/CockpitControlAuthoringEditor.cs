@@ -43,6 +43,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
         private SerializedProperty _followTargetTransform;
         private SerializedProperty _syncDynamicCollider;
         private SerializedProperty _disableSourceCollider;
+        private SerializedProperty _vrDragAxis;
 
         private string _busSearch = "";
         private bool _showBusPicker;
@@ -79,6 +80,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             _followTargetTransform = serializedObject.FindProperty("followTargetTransform");
             _syncDynamicCollider = serializedObject.FindProperty("syncDynamicCollider");
             _disableSourceCollider = serializedObject.FindProperty("disableSourceCollider");
+            _vrDragAxis = serializedObject.FindProperty("vrDragAxis");
         }
 
         public override void OnInspectorGUI()
@@ -135,6 +137,12 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             EditorGUILayout.PropertyField(_followTargetTransform);
             EditorGUILayout.PropertyField(_syncDynamicCollider);
             EditorGUILayout.PropertyField(_disableSourceCollider);
+
+            if (kind == CockpitControlKind.AxisLever)
+            {
+                EditorGUILayout.Space(4f);
+                EditorGUILayout.PropertyField(_vrDragAxis);
+            }
 
             serializedObject.ApplyModifiedProperties();
         }

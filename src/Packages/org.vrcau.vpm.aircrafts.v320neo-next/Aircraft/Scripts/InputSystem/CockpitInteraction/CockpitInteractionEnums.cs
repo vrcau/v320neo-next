@@ -61,6 +61,14 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         Owner = 2
     }
 
+    public enum CockpitVrHandMode : byte
+    {
+        None = 0,
+        LeftHandOnly = 1,
+        RightHandOnly = 2,
+        BothHands = 3
+    }
+
     /// <summary>
     /// Byte constants for UdonSharp-safe comparisons without enum boxing.
     /// </summary>
@@ -130,5 +138,13 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         public const byte Holdable = 1 << 1;
         public const byte HasGuardBus = 1 << 2;
         public const byte FollowTargetTransform = 1 << 3;
+    }
+
+    public static class CockpitVrHandModes
+    {
+        public const byte None = 0;
+        public const byte LeftHandOnly = 1;
+        public const byte RightHandOnly = 2;
+        public const byte BothHands = 3;
     }
 }

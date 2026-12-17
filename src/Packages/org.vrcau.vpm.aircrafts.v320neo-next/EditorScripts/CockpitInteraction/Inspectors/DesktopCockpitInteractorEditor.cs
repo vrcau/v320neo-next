@@ -22,17 +22,18 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             var interactor = (DesktopCockpitInteractor)target;
             EditorGUILayout.Space(6f);
 
-            if (interactor.proxyLayer < 22 || interactor.proxyLayer > 31)
+            int effectiveLayer = interactor.registry != null ? interactor.registry.proxyLayer : interactor.proxyLayer;
+            if (effectiveLayer < 22 || effectiveLayer > 31)
             {
                 EditorGUILayout.HelpBox(
-                    $"Layer {interactor.proxyLayer} is reserved by Unity/VRChat. Please use a custom layer between 22 and 31 (e.g. Layer 30).",
+                    $"Layer {effectiveLayer} is reserved by Unity/VRChat. Please use a custom layer between 22 and 31 (e.g. Layer 30).",
                     MessageType.Error);
             }
             else
             {
-                string layerName = LayerMask.LayerToName(interactor.proxyLayer);
-                string displayLayer = string.IsNullOrEmpty(layerName) ? $"Layer {interactor.proxyLayer}" : $"{interactor.proxyLayer} ({layerName})";
-                EditorGUILayout.LabelField("Proxy Raycast Layer", displayLayer, EditorStyles.miniLabel);
+                string layerName = LayerMask.LayerToName(effectiveLayer);
+                string displayLayer = string.IsNullOrEmpty(layerName) ? $"Layer {effectiveLayer}" : $"{effectiveLayer} ({layerName})";
+                EditorGUILayout.LabelField("Effective Proxy Raycast Layer", displayLayer, EditorStyles.miniLabel);
             }
 
             if (GUILayout.Button("校验桌面代理配置 (Validate Desktop Proxy Setup)"))

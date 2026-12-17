@@ -61,5 +61,9 @@ namespace VAU.V320NeoNext.CockpitInteraction.EditorOnly
 
         [Tooltip("Disable source Collider at build time so it adds zero physics cost to the moving aircraft Rigidbody.")]
         public bool disableSourceCollider = true;
+
+        [Header("VR Interaction")]
+        [Tooltip("Optional lever drag direction in this control's local space (for AxisLever). Zero = aircraft forward (+Z of CockpitInteractionRoot).")]
+        public Vector3 vrDragAxis = Vector3.zero;
     }
 }

@@ -15,5 +15,7 @@
         public const int Adr = 6;
         public const int Fac = 7;
         public const int DesktopCockpitInteractor = 100;
+        public const int VrCockpitInteractor = 100;
+        public const int VrTriggerAction = 110;
     }
 }
