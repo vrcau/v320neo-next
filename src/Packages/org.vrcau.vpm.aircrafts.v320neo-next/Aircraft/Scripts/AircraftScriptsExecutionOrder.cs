@@ -14,5 +14,6 @@
         public const int SaccAirVehicle = 5;
         public const int Adr = 6;
         public const int Fac = 7;
+        public const int DesktopCockpitInteractor = 100;
     }
 }
