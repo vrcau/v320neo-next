@@ -38,6 +38,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA34. Navigation / ADIRS / ADR
         V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet,
         V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed,
+        V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla,
         V32NN_Frequent_ADIRS_ADR_1_VerticalSpeedFeetPerMinute,
         V32NN_Frequent_ADIRS_ADR_1_MachNumber,
         V32NN_Frequent_ADIRS_ADR_1_AoA,
