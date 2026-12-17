@@ -2,6 +2,7 @@ using System;
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
+using VRC.Udon.Common.Interfaces;
 
 namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
 {
@@ -34,6 +35,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [HideInInspector] public int[] handlerControlIds;
 
         [HideInInspector] public UdonSharpBehaviour[] legacyTargets;
+        [HideInInspector] public byte[] legacyNetworkTargets;
         [HideInInspector] public string[] legacyPrimaryEvents;
         [HideInInspector] public string[] legacyPrimaryReleaseEvents;
         [HideInInspector] public string[] legacySecondaryEvents;
@@ -324,7 +326,24 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
             }
 
             if (string.IsNullOrEmpty(eventName)) return false;
-            legacyTargets[index].SendCustomEvent(eventName);
+
+            byte netTarget = (legacyNetworkTargets != null && index < legacyNetworkTargets.Length)
+                ? legacyNetworkTargets[index]
+                : CockpitLegacyNetworkTargets.Local;
+
+            if (netTarget == CockpitLegacyNetworkTargets.All)
+            {
+                legacyTargets[index].SendCustomNetworkEvent(NetworkEventTarget.All, eventName);
+            }
+            else if (netTarget == CockpitLegacyNetworkTargets.Owner)
+            {
+                legacyTargets[index].SendCustomNetworkEvent(NetworkEventTarget.Owner, eventName);
+            }
+            else
+            {
+                legacyTargets[index].SendCustomEvent(eventName);
+            }
+
             return action != CockpitControlActions.PrimaryRelease;
         }
 

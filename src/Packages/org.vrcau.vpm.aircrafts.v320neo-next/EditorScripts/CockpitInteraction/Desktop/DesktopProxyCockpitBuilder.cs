@@ -177,6 +177,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             var handlers = new AbstractCockpitControlHandler[count];
             var handlerControlIds = new int[count];
             var legacyTargets = new UdonSharpBehaviour[count];
+            var legacyNetworkTargets = new byte[count];
             var legacyPrimaryEvents = new string[count];
             var legacyPrimaryReleaseEvents = new string[count];
             var legacySecondaryEvents = new string[count];
@@ -294,6 +295,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                 handlers[i] = control.handler;
                 handlerControlIds[i] = control.handlerControlId;
                 legacyTargets[i] = control.legacyTarget;
+                legacyNetworkTargets[i] = (byte)control.legacyNetworkTarget;
                 legacyPrimaryEvents[i] = control.legacyPrimaryEvent ?? "";
                 legacyPrimaryReleaseEvents[i] = control.legacyPrimaryReleaseEvent ?? "";
                 legacySecondaryEvents[i] = control.legacySecondaryEvent ?? "";
@@ -389,6 +391,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             registry.handlers = handlers;
             registry.handlerControlIds = handlerControlIds;
             registry.legacyTargets = legacyTargets;
+            registry.legacyNetworkTargets = legacyNetworkTargets;
             registry.legacyPrimaryEvents = legacyPrimaryEvents;
             registry.legacyPrimaryReleaseEvents = legacyPrimaryReleaseEvents;
             registry.legacySecondaryEvents = legacySecondaryEvents;

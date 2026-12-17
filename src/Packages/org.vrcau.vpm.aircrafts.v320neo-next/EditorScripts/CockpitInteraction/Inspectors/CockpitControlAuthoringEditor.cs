@@ -32,6 +32,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
         private SerializedProperty _handlerControlId;
 
         private SerializedProperty _legacyTarget;
+        private SerializedProperty _legacyNetworkTarget;
         private SerializedProperty _legacyPrimaryEvent;
         private SerializedProperty _legacyPrimaryReleaseEvent;
         private SerializedProperty _legacySecondaryEvent;
@@ -67,6 +68,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             _handlerControlId = serializedObject.FindProperty("handlerControlId");
 
             _legacyTarget = serializedObject.FindProperty("legacyTarget");
+            _legacyNetworkTarget = serializedObject.FindProperty("legacyNetworkTarget");
             _legacyPrimaryEvent = serializedObject.FindProperty("legacyPrimaryEvent");
             _legacyPrimaryReleaseEvent = serializedObject.FindProperty("legacyPrimaryReleaseEvent");
             _legacySecondaryEvent = serializedObject.FindProperty("legacySecondaryEvent");
@@ -117,6 +119,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             else if (mode == CockpitBindingMode.LegacyEvents)
             {
                 EditorGUILayout.PropertyField(_legacyTarget);
+                EditorGUILayout.PropertyField(_legacyNetworkTarget);
                 EditorGUILayout.PropertyField(_legacyPrimaryEvent);
                 if (kind == CockpitControlKind.PushButton)
                 {

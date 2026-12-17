@@ -42,6 +42,7 @@ namespace VAU.V320NeoNext.CockpitInteraction.EditorOnly
 
         [Header("Legacy Events Binding")]
         public UdonSharpBehaviour legacyTarget;
+        public CockpitLegacyNetworkTarget legacyNetworkTarget = CockpitLegacyNetworkTarget.Local;
         public string legacyPrimaryEvent;
         public string legacyPrimaryReleaseEvent;
         public string legacySecondaryEvent;

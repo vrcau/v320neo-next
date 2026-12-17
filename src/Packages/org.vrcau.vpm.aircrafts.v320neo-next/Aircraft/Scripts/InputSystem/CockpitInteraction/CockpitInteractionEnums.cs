@@ -54,6 +54,13 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         GuardCover = 5
     }
 
+    public enum CockpitLegacyNetworkTarget : byte
+    {
+        Local = 0,
+        All = 1,
+        Owner = 2
+    }
+
     /// <summary>
     /// Byte constants for UdonSharp-safe comparisons without enum boxing.
     /// </summary>
@@ -107,6 +114,13 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         public const byte RotaryClick = 3;
         public const byte LeverDetent = 4;
         public const byte GuardCover = 5;
+    }
+
+    public static class CockpitLegacyNetworkTargets
+    {
+        public const byte Local = 0;
+        public const byte All = 1;
+        public const byte Owner = 2;
     }
 
     public static class CockpitControlFlags
