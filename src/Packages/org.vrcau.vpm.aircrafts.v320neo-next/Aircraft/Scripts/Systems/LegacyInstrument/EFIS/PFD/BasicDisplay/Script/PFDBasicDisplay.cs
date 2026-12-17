@@ -42,8 +42,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         private float PitchAngle;
         private float RadioHeight;
 
-        private float instrumentAirSpeedLastFrame = 0;
-
         private AvionicsBusBoolDataIds _flightDirectorOnId;
         private AvionicsBusBoolDataIds _landingSystemOnId;
 
@@ -84,10 +82,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             var isFlightDirectionOn = IsFlightDirectorOn;
             var isLandingSystemOn = IsLandingSystemOn;
 
-            flightDirectionIndicator.SetActive(isFlightDirectionOn);
-            flightDirectorUI.SetActive(isFlightDirectionOn);
-            landingSystem.SetActive(isLandingSystemOn);
-            landingSystemIndicator.SetActive(isLandingSystemOn);
+            SetActiveIfChanged(flightDirectionIndicator, isFlightDirectionOn);
+            SetActiveIfChanged(flightDirectorUI, isFlightDirectionOn);
+            SetActiveIfChanged(landingSystem, isLandingSystemOn);
+            SetActiveIfChanged(landingSystemIndicator, isLandingSystemOn);
 
             _SubscribeBool(_flightDirectorOnId, nameof(_OnFlightDirectorOnChanged));
             _SubscribeBool(_landingSystemOnId, nameof(_OnLandingSystemOnChanged));
@@ -96,8 +94,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         public void _OnFlightDirectorOnChanged()
         {
             var isFlightDirectionOn = IsFlightDirectorOn;
-            flightDirectionIndicator.SetActive(isFlightDirectionOn);
-            flightDirectorUI.SetActive(isFlightDirectionOn);
+            SetActiveIfChanged(flightDirectionIndicator, isFlightDirectionOn);
+            SetActiveIfChanged(flightDirectorUI, isFlightDirectionOn);
             flightDirector.isFDOn = isFlightDirectionOn;
             //flightDirectorFail.SetActive(isFlightDirectionOn);
         }
@@ -105,8 +103,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         public void _OnLandingSystemOnChanged()
         {
             var isLandingSystemOn = IsLandingSystemOn;
-            landingSystem.SetActive(isLandingSystemOn);
-            landingSystemIndicator.SetActive(isLandingSystemOn);
+            SetActiveIfChanged(landingSystem, isLandingSystemOn);
+            SetActiveIfChanged(landingSystemIndicator, isLandingSystemOn);
         }
 
         #region Math
@@ -115,6 +113,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         {
             value = Mathf.Clamp01((value - valueMin) / (valueMax - valueMin));
             return value;
+        }
+
+        private static void SetActiveIfChanged(GameObject target, bool active)
+        {
+            if (target.activeSelf != active)
+                target.SetActive(active);
         }
 
         #endregion
@@ -215,8 +219,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
 
         #region Update
 
-        private void FixedUpdate()
+        private float _lastUpdateAt;
+
+        private void LateUpdate()
         {
+            var currentTime = Time.time;
+            if (currentTime - _lastUpdateAt < 0.0333f) // 30fps
+            {
+                return;
+            }
+
+            _lastUpdateAt = currentTime;
+            
             //这里可以用来做仪表更新延迟之类的逻辑
             PitchAngle = _adiru.irs.pitch;
             BankAngle = _adiru.irs.bank;
@@ -262,14 +276,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             if (_lastOnGroundState != isAircraftGrounded)
             {
                 _lastOnGroundState = isAircraftGrounded;
-                foreach (var item in disableOnGround) item.SetActive(!isAircraftGrounded);
-                foreach (var item in enableOnGround) item.SetActive(isAircraftGrounded);
+                foreach (var item in disableOnGround) SetActiveIfChanged(item, !isAircraftGrounded);
+                foreach (var item in enableOnGround) SetActiveIfChanged(item, isAircraftGrounded);
             }
 
             var IAS = _adiru.adr.instrumentAirSpeed;
             IndicatorAnimator.SetFloat(AIRSPEED_HASH, IAS / MAXSPEED);
-            var deltaAirSpeed = IAS - instrumentAirSpeedLastFrame;
-            instrumentAirSpeedLastFrame = _adiru.adr.instrumentAirSpeed;
 
             #region Target Speed
 
@@ -278,20 +290,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             TargetSpeedTopText.text = _fcu.targetSpeed.ToString();
             TargetSpeedBottomText.text = _fcu.targetSpeed.ToString();
 
-            TargetSpeedBottom.SetActive(false);
-            TargetSpeedTop.SetActive(false);
-            if (_adiru.adr.instrumentAirSpeed - _fcu.targetSpeed > 45)
-                TargetSpeedBottom.SetActive(true);
-
-            if (_fcu.targetSpeed - _adiru.adr.instrumentAirSpeed > 45)
-                TargetSpeedTop.SetActive(true);
+            SetActiveIfChanged(TargetSpeedBottom, _adiru.adr.instrumentAirSpeed - _fcu.targetSpeed > 45);
+            SetActiveIfChanged(TargetSpeedTop, _fcu.targetSpeed - _adiru.adr.instrumentAirSpeed > 45);
 
             #endregion
 
             #region Speed Trend
 
-            var deltaT = Time.fixedDeltaTime;
-            deltaAirSpeed = deltaAirSpeed * 10f / deltaT;
+            var deltaAirSpeed = 
+                _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla);
             IndicatorAnimator.SetFloat(SPEED_TREND,
                 Remap01(Mathf.Abs(deltaAirSpeed) > 5 ? deltaAirSpeed : 0, -MAXSPDTRND, MAXSPDTRND));
 
@@ -354,12 +361,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         {
             if (_adiru.adr.mach > 0.5f)
             {
-                MachNumberText.gameObject.SetActive(true);
+                SetActiveIfChanged(MachNumberText.gameObject, true);
                 MachNumberText.text = "." + (_adiru.adr.mach * 100f).ToString("f0");
             }
             else
             {
-                MachNumberText.gameObject.SetActive(false);
+                SetActiveIfChanged(MachNumberText.gameObject, false);
             }
         }
 
@@ -387,11 +394,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         {
             if (!_radioAltimeter.isAvailable | RadioHeight > 2500f)
             {
-                RadioHeightText.gameObject.SetActive(false);
+                SetActiveIfChanged(RadioHeightText.gameObject, false);
             }
             else
             {
-                RadioHeightText.gameObject.SetActive(true);
+                SetActiveIfChanged(RadioHeightText.gameObject, true);
                 RadioHeightText.text = RadioHeight.ToString("f0");
                 var RadioAltitudeNormal = Remap01(RadioHeight, -MAXRHE, MAXRHE);
                 IndicatorAnimator.SetFloat(RH_HASH, RadioAltitudeNormal);
@@ -407,7 +414,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             IndicatorAnimator.SetFloat(ROC_HASH, VerticalSpeedNormal);
             if (Mathf.Abs(verticalSpeed) > 200)
             {
-                VSbackground.SetActive(true);
+                SetActiveIfChanged(VSbackground, true);
                 if (Mathf.Abs(verticalSpeed) > 6000)
                     VSText.color = new Color(0.91373f, 0.54901f, 0);
                 else if (1000 < RadioHeight && RadioHeight < 2000 && Mathf.Abs(verticalSpeed) > 2000)
@@ -421,7 +428,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             }
             else
             {
-                VSbackground.gameObject.SetActive(false);
+                SetActiveIfChanged(VSbackground, false);
             }
         }
 
@@ -460,8 +467,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
 
         private void UpdatePilotInput()
         {
-            pilotInputDisplay.SetActive(_aircraftSystemData.isAircraftGrounded &&
-                                        (_aircraftSystemData.isEngine1Avail || _aircraftSystemData.isEngine2Avail));
+            SetActiveIfChanged(pilotInputDisplay,
+                _aircraftSystemData.isAircraftGrounded &&
+                (_aircraftSystemData.isEngine1Avail || _aircraftSystemData.isEngine2Avail));
 
             if (!pilotInputDisplay.activeSelf) return;
 
@@ -514,22 +522,22 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             {
                 // 十字杆模式
                 if (flightDirectorPitchBarObject != null)
-                    flightDirectorPitchBarObject.SetActive(flightDirector.isPitchBarVisible);
+                    SetActiveIfChanged(flightDirectorPitchBarObject, flightDirector.isPitchBarVisible);
                 if (flightDirectorRollBarObject != null)
-                    flightDirectorRollBarObject.SetActive(flightDirector.isRollBarVisible);
+                    SetActiveIfChanged(flightDirectorRollBarObject, flightDirector.isRollBarVisible);
                 if (flightDirectorYawBarObject != null)
-                    flightDirectorYawBarObject.SetActive(flightDirector.isYawBarVisible);
-                if (flightDirectorFpdTargetObject != null) flightDirectorFpdTargetObject.SetActive(false);
+                    SetActiveIfChanged(flightDirectorYawBarObject, flightDirector.isYawBarVisible);
+                if (flightDirectorFpdTargetObject != null) SetActiveIfChanged(flightDirectorFpdTargetObject, false);
             }
             else
             {
                 // FPD (TRK-FPA) 绿鸟指引圈模式
-                if (flightDirectorPitchBarObject != null) flightDirectorPitchBarObject.SetActive(false);
-                if (flightDirectorRollBarObject != null) flightDirectorRollBarObject.SetActive(false);
-                if (flightDirectorYawBarObject != null) flightDirectorYawBarObject.SetActive(false);
+                if (flightDirectorPitchBarObject != null) SetActiveIfChanged(flightDirectorPitchBarObject, false);
+                if (flightDirectorRollBarObject != null) SetActiveIfChanged(flightDirectorRollBarObject, false);
+                if (flightDirectorYawBarObject != null) SetActiveIfChanged(flightDirectorYawBarObject, false);
                 if (flightDirectorFpdTargetObject != null)
-                    flightDirectorFpdTargetObject.SetActive(flightDirector.isPitchBarVisible ||
-                                                            flightDirector.isRollBarVisible);
+                    SetActiveIfChanged(flightDirectorFpdTargetObject,
+                        flightDirector.isPitchBarVisible || flightDirector.isRollBarVisible);
             }
         }
 

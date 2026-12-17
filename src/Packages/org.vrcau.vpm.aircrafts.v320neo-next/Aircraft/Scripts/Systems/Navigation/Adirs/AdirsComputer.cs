@@ -25,6 +25,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
         private Transform _saccEntityTransform;
         private Rigidbody _vehicleRigidbody;
 
+        private float _airSpeedInKnotLastFrame;
+
         protected override void _OnAvionicsBusStart()
         {
             _altitudeId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet;
@@ -44,6 +46,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _vehicleRigidbody = airVehicle.EntityControl.GetComponent<Rigidbody>();
         }
 
+        protected override void _OnAvionicsBusRespawn_RunInOwner()
+        {
+            _airSpeedInKnotLastFrame = 0;
+        }
+
         private void FixedUpdate()
         {
             var entityPositionY = _saccEntityTransform.position.y;
@@ -53,7 +60,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             var airSpeedInMeter = _ReadFloat(AvionicsBusFloatDataIds.Sim_Frequent_IndicatedAirSpeedInMeter);
 
             _WriteFloat(_altitudeId, altitudeInMeter * UnitConverterUtils.FeetPerMeter);
-            _WriteFloat(_indicatedAirspeedId, airSpeedInMeter * UnitConverterUtils.MetersPerSecondToKnots);
+
+            var airSpeedInKnot = airSpeedInMeter * UnitConverterUtils.MetersPerSecondToKnots;
+            var deltaAirSpeed = (airSpeedInKnot - _airSpeedInKnotLastFrame) * 10f / Time.deltaTime;
+            _airSpeedInKnotLastFrame = airSpeedInKnot;
+
+            _WriteFloat(_indicatedAirspeedId, airSpeedInKnot);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla, deltaAirSpeed);
+
             _WriteFloat(_verticalSpeedId, airVehicleVelocity.y * 60f * UnitConverterUtils.FeetPerMeter);
             _WriteFloat(_aoaId, airVehicle.AngleOfAttackPitch);
 
