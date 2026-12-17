@@ -80,6 +80,10 @@ namespace VAU.V320NeoNext.Runtime.Bus
         
         V32NN_Frequent_FlyByWire_Internal_TargetRollRate,
 
+        V32NN_Frequent_FlyByWireDebug_YawLawTargetBeta,
+        V32NN_Frequent_FlyByWireDebug_YawLawTargetYawRate,
+        V32NN_Frequent_FlyByWireDebug_YawLawOutput,
+
         // ATA27. Flight Control / Flaps & Elevator Trim
         // 襟翼移动期间每帧都会变：只写不 Notify，由 FlapFlightMenuController 轮询后自行算状态文本
         V32NN_Frequent_Flap_SlatAngle,

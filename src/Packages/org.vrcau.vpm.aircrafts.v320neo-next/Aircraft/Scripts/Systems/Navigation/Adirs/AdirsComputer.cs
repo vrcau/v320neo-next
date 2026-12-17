@@ -19,8 +19,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
         private AvionicsBusFloatDataIds _lateralGLoadId;
         private AvionicsBusFloatDataIds _pitchId;
         private AvionicsBusFloatDataIds _rollId;
+        private AvionicsBusFloatDataIds _betaId;
+        private AvionicsBusFloatDataIds _yawRateId;
 
         private Transform _saccEntityTransform;
+        private Rigidbody _vehicleRigidbody;
 
         protected override void _OnAvionicsBusStart()
         {
@@ -34,15 +37,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _lateralGLoadId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Lateral_G_Load;
             _pitchId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch;
             _rollId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll;
+            _betaId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Beta;
+            _yawRateId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_YawRate;
 
             _saccEntityTransform = airVehicle.EntityControl.transform;
+            _vehicleRigidbody = airVehicle.EntityControl.GetComponent<Rigidbody>();
         }
 
         private void FixedUpdate()
         {
-            var entityTransformUp = _saccEntityTransform.up;
-            var entityTransformForward = _saccEntityTransform.forward;
-
             var entityPositionY = _saccEntityTransform.position.y;
             var airVehicleVelocity = airVehicle.CurrentVel;
 
@@ -66,7 +69,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
 
             _WriteFloat(
                 AvionicsBusFloatDataIds.V32NN_Frqeuent_ADIRS_ADR_1_DynamicPressure,
-                1.225f * airVehicle.Atmosphere
+                0.5f * 1.225f * airVehicle.Atmosphere * airSpeedInMeter * airSpeedInMeter
             );
 
             _WriteFloat(_verticalGLoadId, airVehicle.VertGs);
@@ -94,13 +97,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond,
                 rollRateInDegPerSecond);
 
-            var beta = Vector3.SignedAngle(
-                entityTransformForward,
-                Vector3.ProjectOnPlane(airVehicleVelocity, entityTransformUp),
-                entityTransformUp
-            );
+            var beta = airVehicle.AirSpeed > 10f ? airVehicle.AngleOfAttackYaw : 0f;
+            _WriteFloat(_betaId, beta);
 
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Beta, beta);
+            if (_vehicleRigidbody == null)
+            {
+                _vehicleRigidbody = airVehicle.VehicleRigidbody;
+            }
+
+            var yawRateInDegPerSecond = _vehicleRigidbody != null
+                ? _saccEntityTransform.InverseTransformDirection(_vehicleRigidbody.angularVelocity).y * Mathf.Rad2Deg
+                : 0f;
+            _WriteFloat(_yawRateId, yawRateInDegPerSecond);
         }
     }
 }
