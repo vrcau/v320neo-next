@@ -6,6 +6,7 @@ using VAU.V320NeoNext.CockpitInteraction.EditorOnly;
 using VAU.V320NeoNext.Editor.CockpitInteraction.Desktop;
 using VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction;
 using VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop;
+using VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR;
 
 namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
 {
@@ -38,12 +39,28 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
                 EditorGUILayout.HelpBox("Assign cockpitInteractionRoot to enable build-time control baking.", MessageType.Warning);
             }
 
-            if (GUILayout.Button("校验配置 (Validate Controls & Bus Keys)"))
+            if (registry.proxyLayer < 22 || registry.proxyLayer > 31)
+            {
+                EditorGUILayout.HelpBox(
+                    $"Layer {registry.proxyLayer} is reserved by Unity/VRChat. Please use a custom layer between 22 and 31 (e.g. Layer 30).",
+                    MessageType.Error);
+            }
+            else
+            {
+                string layerName = LayerMask.LayerToName(registry.proxyLayer);
+                string displayLayer = string.IsNullOrEmpty(layerName) ? $"Layer {registry.proxyLayer}" : $"{registry.proxyLayer} ({layerName})";
+                EditorGUILayout.LabelField("Shared Proxy Raycast Layer", displayLayer, EditorStyles.miniLabel);
+            }
+
+            if (GUILayout.Button("校验配置 (Validate Controls, Bus Keys & Interactors)"))
             {
                 DesktopCockpitInteractor interactor = registry.transform.root != null
                     ? registry.transform.root.GetComponentInChildren<DesktopCockpitInteractor>(true)
                     : null;
-                _lastIssues = DesktopProxyCockpitBuilder.ValidateAircraft(registry, interactor);
+                VrCockpitInteractor vrInteractor = registry.transform.root != null
+                    ? registry.transform.root.GetComponentInChildren<VrCockpitInteractor>(true)
+                    : null;
+                _lastIssues = DesktopProxyCockpitBuilder.ValidateAircraft(registry, interactor, vrInteractor);
                 _hasValidated = true;
             }
 
