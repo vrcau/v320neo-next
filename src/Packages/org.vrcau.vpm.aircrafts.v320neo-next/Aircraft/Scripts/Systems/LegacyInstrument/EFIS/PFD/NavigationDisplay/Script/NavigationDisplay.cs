@@ -1,65 +1,99 @@
 ﻿using UdonSharp;
 using UnityEngine;
 using UnityEngine.UI;
-using VAU.V320NeoNext.Runtime.Systems.LegacFmgc;
-using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
-using VirtualCNS;
+using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
 
-namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.NavigationDisplay.Script {
+namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.NavigationDisplay.Script
+{
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
-    [DefaultExecutionOrder(90)] // After Nav Selector, Before Instruments
-    public class NavigationDisplay : UdonSharpBehaviour {
+    public class NavigationDisplay : AbstractAvionicsBusClient
+    {
         private const int UPDATE_STEP_COUNT = 4;
 
         [Tooltip("信息显示")]
         public Text NaviInfo;
 
         public int updateIntervalFrames = 10;
-        private FMGC _fmgc;
-        private NavSelector _ils;
-        private DependenciesInjector _injector;
-        private int updateIntervalOffsetFrames;
 
-        private void Start() {
-            _injector = DependenciesInjector.GetInstance(this);
-            _fmgc = _injector.fmgc;
-            _ils = _fmgc.radNav.ILS;
+        private int _updateIntervalOffsetFrames;
+        private bool _isReady;
 
-            NaviInfo.text = "---\n--- < size = 14 > .-- </ size >\n- < size = 14 > .- </ size >;";
+        protected override void _OnAvionicsBusStart()
+        {
+            if (NaviInfo != null)
+            {
+                NaviInfo.text = "---\n---<size=14>.--</size>\n-.-";
+            }
+
+            _SubscribeString(AvionicsBusStringDataIds.V32NN_Infrequent_MMR_1_Identity, nameof(_OnMmrMetadataChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveFrequencyKhz,
+                nameof(_OnMmrMetadataChanged));
+            _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags, nameof(_OnMmrMetadataChanged));
         }
 
-        private void Update() {
-            var updateCount = (Time.renderedFrameCount + updateIntervalOffsetFrames) %
+        protected override void _OnAvionicsBusPostStart()
+        {
+            _isReady = true;
+            UpdateText();
+        }
+
+        private void OnEnable()
+        {
+            _updateIntervalOffsetFrames = Random.Range(0, UPDATE_STEP_COUNT);
+        }
+
+        private void Update()
+        {
+            if (!_isReady) return;
+
+            var updateCount = (Time.renderedFrameCount + _updateIntervalOffsetFrames) %
                               (UPDATE_STEP_COUNT + updateIntervalFrames);
             if (updateCount == 0) UpdateText();
         }
 
-        private void OnEnable() {
-            updateIntervalOffsetFrames = Random.Range(0, UPDATE_STEP_COUNT);
+        public void _OnMmrMetadataChanged()
+        {
+            if (!_isReady) return;
+            UpdateText();
         }
 
-        private Vector3 GetNavaidPosition() {
-            var t = _ils.NavaidTransform;
-            return (t ? t : transform).position;
-        }
+        private void UpdateText()
+        {
+            if (NaviInfo == null) return;
 
-        private void UpdateText() {
-            var frequency =
-                _ils.Index >= 0 ? _ils.database.frequencies[_ils.Index] : 999.9; //TODO 错误频率怎么显示
+            var freqKhz = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveFrequencyKhz);
+            var identity = _ReadString(AvionicsBusStringDataIds.V32NN_Infrequent_MMR_1_Identity);
+            var flags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
 
-            if (_ils.HasDME) {
-                NaviInfo.text = string.Format("{0}\n{1:f0}<size=14>.{2:f0}</size>\n{3:f1}",
-                _ils.Identity ?? "---",
-                (int)frequency,
-                (frequency - (int)frequency) * 10,
-                Vector3.Distance(transform.position, GetNavaidPosition()) / 1852.0f);
-                }
-            else {
-                NaviInfo.text = string.Format("{0}\n{1:f0}<size=14>.{2:f0}</size>\n-.-",
-                _ils.Identity ?? "---",
-                (int)frequency,
-                (frequency - (int)frequency) * 10);
-                }
+            var displayIdentity = string.IsNullOrEmpty(identity) ? "---" : identity;
+            var hasDme = (flags & (byte)MmrStatusFlags.DmeValid) != 0;
+
+            if (freqKhz <= 0)
+            {
+                NaviInfo.text = "---\n---<size=14>.--</size>\n-.-";
+                return;
+            }
+
+            var freqInt = freqKhz / 1000;
+            var freqFrac = (freqKhz % 1000) / 10;
+
+            if (hasDme)
+            {
+                var dmeNm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_DmeDistanceNm);
+                NaviInfo.text = string.Format("{0}\n{1:000}<size=14>.{2:00}</size>\n{3:f1}",
+                    displayIdentity,
+                    freqInt,
+                    freqFrac,
+                    dmeNm);
+            }
+            else
+            {
+                NaviInfo.text = string.Format("{0}\n{1:000}<size=14>.{2:00}</size>\n-.-",
+                    displayIdentity,
+                    freqInt,
+                    freqFrac);
+            }
         }
     }
 }

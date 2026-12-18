@@ -1,35 +1,85 @@
+using System;
 using UdonSharp;
 using UnityEngine;
-using VirtualCNS;
+using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl;
+using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
 
 namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
 {
+    /// <summary>
+    /// ND 方位指针动画驱动：从 AvionicsBus 读取 VOR 1/2（或 ADF 1）的相对方位，驱动指针旋转。
+    /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
-    public sealed class NavaidHeadingAnimatorDriver : UdonSharpBehaviour
+    public sealed class NavaidHeadingAnimatorDriver : AbstractAvionicsBusClient
     {
-        public NavSelector navSelector;
-        public Animator animator;
+        [Tooltip("指针通道编号（1 = VOR1/ADF1，2 = VOR2）")]
+        public int pointerIndex = 1;
 
+        [Tooltip("勾选后跟随本侧 EFIS 的 VOR/ADF 选择开关（仅对通道 1 生效）")]
+        public bool followEfisVorAdfSelector;
+
+        [Tooltip("跟随右侧 EFIS 选择器（仅当 followEfisVorAdfSelector 为 true 时有效）")]
+        public bool useRightEfis;
+
+        public Animator animator;
         public string navaidHeadingFloatParameter;
+
+        private AvionicsBusByteDataIds _vorAdfSelectorId;
+        private AvionicsBusByteDataIds _vorStatusFlagsId;
+        private AvionicsBusFloatDataIds _vorRelBearingId;
+        private int _headingParamHash;
+        private bool _isReady;
+
+        protected override void _OnAvionicsBusStart()
+        {
+            _vorAdfSelectorId = useRightEfis
+                ? AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector
+                : AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayVorAdfSelector;
+
+            if (pointerIndex == 2)
+            {
+                _vorStatusFlagsId = AvionicsBusByteDataIds.V32NN_Infrequent_VOR_2_StatusFlags;
+                _vorRelBearingId = AvionicsBusFloatDataIds.V32NN_Frequent_VOR_2_RelativeBearingDeg;
+            }
+            else
+            {
+                _vorStatusFlagsId = AvionicsBusByteDataIds.V32NN_Infrequent_VOR_1_StatusFlags;
+                _vorRelBearingId = AvionicsBusFloatDataIds.V32NN_Frequent_VOR_1_RelativeBearingDeg;
+            }
+
+            if (!string.IsNullOrEmpty(navaidHeadingFloatParameter))
+            {
+                _headingParamHash = Animator.StringToHash(navaidHeadingFloatParameter);
+                _isReady = true;
+            }
+        }
 
         private void LateUpdate()
         {
-            var navaidTransform = navSelector.NavaidTransform;
-            if (!navaidTransform) return;
+            if (!_isReady || animator == null) return;
 
-            var toTarget = navaidTransform.position - transform.position;
-            var horizontalDir = new Vector3(toTarget.x, 0, toTarget.z);
-
-            if (horizontalDir.sqrMagnitude < 0.0001f)
+            if (followEfisVorAdfSelector && pointerIndex == 1)
             {
-                animator.SetFloat(navaidHeadingFloatParameter, 0);
+                var selector = (NavigationDisplayVorAdfSelector)Convert.ToInt32(_ReadByte(_vorAdfSelectorId));
+                if (selector == NavigationDisplayVorAdfSelector.Off) return;
+
+                if (selector == NavigationDisplayVorAdfSelector.Adf)
+                {
+                    var adfFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_ADF_1_StatusFlags);
+                    if ((adfFlags & (byte)AdfStatusFlags.SignalValid) == 0) return;
+
+                    var adfRelBearing = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADF_1_RelativeBearingDeg);
+                    animator.SetFloat(_headingParamHash, adfRelBearing / 360.0f);
+                    return;
+                }
             }
 
-            var horizontalForward = new Vector3(transform.forward.x, 0, transform.forward.z).normalized;
-            var signedAngle = Vector3.SignedAngle(horizontalForward, horizontalDir, Vector3.up);
+            var vorFlags = _ReadByte(_vorStatusFlagsId);
+            if ((vorFlags & (byte)VorStatusFlags.SignalValid) == 0) return;
 
-            var headingFloat = (signedAngle + 360f) % 360f / 360f;
-            animator.SetFloat(navaidHeadingFloatParameter, headingFloat);
+            var vorRelBearing = _ReadFloat(_vorRelBearingId);
+            animator.SetFloat(_headingParamHash, vorRelBearing / 360.0f);
         }
     }
 }

@@ -5,11 +5,10 @@ using UnityEngine;
 using UnityEngine.UI;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl;
-using VAU.V320NeoNext.Runtime.Systems.LegacFmgc;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider.LegacyADRIRU;
 using VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.Utils;
-using VirtualCNS;
+using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
 
 namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
 {
@@ -25,6 +24,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
         private AvionicsBusByteDataIds _navigationDisplayPageId;
         private AvionicsBusByteDataIds _navigationDisplayFilterId;
 
+        private AvionicsBusIntDataIds _mainVorFreqKhzId;
+        private AvionicsBusIntDataIds _mainVorCourseId;
+        private AvionicsBusStringDataIds _mainVorIdentityId;
+
         private NavigationDisplayPage NavigationDisplayPage
         {
             get => (NavigationDisplayPage)Convert.ToInt32(_ReadByte(_navigationDisplayPageId));
@@ -38,19 +41,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
         }
 
         [Tooltip("仪表的动画控制器")] public Animator IndicatorAnimator;
-        public CDIAnimationDriver CDIAnimator;
-
-        private FMGC _fmgc;
 
         private DependenciesInjector _injector;
 
         private MapDisplay[] _mapDisplays;
-
-        private NavSelector _vor1;
-        private NavSelector _vor2;
-        private NavSelector _ils;
-
-        private NavSelector _currentNavDataSource; //当前仪表上主界面导航信息来源
 
         private ADIRU _adiru;
         private SystemEventBus _eventBus;
@@ -65,6 +59,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
                     AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayPage;
                 _navigationDisplayFilterId =
                     AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayFilter;
+                _mainVorFreqKhzId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_2_ActiveFrequencyKhz;
+                _mainVorCourseId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_2_ActiveCourseDeg;
+                _mainVorIdentityId = AvionicsBusStringDataIds.V32NN_Infrequent_VOR_2_Identity;
                 _mainDataSource = 2;
             }
             else
@@ -73,18 +70,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
                     AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayPage;
                 _navigationDisplayFilterId =
                     AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayFilter;
+                _mainVorFreqKhzId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_1_ActiveFrequencyKhz;
+                _mainVorCourseId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_1_ActiveCourseDeg;
+                _mainVorIdentityId = AvionicsBusStringDataIds.V32NN_Infrequent_VOR_1_Identity;
                 _mainDataSource = 1;
             }
 
             _injector = DependenciesInjector.GetInstance(this);
             _adiru = _injector.adiru;
-            _fmgc = _injector.fmgc;
-
-            _vor1 = _fmgc.radNav.VOR1;
-            _vor2 = _fmgc.radNav.VOR2;
-            _ils = _fmgc.radNav.ILS;
-
-            _currentNavDataSource = _ils;
 
             _mapDisplays = GetComponentsInChildren<MapDisplay>(true);
 
@@ -181,52 +174,39 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
 
         private void UpdateNavigation()
         {
-            VOR1SelectOnly.SetActive(_vor1.Index >= 0);
-            VOR2SelectOnly.SetActive(_vor2.Index >= 0);
+            var vor1Flags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_VOR_1_StatusFlags);
+            var vor2Flags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_VOR_2_StatusFlags);
 
+            var vor1Tuned = (vor1Flags & (byte)VorStatusFlags.Tuned) != 0;
+            var vor2Tuned = (vor2Flags & (byte)VorStatusFlags.Tuned) != 0;
 
-            NavInfoIndicatior.SetActive(_vor2.Index >= 0);
+            VOR1SelectOnly.SetActive(vor1Tuned);
+            VOR2SelectOnly.SetActive(vor2Tuned);
 
-            //功能：waypoint 更新 右下角距离更新 向台背台（TODO）
-            //Waypoint & Navaid indication 先只实现一下Navaid indication模式
-            //种类
+            NavInfoIndicatior.SetActive(vor2Tuned);
 
-            UpdateNavigationInfo();
-
-            //switch (MainDataSource) {
-            //    case 1:
-            //        UpdateNavigationInfo(_vor1);
-            //        break;
-            //    case 2:
-            //        UpdateNavigationInfo(_vor2);
-            //        break;
-            //    default:
-            //        UpdateNavigationInfo(_ils);
-            //        break;
-            //}
+            UpdateNavigationInfo(vor1Flags, vor2Flags);
         }
 
-        private void UpdateNavigationInfo()
+        private void UpdateNavigationInfo(byte vor1Flags, byte vor2Flags)
         {
-            if (_currentNavDataSource == null) return;
-
             if (NavigationDisplayPage != NavigationDisplayPage.Plan)
             {
-                if (_vor1.Index >= 0)
+                if ((vor1Flags & (byte)VorStatusFlags.Tuned) != 0)
                 {
-                    VOR1Name.text = _vor1.Identity;
-                    VOR1Dist.text = _vor1.HasDME
-                        ? (Vector3.Distance(receiverTransform.position, GetNavaidPosition(_vor1)) / 1852.0f)
-                        .ToString("f2")
+                    var vor1Id = _ReadString(AvionicsBusStringDataIds.V32NN_Infrequent_VOR_1_Identity);
+                    VOR1Name.text = string.IsNullOrEmpty(vor1Id) ? "---" : vor1Id;
+                    VOR1Dist.text = (vor1Flags & (byte)VorStatusFlags.DmeValid) != 0
+                        ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_VOR_1_DmeDistanceNm).ToString("f2")
                         : "--.-";
                 }
 
-                if (_vor2.Index >= 0)
+                if ((vor2Flags & (byte)VorStatusFlags.Tuned) != 0)
                 {
-                    VOR2Name.text = _vor2.Identity;
-                    VOR2Dist.text = _vor2.HasDME
-                        ? (Vector3.Distance(receiverTransform.position, GetNavaidPosition(_vor2)) / 1852.0f)
-                        .ToString("f2")
+                    var vor2Id = _ReadString(AvionicsBusStringDataIds.V32NN_Infrequent_VOR_2_Identity);
+                    VOR2Name.text = string.IsNullOrEmpty(vor2Id) ? "---" : vor2Id;
+                    VOR2Dist.text = (vor2Flags & (byte)VorStatusFlags.DmeValid) != 0
+                        ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_VOR_2_DmeDistanceNm).ToString("f2")
                         : "--.-";
                 }
             }
@@ -235,39 +215,49 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
             {
                 case NavigationDisplayPage.Ils:
                     line1Text.text = $"ILS{_mainDataSource}";
-                    if (_currentNavDataSource.Index >= 0)
+                    var mmrFreqKhz = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveFrequencyKhz);
+                    if (mmrFreqKhz > 0)
                     {
-                        //频率
+                        var mmrCourse = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveCourseDeg);
+                        var mmrIdentity = _ReadString(AvionicsBusStringDataIds.V32NN_Infrequent_MMR_1_Identity);
+                        var displayIdentity = string.IsNullOrEmpty(mmrIdentity) ? "---" : mmrIdentity;
+
                         line2Text.text =
-                            $"<color={AirbusAvionicsTheme.Carmine}>{(_currentNavDataSource.Index >= 0 ? _currentNavDataSource.database.frequencies[_currentNavDataSource.Index].ToString("f2") : "---.--")}</color>";
+                            $"<color={AirbusAvionicsTheme.Carmine}>{(mmrFreqKhz * 0.001f):f2}</color>";
                         line3Text.text =
-                            $"CRS <color={AirbusAvionicsTheme.Carmine}>{_currentNavDataSource.Course:f0}</color> <color={AirbusAvionicsTheme.Blue}>°</color>";
+                            $"CRS <color={AirbusAvionicsTheme.Carmine}>{mmrCourse:000}</color> <color={AirbusAvionicsTheme.Blue}>°</color>";
                         line4Text.text =
-                            $"<color={AirbusAvionicsTheme.Carmine}>NaviData1.SelectedBeacon.beaconName</color>";
+                            $"<color={AirbusAvionicsTheme.Carmine}>{displayIdentity}</color>";
+                    }
+                    else
+                    {
+                        line2Text.text = $"<color={AirbusAvionicsTheme.Carmine}>---.--</color>";
+                        line3Text.text =
+                            $"CRS <color={AirbusAvionicsTheme.Carmine}>---</color> <color={AirbusAvionicsTheme.Blue}>°</color>";
+                        line4Text.text = $"<color={AirbusAvionicsTheme.Carmine}>---</color>";
                     }
 
                     break;
                 case NavigationDisplayPage.Vor:
-                    if (_currentNavDataSource.Index >= 0)
+                    line1Text.text = $"VOR{_mainDataSource}";
+                    var mainVorFreqKhz = _ReadInt(_mainVorFreqKhzId);
+                    if (mainVorFreqKhz > 0)
                     {
-                        line1Text.text = $"VOR{_mainDataSource}";
-                        //频率
-                        line2Text.text = _currentNavDataSource.Index >= 0
-                            ? _currentNavDataSource.database.frequencies[_currentNavDataSource.Index].ToString("f2")
-                            : "---.--";
-                        line3Text.text = "CRS";
-
-                        line4Text.text = _vor1.Identity;
+                        var mainVorCourse = _ReadInt(_mainVorCourseId);
+                        var mainVorIdentity = _ReadString(_mainVorIdentityId);
+                        line2Text.text = (mainVorFreqKhz * 0.001f).ToString("f2");
+                        line3Text.text = $"CRS {mainVorCourse:000}°";
+                        line4Text.text = string.IsNullOrEmpty(mainVorIdentity) ? "---" : mainVorIdentity;
+                    }
+                    else
+                    {
+                        line2Text.text = "---.--";
+                        line3Text.text = "CRS ---°";
+                        line4Text.text = "---";
                     }
 
                     break;
             }
-        }
-
-        private Vector3 GetNavaidPosition(NavSelector navSelector)
-        {
-            var t = navSelector.NavaidTransform;
-            return (t ? t : transform).position;
         }
 
         #endregion
@@ -286,15 +276,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
             {
                 case NavigationDisplayPage.Ils:
                     ILSPage.SetActive(true);
-                    _currentNavDataSource = _ils;
                     break;
                 case NavigationDisplayPage.Vor:
                     VORPage.SetActive(true);
-                    _currentNavDataSource = _vor1;
                     break;
                 case NavigationDisplayPage.Arc:
                     ARCPage.SetActive(true);
-                    _currentNavDataSource = _ils;
                     break;
                 default:
                     //ARCPage.SetActive(true);
@@ -302,8 +289,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
                         (NavigationDisplayPage)(((int)NavigationDisplayPage + 1) % 5); //页面为空的话自动跳到下一个页面
                     break;
             }
-
-            CDIAnimator.navaidSelector = _currentNavDataSource;
         }
 
         [PublicAPI]

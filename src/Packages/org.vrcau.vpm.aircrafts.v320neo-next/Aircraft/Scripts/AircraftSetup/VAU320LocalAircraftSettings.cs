@@ -30,10 +30,6 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
 
         public Transceiver udonRadioCommunicationTransceiver;
 
-        public NavSelector vor1Selector;
-        public NavSelector vor2Selector;
-        public NavSelector ilsSelector;
-
         #endregion
 
         #region Runtime Init Fields
@@ -55,12 +51,28 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
             RuntimeInit();
         }
 
+        protected override void _OnAvionicsBusStart()
+        {
+            // 在 _OnAvionicsBusStart 写入默认调谐状态（早于 Sync 在 _OnAvionicsBusPostStart 注册订阅），
+            // 避免 Late-Joiner 启动时抢权覆盖机主状态。
+            ResetRadioNavDefaultsToBus();
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInOwner()
+        {
+            ResetRadioNavDefaultsToBus();
+        }
+
         private void Setup()
         {
             if (globalAircraftSettings) return;
 
-            globalAircraftSettings = GameObject.Find(nameof(VAU320GlobalAircraftSettings))
-                .GetComponent<VAU320GlobalAircraftSettings>();
+            var globalObj = GameObject.Find(nameof(VAU320GlobalAircraftSettings));
+            if (globalObj != null)
+            {
+                globalAircraftSettings = globalObj.GetComponent<VAU320GlobalAircraftSettings>();
+            }
+
             if (!globalAircraftSettings)
                 Debug.LogWarning(
                     $"No {nameof(VAU320GlobalAircraftSettings)} found in scene. Please ensure that a global aircraft settings object is present.");
@@ -70,23 +82,53 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
         {
             if (_isRuntimeInit) return;
 
-            RuntimeNavaidDatabase =
-                navaidDatabaseOverride ? navaidDatabaseOverride : globalAircraftSettings.navaidDatabase;
-            RuntimeVoiceProtocolForVhf =
-                voiceProtocolForVhfOverride ? voiceProtocolForVhfOverride : globalAircraftSettings.voiceProtocolForVhf;
+            RuntimeNavaidDatabase = navaidDatabaseOverride
+                ? navaidDatabaseOverride
+                : (globalAircraftSettings ? globalAircraftSettings.navaidDatabase : NavaidDatabase.GetInstance());
+            RuntimeVoiceProtocolForVhf = voiceProtocolForVhfOverride
+                ? voiceProtocolForVhfOverride
+                : (globalAircraftSettings ? globalAircraftSettings.voiceProtocolForVhf : null);
 
-            Vor1DefaultNavaidIndex = globalAircraftSettings.vor1DefaultNavaidIndex;
-            Vor2DefaultNavaidIndex = globalAircraftSettings.vor2DefaultNavaidIndex;
-            IlsDefaultNavaidIndex = globalAircraftSettings.ilsDefaultNavaidIndex;
+            Vor1DefaultNavaidIndex = globalAircraftSettings ? globalAircraftSettings.vor1DefaultNavaidIndex : -1;
+            Vor2DefaultNavaidIndex = globalAircraftSettings ? globalAircraftSettings.vor2DefaultNavaidIndex : -1;
+            IlsDefaultNavaidIndex = globalAircraftSettings ? globalAircraftSettings.ilsDefaultNavaidIndex : -1;
 
-            dependenciesInjector.navaidDatabase = RuntimeNavaidDatabase;
-            udonRadioCommunicationTransceiver.channelManager = RuntimeVoiceProtocolForVhf;
+            if (dependenciesInjector != null)
+            {
+                dependenciesInjector.navaidDatabase = RuntimeNavaidDatabase;
+            }
 
-            vor1Selector.defaultIndex = Vor1DefaultNavaidIndex;
-            vor2Selector.defaultIndex = Vor2DefaultNavaidIndex;
-            ilsSelector.defaultIndex = IlsDefaultNavaidIndex;
+            if (udonRadioCommunicationTransceiver != null && RuntimeVoiceProtocolForVhf != null)
+            {
+                udonRadioCommunicationTransceiver.channelManager = RuntimeVoiceProtocolForVhf;
+            }
 
             _isRuntimeInit = true;
+        }
+
+        private void ResetRadioNavDefaultsToBus()
+        {
+            // FMGC 调谐源默认状态（-1 表示未选台；ILS 航道 -1 表示自动采用跑道物理航向）
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FMGC_RadNav_Sync_Ils1NavaidIndex,
+                IlsDefaultNavaidIndex);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FMGC_RadNav_Sync_Ils1CourseDeg, -1);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FMGC_RadNav_Sync_Vor1NavaidIndex,
+                Vor1DefaultNavaidIndex);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FMGC_RadNav_Sync_Vor1CourseDeg, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FMGC_RadNav_Sync_Vor2NavaidIndex,
+                Vor2DefaultNavaidIndex);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FMGC_RadNav_Sync_Vor2CourseDeg, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FMGC_RadNav_Sync_Adf1NavaidIndex, -1);
+
+            // DRAIMS 备用导航默认关闭且未设频率
+            _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_DRAIMS_Sync_BackupNavActive, false);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_DRAIMS_BackupNav_Sync_Ils1FrequencyKhz, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_DRAIMS_BackupNav_Sync_Ils1CourseDeg, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor1FrequencyKhz, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor1CourseDeg, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor2FrequencyKhz, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor2CourseDeg, 0);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_DRAIMS_BackupNav_Sync_Adf1FrequencyHz, 0);
         }
     }
 }

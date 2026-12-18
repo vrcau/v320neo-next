@@ -96,6 +96,33 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // 网络镜像由 ElevatorTrimAvionicsBusContinuousSync 负责。
         V32NN_Frequent_ElevatorTrim_Sync_TrimPosition,
 
+        // ATA34. Navigation / MMR 1 (ILS + ILS-DME)
+        // 跑道航向道物理磁航向（0~360°），换台时更新并 Notify
+        V32NN_Infrequent_MMR_1_LocalizerCourseDeg,
+        // LOC 角度偏差（度，Fly-Right 为正，未截断）；Frequent 只写不 Notify
+        V32NN_Frequent_MMR_1_LocalizerDeviationDeg,
+        // G/S 角度偏差（度，Fly-Up 为正，未截断）；Frequent 只写不 Notify
+        V32NN_Frequent_MMR_1_GlideSlopeDeviationDeg,
+        // ILS-DME 斜距（海里 NM）；Frequent 只写不 Notify
+        V32NN_Frequent_MMR_1_DmeDistanceNm,
+
+        // ATA34. Navigation / VOR 1 & 2 (VOR + VOR-DME)
+        // 飞机到 VOR 台磁方位（0~360°）与相对机头方位（0~360°）
+        V32NN_Frequent_VOR_1_MagneticBearingDeg,
+        V32NN_Frequent_VOR_1_RelativeBearingDeg,
+        // VOR 航道偏差（度，Fly-Right 为正，未截断）
+        V32NN_Frequent_VOR_1_CourseDeviationDeg,
+        V32NN_Frequent_VOR_1_DmeDistanceNm,
+
+        V32NN_Frequent_VOR_2_MagneticBearingDeg,
+        V32NN_Frequent_VOR_2_RelativeBearingDeg,
+        V32NN_Frequent_VOR_2_CourseDeviationDeg,
+        V32NN_Frequent_VOR_2_DmeDistanceNm,
+
+        // ATA34. Navigation / ADF 1 (NDB)
+        V32NN_Frequent_ADF_1_MagneticBearingDeg,
+        V32NN_Frequent_ADF_1_RelativeBearingDeg,
+
         // Avionics Bus
         Count
     }
@@ -131,6 +158,43 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA23. Communication / VHF
         V32NN_Infrequent_VHF_ChannelKhz,
 
+        // ATA34. Navigation / FMGC Radio Nav Tuning Source (双源隔离 - FMGC 侧)
+        // 索引 -1 表示未调谐；航道 0~359（ILS 航道 -1 表示自动采用跑道物理航向）
+        V32NN_Infrequent_FMGC_RadNav_Sync_Ils1NavaidIndex,
+        V32NN_Infrequent_FMGC_RadNav_Sync_Ils1CourseDeg,
+        V32NN_Infrequent_FMGC_RadNav_Sync_Vor1NavaidIndex,
+        V32NN_Infrequent_FMGC_RadNav_Sync_Vor1CourseDeg,
+        V32NN_Infrequent_FMGC_RadNav_Sync_Vor2NavaidIndex,
+        V32NN_Infrequent_FMGC_RadNav_Sync_Vor2CourseDeg,
+        V32NN_Infrequent_FMGC_RadNav_Sync_Adf1NavaidIndex,
+
+        // ATA34. Navigation / DRAIMS Backup Nav Tuning Source (双源隔离 - DRAIMS 备用侧)
+        // ILS/VOR 频率单位为 kHz（如 110500 = 110.50 MHz，0 = 未设）；
+        // ADF 频率单位为 Hz（如 350500 = 350.5 kHz，0 = 未设）
+        V32NN_Infrequent_DRAIMS_BackupNav_Sync_Ils1FrequencyKhz,
+        V32NN_Infrequent_DRAIMS_BackupNav_Sync_Ils1CourseDeg,
+        V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor1FrequencyKhz,
+        V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor1CourseDeg,
+        V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor2FrequencyKhz,
+        V32NN_Infrequent_DRAIMS_BackupNav_Sync_Vor2CourseDeg,
+        V32NN_Infrequent_DRAIMS_BackupNav_Sync_Adf1FrequencyHz,
+
+        // ATA34. Navigation / Receivers Active Tuned Metadata (非 Sync，本地仲裁结果)
+        V32NN_Infrequent_MMR_1_ActiveNavaidIndex,
+        V32NN_Infrequent_MMR_1_ActiveFrequencyKhz,
+        V32NN_Infrequent_MMR_1_ActiveCourseDeg,
+
+        V32NN_Infrequent_VOR_1_ActiveNavaidIndex,
+        V32NN_Infrequent_VOR_1_ActiveFrequencyKhz,
+        V32NN_Infrequent_VOR_1_ActiveCourseDeg,
+
+        V32NN_Infrequent_VOR_2_ActiveNavaidIndex,
+        V32NN_Infrequent_VOR_2_ActiveFrequencyKhz,
+        V32NN_Infrequent_VOR_2_ActiveCourseDeg,
+
+        V32NN_Infrequent_ADF_1_ActiveNavaidIndex,
+        V32NN_Infrequent_ADF_1_ActiveFrequencyHz,
+
         Count
     }
 
@@ -148,6 +212,19 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayPage,
         V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayRange,
         V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector,
+
+        // ATA34. Navigation / Receivers Status & Active Tuning Source (非 Sync，仅变化时 Notify)
+        V32NN_Infrequent_MMR_1_StatusFlags,
+        V32NN_Infrequent_MMR_1_ActiveTuningSource,
+
+        V32NN_Infrequent_VOR_1_StatusFlags,
+        V32NN_Infrequent_VOR_1_ActiveTuningSource,
+
+        V32NN_Infrequent_VOR_2_StatusFlags,
+        V32NN_Infrequent_VOR_2_ActiveTuningSource,
+
+        V32NN_Infrequent_ADF_1_StatusFlags,
+        V32NN_Infrequent_ADF_1_ActiveTuningSource,
 
         // Avionics Bus
         Count
@@ -205,6 +282,10 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoBrake_Active,
         V32NN_Infrequent_AutoBrake_ReachDecelTarget,
 
+        // ATA34. Navigation / DRAIMS Backup Nav Switch (双源隔离仲裁开关)
+        // false = 接收机采用 FMGC 调谐源；true = 接收机切至 DRAIMS 备用调谐源
+        V32NN_Infrequent_DRAIMS_Sync_BackupNavActive,
+
         // Avionics Bus
         Count
     }
@@ -212,7 +293,14 @@ namespace VAU.V320NeoNext.Runtime.Bus
     public enum AvionicsBusStringDataIds
     {
         V32NN_Infrequent_ECAM_ActiveMessage = 0,
-        Count = 1
+
+        // ATA34. Navigation / Receivers Active Identity (非 Sync，换台时 Notify)
+        V32NN_Infrequent_MMR_1_Identity,
+        V32NN_Infrequent_VOR_1_Identity,
+        V32NN_Infrequent_VOR_2_Identity,
+        V32NN_Infrequent_ADF_1_Identity,
+
+        Count
     }
 
     public enum AvionicsBusVector3DataIds
