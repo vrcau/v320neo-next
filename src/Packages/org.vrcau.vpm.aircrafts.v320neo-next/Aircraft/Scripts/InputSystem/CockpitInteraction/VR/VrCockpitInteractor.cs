@@ -44,10 +44,14 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
         [Header("Raycast & Calibration")]
         public float maxInteractDistance = 2.0f;
         public float sphereFallbackRadius = 0.008f;
-        public Vector3 leftRayPositionOffset = Vector3.zero;
-        public Vector3 leftRayEulerOffset = new Vector3(30f, 0f, 0f);
-        public Vector3 rightRayPositionOffset = Vector3.zero;
-        public Vector3 rightRayEulerOffset = new Vector3(30f, 0f, 0f);
+        [Tooltip("Visual/ray origin offset in trigger-aligned local space (+X right, +Y up toward thumb, +Z forward toward trigger).")]
+        public Vector3 leftRayPositionOffset = new Vector3(0f, 0.01f, 0.055f);
+        [Tooltip("Rotation offset from VRChat TrackingData hand frame to trigger-forward frame (matches Sacc VRChat hand convention).")]
+        public Vector3 leftRayEulerOffset = new Vector3(0f, 60f, 90f);
+        public Vector3 rightRayPositionOffset = new Vector3(0f, 0.01f, 0.055f);
+        public Vector3 rightRayEulerOffset = new Vector3(0f, 60f, 90f);
+        [Tooltip("Raycast starts this far behind the trigger visual origin along -rayDir so close-up poking never clips past controls.")]
+        public float raycastBackoffDistance = 0.04f;
         public float raySmoothMinRate = 12f;
         public float raySmoothMaxRate = 45f;
 
@@ -282,7 +286,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             Vector3 eulerOffset = h == HandLeft ? leftRayEulerOffset : rightRayEulerOffset;
 
             Quaternion rayWorldRot = handData.rotation * Quaternion.Euler(eulerOffset);
-            Vector3 rayWorldOrigin = handData.position + handData.rotation * posOffset;
+            Vector3 rayWorldOrigin = handData.position + rayWorldRot * posOffset;
 
             Quaternion invRootRot = Quaternion.Inverse(cockpitInteractionRoot.rotation);
             Vector3 rawOriginLocal = cockpitInteractionRoot.InverseTransformPoint(rayWorldOrigin);
@@ -327,10 +331,12 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
                 return;
             }
 
+            float backoff = Mathf.Max(0f, raycastBackoffDistance);
+            Vector3 castOriginLocal = _smoothedOriginLocal[h] - _smoothedDirLocal[h] * backoff;
             int hitIndex = registry._RaycastControl(
-                _smoothedOriginLocal[h],
+                castOriginLocal,
                 _smoothedDirLocal[h],
-                maxInteractDistance,
+                maxInteractDistance + backoff,
                 sphereFallbackRadius);
             bool hitAny = registry.lastHitAnyProxy;
             Vector3 hitLocalPoint = registry.lastHitLocalPoint;
@@ -752,8 +758,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
         {
             if (feedbackController == null || cockpitInteractionRoot == null) return;
 
-            Vector3 worldOrigin = cockpitInteractionRoot.TransformPoint(_smoothedOriginLocal[h]);
-
             if (effectiveHovered >= 0)
             {
                 Vector3 endWorld = GetAnchorWorldForControl(
@@ -764,7 +768,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
                 feedbackController._UpdateLaser(
                     h,
                     true,
-                    worldOrigin,
+                    GetLaserOriginWorld(h, endWorld),
                     endWorld,
                     true,
                     VrInteractionFeedbackController.LaserStateHover);
@@ -778,13 +782,14 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
                 feedbackController._UpdateLaser(
                     h,
                     true,
-                    worldOrigin,
+                    GetLaserOriginWorld(h, endWorld),
                     endWorld,
                     false,
                     VrInteractionFeedbackController.LaserStatePanelIdle);
             }
             else
             {
+                Vector3 worldOrigin = cockpitInteractionRoot.TransformPoint(_smoothedOriginLocal[h]);
                 feedbackController._UpdateLaser(
                     h,
                     false,
@@ -798,14 +803,24 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
         private void UpdateLockedLaser(int h, Vector3 controlCenterWorld)
         {
             if (feedbackController == null || cockpitInteractionRoot == null) return;
-            Vector3 worldOrigin = cockpitInteractionRoot.TransformPoint(_smoothedOriginLocal[h]);
             feedbackController._UpdateLaser(
                 h,
                 true,
-                worldOrigin,
+                GetLaserOriginWorld(h, controlCenterWorld),
                 controlCenterWorld,
                 true,
                 VrInteractionFeedbackController.LaserStateLocked);
+        }
+
+        private Vector3 GetLaserOriginWorld(int h, Vector3 endWorld)
+        {
+            Vector3 originLocal = _smoothedOriginLocal[h];
+            Vector3 endLocal = cockpitInteractionRoot.InverseTransformPoint(endWorld);
+            if (Vector3.Dot(endLocal - originLocal, _smoothedDirLocal[h]) < 0f)
+            {
+                originLocal -= _smoothedDirLocal[h] * Mathf.Max(0f, raycastBackoffDistance);
+            }
+            return cockpitInteractionRoot.TransformPoint(originLocal);
         }
 
         private Vector3 GetAnchorWorldForControl(int idx, bool useHitPoint, Vector3 hitLocalPoint)
