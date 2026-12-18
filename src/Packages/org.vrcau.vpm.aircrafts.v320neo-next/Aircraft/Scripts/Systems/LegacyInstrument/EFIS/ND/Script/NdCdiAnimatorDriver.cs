@@ -21,10 +21,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
         public string courseDeviationFloatParameter = "LOCDeviation";
         public string glideSlopeDeviationFloatParameter = "GSDeviation";
         public string toFromFloatParameter = "ToFrom";
+        public string localizerBoolParameter = "LOCCaptured";
         public string glideSlopeBoolParameter = "GSCaptured";
 
-        public float locFullScaleDeg = 3.0f;
-        public float gsFullScaleDeg = 0.7f;
+        [Tooltip("ND ROSE ILS LOC 满偏角度（度）；真机 A320neo 为 1 dot = 0.8°，±2 dots = ±1.6°")]
+        public float locFullScaleDeg = 1.6f;
+
+        [Tooltip("ND ROSE ILS G/S 满偏角度（度）；真机 A320neo 为 1 dot = 0.4°，±2 dots = ±0.8°")]
+        public float gsFullScaleDeg = 0.8f;
+
+        [Tooltip("ND ROSE VOR 满偏角度（度）；真机 A320neo 为 1 dot = 5.0°，±2 dots = ±10.0°")]
         public float vorFullScaleDeg = 10.0f;
 
         [Range(-1.0f, 1.0f)] public float cdOff;
@@ -40,12 +46,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
         private int _courseDevHash;
         private int _gsDevHash;
         private int _toFromHash;
+        private int _locBoolHash;
         private int _gsBoolHash;
 
         private bool _hasCourseParam;
         private bool _hasCourseDevParam;
         private bool _hasGsDevParam;
         private bool _hasToFromParam;
+        private bool _hasLocBoolParam;
         private bool _hasGsBoolParam;
         private bool _isReady;
 
@@ -70,12 +78,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
             _hasCourseDevParam = !string.IsNullOrEmpty(courseDeviationFloatParameter);
             _hasGsDevParam = !string.IsNullOrEmpty(glideSlopeDeviationFloatParameter);
             _hasToFromParam = !string.IsNullOrEmpty(toFromFloatParameter);
+            _hasLocBoolParam = !string.IsNullOrEmpty(localizerBoolParameter);
             _hasGsBoolParam = !string.IsNullOrEmpty(glideSlopeBoolParameter);
 
             if (_hasCourseParam) _courseHash = Animator.StringToHash(courseFloatParameter);
             if (_hasCourseDevParam) _courseDevHash = Animator.StringToHash(courseDeviationFloatParameter);
             if (_hasGsDevParam) _gsDevHash = Animator.StringToHash(glideSlopeDeviationFloatParameter);
             if (_hasToFromParam) _toFromHash = Animator.StringToHash(toFromFloatParameter);
+            if (_hasLocBoolParam) _locBoolHash = Animator.StringToHash(localizerBoolParameter);
             if (_hasGsBoolParam) _gsBoolHash = Animator.StringToHash(glideSlopeBoolParameter);
 
             _isReady = true;
@@ -123,6 +133,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
                 cdiAnimator.SetFloat(_toFromHash, toFromVal, dampTime, dt);
             }
 
+            if (_hasLocBoolParam)
+            {
+                cdiAnimator.SetBool(_locBoolHash, signalValid && (isTo || isFrom));
+            }
+
             if (_hasCourseDevParam)
             {
                 var devNorm = signalValid && (isTo || isFrom) && vorFullScaleDeg > 1e-3f
@@ -157,6 +172,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script
             if (_hasToFromParam)
             {
                 cdiAnimator.SetFloat(_toFromHash, locValid ? 1.0f : 0.5f, dampTime, dt);
+            }
+
+            if (_hasLocBoolParam)
+            {
+                cdiAnimator.SetBool(_locBoolHash, locValid);
             }
 
             if (_hasCourseDevParam)
