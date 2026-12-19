@@ -32,7 +32,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.ND.Script {
             var windDirection = _adiru.windDirection;
             var windRelativeDirection = _adiru.irs.heading + windDirection;
 
-            windDirectionIndicator.transform.localRotation = Quaternion.AngleAxis(-windRelativeDirection, Vector3.forward);
+            windDirectionIndicator.transform.localRotation = Quaternion.AngleAxis(windRelativeDirection, Vector3.forward);
             windDirectionText.text = windDirection.ToString("000");
             windSpeedText.text = ((int)(windSpeed * 1.94384f)).ToString();
         }
