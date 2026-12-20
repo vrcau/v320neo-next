@@ -52,6 +52,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
         public Vector3 rightRayEulerOffset = new Vector3(0f, 60f, 90f);
         [Tooltip("Raycast starts this far behind the trigger visual origin along -rayDir so close-up poking never clips past controls.")]
         public float raycastBackoffDistance = 0.04f;
+        [Tooltip("Laser length shown in open air when calibration preview is active.")]
+        public float calibrationPreviewLength = 1.0f;
         public float raySmoothMinRate = 12f;
         public float raySmoothMaxRate = 45f;
 
@@ -112,6 +114,11 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
         [NonSerialized] private string[] _lastHudValue;
         [NonSerialized] private string[] _activeGestureHint;
         [NonSerialized] private bool[] _lastSuppressedTriggerAction;
+        [NonSerialized] private bool _forceShowCalibrationRay;
+        [NonSerialized] private Vector3 _defaultLeftPosOffset;
+        [NonSerialized] private Vector3 _defaultLeftEulerOffset;
+        [NonSerialized] private Vector3 _defaultRightPosOffset;
+        [NonSerialized] private Vector3 _defaultRightEulerOffset;
 
         private void Start()
         {
@@ -143,6 +150,34 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             _lastHudValue = new string[2] { "", "" };
             _activeGestureHint = new string[2] { "", "" };
             _lastSuppressedTriggerAction = new bool[2];
+
+            _defaultLeftPosOffset = leftRayPositionOffset;
+            _defaultLeftEulerOffset = leftRayEulerOffset;
+            _defaultRightPosOffset = rightRayPositionOffset;
+            _defaultRightEulerOffset = rightRayEulerOffset;
+        }
+
+        public void _SetRayCalibration(float pitchDeg, float inwardYawDeg, float forwardDepthMeters)
+        {
+            EnsureInitialized();
+            leftRayEulerOffset = new Vector3(-inwardYawDeg, pitchDeg, _defaultLeftEulerOffset.z);
+            rightRayEulerOffset = new Vector3(inwardYawDeg, pitchDeg, _defaultRightEulerOffset.z);
+            leftRayPositionOffset = new Vector3(_defaultLeftPosOffset.x, _defaultLeftPosOffset.y, forwardDepthMeters);
+            rightRayPositionOffset = new Vector3(_defaultRightPosOffset.x, _defaultRightPosOffset.y, forwardDepthMeters);
+        }
+
+        public void _ResetRayCalibration()
+        {
+            EnsureInitialized();
+            leftRayPositionOffset = _defaultLeftPosOffset;
+            leftRayEulerOffset = _defaultLeftEulerOffset;
+            rightRayPositionOffset = _defaultRightPosOffset;
+            rightRayEulerOffset = _defaultRightEulerOffset;
+        }
+
+        public void _SetForceShowCalibrationRay(bool forceShow)
+        {
+            _forceShowCalibrationRay = forceShow;
         }
 
         public void _OnVrPilotEntered(byte handMode)
@@ -161,6 +196,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             EnsureInitialized();
             _isSeatedVr = false;
             _activeHandMode = CockpitVrHandModes.None;
+            _forceShowCalibrationRay = false;
             ResetAllHandStates();
 
             if (registry != null) registry._SetProxyActive(false);
@@ -786,6 +822,19 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
                     endWorld,
                     false,
                     VrInteractionFeedbackController.LaserStatePanelIdle);
+            }
+            else if (_forceShowCalibrationRay)
+            {
+                Vector3 worldOrigin = cockpitInteractionRoot.TransformPoint(_smoothedOriginLocal[h]);
+                Vector3 worldEnd = cockpitInteractionRoot.TransformPoint(
+                    _smoothedOriginLocal[h] + _smoothedDirLocal[h] * Mathf.Max(0.2f, calibrationPreviewLength));
+                feedbackController._UpdateLaser(
+                    h,
+                    true,
+                    worldOrigin,
+                    worldEnd,
+                    false,
+                    VrInteractionFeedbackController.LaserStateHover);
             }
             else
             {
