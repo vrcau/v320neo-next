@@ -22,8 +22,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         [NonSerialized] public float WeightNormalLaw;
         [NonSerialized] public float WeightAoALaw;
 
+        private const float ActiveWeightThreshold = 0.0001f;
+
         private bool _inAoAProtection;
         private float _lastAoaProtectionWeight;
+        private int _lastPitchRateSaturation;
 
         private PitchLawState _pitchLawCurrentState;
         private PitchLawState _pitchLawTargetState;
@@ -41,6 +44,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
         public void ResetLaw()
         {
+            gameObject.KillAllTweens();
+
             _pitchLawCurrentState = PitchLawState.Ground;
             _pitchLawTargetState = PitchLawState.Ground;
             WeightDirectMode = 1;
@@ -48,6 +53,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             WeightAoALaw = 0;
             WeightFlareLaw = 0;
             WeightNormalLaw = 0;
+
+            _lastPitchRateSaturation = 0;
+            _lastOnGroundAt = 0;
+            _pilotPitchInputLowerThanLowestExitAoAThresholdAt = 0;
+            _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame = false;
+
+            if (_pitchRateLaw != null) _pitchRateLaw.ResetLaw();
+            if (_flareSubPitchLaw != null) _flareSubPitchLaw.ResetLaw();
+            if (_normalSubPitchLaw != null) _normalSubPitchLaw.ResetLaw();
+            if (_aoaSubPitchLaw != null) _aoaSubPitchLaw.ResetLaw();
         }
 
         #region Mix Law Output
@@ -57,30 +72,40 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             RunStateMachine(pilotPitchInput);
 
             var directWeight = Mathf.Max(WeightDirectMode, WeightFlareLaw);
+            var pitchRateWeight = 1f - directWeight;
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_DirectWeight, directWeight);
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateWeight, 1 - directWeight);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateWeight, pitchRateWeight);
 
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_FlareWeight, WeightFlareLaw);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalWeight, WeightNormalLaw);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_AoAWeight, WeightAoALaw);
 
-            var targetPitchRate =
-                WeightFlareLaw * _flareSubPitchLaw.RunLaw(pilotPitchInput, IsPitchState(PitchLawState.Flare)) +
-                WeightNormalLaw * _normalSubPitchLaw.RunLaw(pilotPitchInput, IsPitchState(PitchLawState.Flight)) +
-                WeightAoALaw * _aoaSubPitchLaw.RunLaw(pilotPitchInput, IsPitchState(PitchLawState.HighAoA));
+            _flareSubPitchLaw.RunLaw(
+                pilotPitchInput, WeightFlareLaw, IsTargetPitchState(PitchLawState.Flare), _lastPitchRateSaturation);
+            var normalOutput = _normalSubPitchLaw.RunLaw(
+                pilotPitchInput, WeightNormalLaw, IsTargetPitchState(PitchLawState.Flight), _lastPitchRateSaturation);
+            var aoaOutput = _aoaSubPitchLaw.RunLaw(
+                pilotPitchInput, WeightAoALaw, IsTargetPitchState(PitchLawState.HighAoA), _lastPitchRateSaturation);
 
-            var outputFromPitchRateLaw = _pitchRateLaw.RunLaw(targetPitchRate);
+            // Flare currently routes through directWeight; include WeightFlareLaw here once FlareSubPitchLaw drives PitchRateLaw.
+            var pitchRateSubLawWeightSum = WeightNormalLaw + WeightAoALaw;
+            var targetPitchRate = pitchRateSubLawWeightSum > ActiveWeightThreshold
+                ? (WeightNormalLaw * normalOutput + WeightAoALaw * aoaOutput) / pitchRateSubLawWeightSum
+                : 0f;
+
+            var outputFromPitchRateLaw = _pitchRateLaw.RunLaw(
+                targetPitchRate, pitchRateWeight, pilotPitchInput, out _lastPitchRateSaturation);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateTarget, targetPitchRate);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateOutput, outputFromPitchRateLaw);
 
             var outputToSacc =
-                outputFromPitchRateLaw * (1 - directWeight) +
+                outputFromPitchRateLaw * pitchRateWeight +
                 pilotPitchInput * directWeight;
 
             return outputToSacc;
         }
 
-        private bool IsPitchState(PitchLawState state) => _pitchLawCurrentState == state;
+        private bool IsTargetPitchState(PitchLawState state) => _pitchLawTargetState == state;
 
         #endregion
 
@@ -150,13 +175,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             switch (_pitchLawCurrentState)
             {
                 case PitchLawState.Ground:
-                    if (!aircraftOnGround && pitch > 8)
-                    {
-                        RequestStateTransition(PitchLawState.Flight, 5);
-                    }
-                    else
+                    if (aircraftOnGround)
                     {
                         RequestStateTransition(PitchLawState.Ground, 0);
+                    }
+                    else if (pitch > 8)
+                    {
+                        RequestStateTransition(PitchLawState.Flight, 5);
                     }
 
                     break;
@@ -230,23 +255,28 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
             gameObject.KillAllTweens();
             VRCTween.TweenFloat(
-                WeightDirectMode, IsTargetPitchState01(PitchLawState.Ground), duration,
-                this, nameof(WeightDirectMode), nameof(_StubEventForTween),
-                VRCTweenEase.Linear);
+                    WeightDirectMode, IsTargetPitchState01(PitchLawState.Ground), duration,
+                    this, nameof(WeightDirectMode), nameof(_StubEventForTween),
+                    VRCTweenEase.Linear)
+                .SetUpdate(VRCTweenUpdateType.FixedUpdate);
             VRCTween.TweenFloat(
-                WeightNormalLaw, IsTargetPitchState01(PitchLawState.Flight), duration,
-                this, nameof(WeightNormalLaw), nameof(_StubEventForTween),
-                VRCTweenEase.Linear);
+                    WeightNormalLaw, IsTargetPitchState01(PitchLawState.Flight), duration,
+                    this, nameof(WeightNormalLaw), nameof(_StubEventForTween),
+                    VRCTweenEase.Linear)
+                .SetUpdate(VRCTweenUpdateType.FixedUpdate);
             VRCTween.TweenFloat(
-                WeightAoALaw, IsTargetPitchState01(PitchLawState.HighAoA), duration,
-                this, nameof(WeightAoALaw), nameof(_StubEventForTween),
-                VRCTweenEase.Linear);
+                    WeightAoALaw, IsTargetPitchState01(PitchLawState.HighAoA), duration,
+                    this, nameof(WeightAoALaw), nameof(_StubEventForTween),
+                    VRCTweenEase.Linear)
+                .SetUpdate(VRCTweenUpdateType.FixedUpdate);
             VRCTween.TweenFloat(
-                WeightFlareLaw, IsTargetPitchState01(PitchLawState.Flare), duration,
-                this, nameof(WeightFlareLaw), nameof(_StubEventForTween),
-                VRCTweenEase.Linear);
+                    WeightFlareLaw, IsTargetPitchState01(PitchLawState.Flare), duration,
+                    this, nameof(WeightFlareLaw), nameof(_StubEventForTween),
+                    VRCTweenEase.Linear)
+                .SetUpdate(VRCTweenUpdateType.FixedUpdate);
 
-            VRCTween.DelayedCall(this, nameof(_OnStateTransitionCompleted), duration);
+            VRCTween.DelayedCall(this, nameof(_OnStateTransitionCompleted), duration)
+                .SetUpdate(VRCTweenUpdateType.FixedUpdate);
         }
 
         private float IsTargetPitchState01(PitchLawState pitchState)

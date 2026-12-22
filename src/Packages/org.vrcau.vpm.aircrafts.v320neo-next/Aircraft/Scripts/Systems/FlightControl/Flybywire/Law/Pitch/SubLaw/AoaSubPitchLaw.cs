@@ -27,20 +27,42 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
         private float _aoaProtectionLastError;
         private float _aoaToPitchRateIntegrator;
 
-        protected override float LawUpdate(float pilotPitchInput, bool isPrimary)
+        protected override float OnLawInactiveUpdate(float pilotPitchInput)
         {
             var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
-            var maxAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxAoa);
-            var protectionAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
+            var aoaTarget = GetAoaTarget(pilotPitchInput);
 
-            var aoaTarget = protectionAoa + (protectionAoa - maxAoa) * pilotPitchInput;
+            _aoaToPitchRateIntegrator = 0f;
+            _aoaProtectionLastError = aoaTarget - aoa;
+
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_HighAoAProtectionTargetAoA, aoaTarget);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_HighAoAProtectionIntegrator, 0f);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_HighAoAProtectionOutput, 0f);
+            return 0f;
+        }
+
+        protected override float LawUpdate(
+            float pilotPitchInput,
+            float activeWeight,
+            bool isTarget,
+            int innerLoopSaturation)
+        {
+            var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
+            var aoaTarget = GetAoaTarget(pilotPitchInput);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_HighAoAProtectionTargetAoA, aoaTarget);
+
+            var error = aoaTarget - aoa;
+            var freezeIntegrator = !isTarget
+                                   || (innerLoopSaturation > 0 && error < 0f)
+                                   || (innerLoopSaturation < 0 && error > 0f);
 
             var output = Mathf.Clamp(FlightControlLaw.RunPid(
                 aoaTarget, aoa,
                 ref _aoaToPitchRateIntegrator, ref _aoaProtectionLastError,
                 aoaToPitchRateKp, aoaToPitchRateKi, aoaToPitchRateKd,
-                aoaToPitchRateKdMinIntegrator, aoaToPitchRateKdMaxIntegrator
+                aoaToPitchRateKdMinIntegrator, aoaToPitchRateKdMaxIntegrator,
+                freezeIntegrator,
+                Mathf.Clamp01(activeWeight)
             ), aoaToPitchRateMin, aoaToPitchRateMax);
 
             var flapPosition = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_SFCC_1_ActualFlapPosition);
@@ -64,10 +86,24 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
             return output;
         }
 
-        protected override void OnLawActivated()
+        protected override void OnLawActivated(float pilotPitchInput)
         {
-            _aoaToPitchRateIntegrator = 0;
-            _aoaProtectionLastError = 0;
+            var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
+            _aoaToPitchRateIntegrator = 0f;
+            _aoaProtectionLastError = GetAoaTarget(pilotPitchInput) - aoa;
+        }
+
+        protected override void OnLawReset()
+        {
+            _aoaToPitchRateIntegrator = 0f;
+            _aoaProtectionLastError = 0f;
+        }
+
+        private float GetAoaTarget(float pilotPitchInput)
+        {
+            var maxAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxAoa);
+            var protectionAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
+            return protectionAoa + (protectionAoa - maxAoa) * pilotPitchInput;
         }
     }
 }
