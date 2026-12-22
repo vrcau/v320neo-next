@@ -13,7 +13,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law
             float kd,
             float minIntegrator,
             float maxIntegrator,
-            bool frozeIntegrator = false)
+            bool frozeIntegrator = false,
+            float integratorScale = 1f)
         {
             var error = target - current;
             var lastErrorCopy = lastError;
@@ -21,7 +22,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law
 
             if (!frozeIntegrator)
             {
-                integrator = Mathf.Clamp(integrator + error * Time.fixedDeltaTime, minIntegrator, maxIntegrator);
+                integrator = Mathf.Clamp(
+                    integrator + error * Time.fixedDeltaTime * integratorScale,
+                    minIntegrator,
+                    maxIntegrator);
             }
 
             return kp * error + ki * integrator + kd * (error - lastErrorCopy) / Time.fixedDeltaTime;

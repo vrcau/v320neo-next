@@ -6,15 +6,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public abstract class SubPitchLaw : AbstractAvionicsBusClient
     {
-        private bool _lastIsPrimary;
+        private const float ActiveWeightThreshold = 0.0001f;
 
-        public float RunLaw(float pilotPitchInput, bool isPrimary)
+        private bool _isActive;
+
+        public float RunLaw(float pilotPitchInput, float activeWeight, bool isTarget, int innerLoopSaturation)
         {
-            if (isPrimary != _lastIsPrimary)
+            var isActiveNow = activeWeight > ActiveWeightThreshold;
+            if (isActiveNow != _isActive)
             {
-                if (isPrimary)
+                _isActive = isActiveNow;
+                if (isActiveNow)
                 {
-                    OnLawActivated();
+                    OnLawActivated(pilotPitchInput);
                 }
                 else
                 {
@@ -22,18 +26,40 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
                 }
             }
 
-            _lastIsPrimary = isPrimary;
+            if (!isActiveNow)
+            {
+                return OnLawInactiveUpdate(pilotPitchInput);
+            }
 
-            return LawUpdate(pilotPitchInput, isPrimary);
+            return LawUpdate(pilotPitchInput, activeWeight, isTarget, innerLoopSaturation);
         }
 
-        protected abstract float LawUpdate(float pilotPitchInput, bool isPrimary);
+        public void ResetLaw()
+        {
+            _isActive = false;
+            OnLawReset();
+        }
 
-        protected virtual void OnLawActivated()
+        protected virtual float OnLawInactiveUpdate(float pilotPitchInput)
+        {
+            return 0f;
+        }
+
+        protected abstract float LawUpdate(
+            float pilotPitchInput,
+            float activeWeight,
+            bool isTarget,
+            int innerLoopSaturation);
+
+        protected virtual void OnLawActivated(float pilotPitchInput)
         {
         }
 
         protected virtual void OnLawDeactivated()
+        {
+        }
+
+        protected virtual void OnLawReset()
         {
         }
     }
