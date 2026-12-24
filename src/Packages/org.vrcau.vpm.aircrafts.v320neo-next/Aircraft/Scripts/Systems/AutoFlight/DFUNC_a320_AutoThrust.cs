@@ -246,9 +246,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight
                 //CruiseIntegrator = Mathf.Clamp(CruiseIntegrator, CruiseIntegratorMin, CruiseIntegratorMax);
                 var autoThrustInput = Mathf.Clamp((kp * error) + (kd * CruiseDerivative), 0, 1);
 
-                var requestedMode = (AutoThrustRequestedMode)_ReadByte(
+                var requestedMode = (AutoThrustRequestedMode)Convert.ToInt32(_ReadByte(
                     AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode
-                );
+                ));
                 if (requestedMode == AutoThrustRequestedMode.ThrustClimb)
                 {
                     autoThrustInput = 1f;

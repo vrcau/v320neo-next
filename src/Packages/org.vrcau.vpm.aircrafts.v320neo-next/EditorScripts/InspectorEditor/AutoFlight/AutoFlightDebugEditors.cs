@@ -27,12 +27,12 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
                 return;
             }
 
-            var latActive = (AutoFlightLateralMode)bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode];
-            var latArmed = (AutoFlightLateralMode)bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode];
-            var vertActive = (AutoFlightVerticalMode)bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode];
-            var vertArmed = (AutoFlightVerticalMode)bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode];
-            var athrReq = (AutoThrustRequestedMode)bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode];
-            var discReason = (ApDisconnectReason)bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason];
+            var latActive = (AutoFlightLateralMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode]);
+            var latArmed = (AutoFlightLateralMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode]);
+            var vertActive = (AutoFlightVerticalMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode]);
+            var vertArmed = (AutoFlightVerticalMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode]);
+            var athrReq = (AutoThrustRequestedMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode]);
+            var discReason = (ApDisconnectReason)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason]);
             var ap1 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active];
             var ap2 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active];
             var capturedAlt = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt];

@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using System;
+using TMPro;
 using UdonSharp;
 using UnityEditor;
 using UnityEngine;
@@ -112,8 +113,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             get
             {
                 if (!_isBusReady) return false;
-                var active = (AutoFlightLateralMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode);
-                var armed = (AutoFlightLateralMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode);
+                var active = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
+                var armed = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode));
                 return active == AutoFlightLateralMode.Loc || active == AutoFlightLateralMode.LocStar ||
                        armed == AutoFlightLateralMode.Loc;
             }
@@ -124,8 +125,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             get
             {
                 if (!_isBusReady) return false;
-                var vActive = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
-                var vArmed = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode);
+                var vActive = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
+                var vArmed = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode));
                 return vActive == AutoFlightVerticalMode.Gs || vActive == AutoFlightVerticalMode.GsStar ||
                        vArmed == AutoFlightVerticalMode.Gs;
             }
@@ -136,7 +137,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             get
             {
                 if (!_isBusReady) return false;
-                var vActive = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
+                var vActive = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
                 return vActive == AutoFlightVerticalMode.Exped;
             }
         }
@@ -207,7 +208,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
         private void _SendFcuCommand(FcuCommandType command)
         {
             if (!_isBusReady) return;
-            _WriteByte(AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand, (byte)command);
+            _WriteByte(AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand, Convert.ToByte(command));
             var nextSeq = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_CommandSequence) + 1;
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_CommandSequence, nextSeq);
         }
@@ -363,7 +364,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
 
             var isMach = IsMachMode;
             var isTrkFpa = IsTrkFpaMode;
-            var verticalMode = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
+            var verticalMode = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
             var isAp1On = IsAp1Active;
             var isAp2On = IsAp2Active;
             var isAthrOn = IsAthrActive;

@@ -1,3 +1,4 @@
+using System;
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
@@ -126,7 +127,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             if (!_isPostStarted) return;
             if (!IsOwner()) return;
 
-            var cmd = (FcuCommandType)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand);
+            var cmd = (FcuCommandType)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand));
             HandleFcuCommand(cmd);
             EvaluateGuidanceChannelTransition();
             UpdateDerivedOutputs();
@@ -754,24 +755,24 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private void SyncCacheFromBus()
         {
-            _lateralActiveMode = (AutoFlightLateralMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode);
-            _lateralArmedMode = (AutoFlightLateralMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode);
-            _verticalActiveMode = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
-            _verticalArmedMode = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode);
-            _autoThrustRequestedMode = (AutoThrustRequestedMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode);
+            _lateralActiveMode = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
+            _lateralArmedMode = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode));
+            _verticalActiveMode = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
+            _verticalArmedMode = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode));
+            _autoThrustRequestedMode = (AutoThrustRequestedMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode));
             _fdValidFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags);
-            _apDisconnectReason = (ApDisconnectReason)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason);
+            _apDisconnectReason = (ApDisconnectReason)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason));
             _ap1Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
             _ap2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
             _capturedAltitudeFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt);
 
-            _pubLateralActive = (byte)_lateralActiveMode;
-            _pubLateralArmed = (byte)_lateralArmedMode;
-            _pubVerticalActive = (byte)_verticalActiveMode;
-            _pubVerticalArmed = (byte)_verticalArmedMode;
-            _pubAthrMode = (byte)_autoThrustRequestedMode;
-            _pubFdFlags = (byte)_fdValidFlags;
-            _pubDisconnectReason = (byte)_apDisconnectReason;
+            _pubLateralActive = Convert.ToByte(_lateralActiveMode);
+            _pubLateralArmed = Convert.ToByte(_lateralArmedMode);
+            _pubVerticalActive = Convert.ToByte(_verticalActiveMode);
+            _pubVerticalArmed = Convert.ToByte(_verticalArmedMode);
+            _pubAthrMode = Convert.ToByte(_autoThrustRequestedMode);
+            _pubFdFlags = _fdValidFlags;
+            _pubDisconnectReason = Convert.ToByte(_apDisconnectReason);
             _pubAp1 = _ap1Active;
             _pubAp2 = _ap2Active;
             _pubAnyAp = _ap1Active || _ap2Active;
@@ -781,13 +782,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private void PublishIfChanged(bool force)
         {
-            var latActive = (byte)_lateralActiveMode;
-            var latArmed = (byte)_lateralArmedMode;
-            var vertActive = (byte)_verticalActiveMode;
-            var vertArmed = (byte)_verticalArmedMode;
-            var athrMode = (byte)_autoThrustRequestedMode;
+            var latActive = Convert.ToByte(_lateralActiveMode);
+            var latArmed = Convert.ToByte(_lateralArmedMode);
+            var vertActive = Convert.ToByte(_verticalActiveMode);
+            var vertArmed = Convert.ToByte(_verticalArmedMode);
+            var athrMode = Convert.ToByte(_autoThrustRequestedMode);
             var fdFlags = _fdValidFlags;
-            var discReason = (byte)_apDisconnectReason;
+            var discReason = Convert.ToByte(_apDisconnectReason);
             var anyAp = _ap1Active || _ap2Active;
 
             var doForce = force || !_hasPublished;

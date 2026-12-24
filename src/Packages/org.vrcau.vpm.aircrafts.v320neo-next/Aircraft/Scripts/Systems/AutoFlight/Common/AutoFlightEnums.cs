@@ -4,7 +4,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
     /// 横向自动飞行方式（对应 <c>V32NN_Infrequent_AutoFlight_Sync_Lateral*Mode</c>）。
     /// Phase 1 启用 None / Hdg / Trk；其余枚举位预留给 Phase 2 (APPR) 与 Phase 3 (FMGC/SRS/LAND)。
     /// </summary>
-    public enum AutoFlightLateralMode : byte
+    public enum AutoFlightLateralMode
     {
         None = 0,
         Hdg = 1,
@@ -23,7 +23,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
     /// 纵向自动飞行方式（对应 <c>V32NN_Infrequent_AutoFlight_Sync_Vertical*Mode</c>）。
     /// Phase 1 启用 None / Alt / AltStar / Vs / Fpa / OpClb / OpDes；其余枚举位预留给后续阶段。
     /// </summary>
-    public enum AutoFlightVerticalMode : byte
+    public enum AutoFlightVerticalMode
     {
         None = 0,
         Alt = 1,
@@ -44,7 +44,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
     /// <summary>
     /// 由飞行方式状态机请求自动推力执行的工作模式。
     /// </summary>
-    public enum AutoThrustRequestedMode : byte
+    public enum AutoThrustRequestedMode
     {
         Speed = 0,
         ThrustClimb = 1,
@@ -54,7 +54,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
     /// <summary>
     /// FCU 面板向 Owner 侧 <c>FlightModeController</c> 发送的操作意图类型。
     /// </summary>
-    public enum FcuCommandType : byte
+    public enum FcuCommandType
     {
         None = 0,
         PullHeading = 1,
@@ -79,7 +79,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
     /// <summary>
     /// 自动驾驶断开原因，供告警、音效与调试监视使用。
     /// </summary>
-    public enum ApDisconnectReason : byte
+    public enum ApDisconnectReason
     {
         None = 0,
         ManualFcu = 1,
