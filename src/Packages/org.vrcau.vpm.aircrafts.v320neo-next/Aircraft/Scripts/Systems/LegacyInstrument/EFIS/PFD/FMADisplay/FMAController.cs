@@ -1,6 +1,8 @@
 ﻿using UdonSharp;
 using UnityEngine;
 using UnityEngine.UI;
+using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
 using VAU.V320NeoNext.Runtime.Systems.LegacyAutoBrake;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
 using VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.Utils;
@@ -8,14 +10,138 @@ using VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.Utils;
 namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
 {
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
-    public class FMAController : UdonSharpBehaviour
+    public class FMAController : AbstractAvionicsBusClient
     {
         private AircraftSystemData _aircraftSystemData;
         private AutoBrake _autoBrake;
         private DependenciesInjector _injector;
+        private bool _isBusReady;
 
         private readonly float UPDATE_INTERVAL = UpdateIntervalUtil.GetUpdateIntervalFromFPS(30);
         private float _lastUpdate;
+
+        protected override void _OnAvionicsBusStart()
+        {
+            _isBusReady = true;
+
+            _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg, nameof(_OnAutoFlightFmaChanged));
+
+            _RefreshAutoFlightFmaFromBus();
+        }
+
+        public void _OnAutoFlightFmaChanged()
+        {
+            if (!_isBusReady) return;
+            _RefreshAutoFlightFmaFromBus();
+        }
+
+        private void _RefreshAutoFlightFmaFromBus()
+        {
+            IsAutoPilot1Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
+            IsAutoPilot2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
+            IsFlightDirector1Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn);
+            IsFlightDirector2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn);
+
+            var vertActive = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
+            var vertArmed = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode);
+            var latActive = (AutoFlightLateralMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode);
+            var latArmed = (AutoFlightLateralMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode);
+            var athrReq = (AutoThrustRequestedMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode);
+            var selectedVs = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm);
+            var selectedFpa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg);
+
+            VerticalActiveMode = FormatVerticalActiveMode(vertActive, selectedVs, selectedFpa);
+            VerticalArmMode = FormatVerticalArmedMode(vertArmed);
+            LateralActiveMode = FormatLateralMode(latActive);
+            LateralArmMode = FormatLateralMode(latArmed);
+
+            var cruise = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise);
+            var armed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
+            IsAutoThrustActive = cruise || armed;
+            IsAutoThrustArm = armed && !cruise;
+
+            if (cruise)
+            {
+                if (athrReq == AutoThrustRequestedMode.ThrustClimb)
+                    AutoThrustMode = "THR CLB";
+                else if (athrReq == AutoThrustRequestedMode.ThrustIdle)
+                    AutoThrustMode = "THR IDLE";
+                else
+                    AutoThrustMode = "SPEED";
+            }
+            else
+            {
+                AutoThrustMode = "";
+            }
+        }
+
+        private static string FormatVerticalActiveMode(AutoFlightVerticalMode mode, int selectedVsFpm, float selectedFpaDeg)
+        {
+            switch (mode)
+            {
+                case AutoFlightVerticalMode.Alt: return "ALT";
+                case AutoFlightVerticalMode.AltStar: return "ALT*";
+                case AutoFlightVerticalMode.OpClb: return "OP CLB";
+                case AutoFlightVerticalMode.OpDes: return "OP DES";
+                case AutoFlightVerticalMode.Clb: return "CLB";
+                case AutoFlightVerticalMode.Des: return "DES";
+                case AutoFlightVerticalMode.Srs: return "SRS";
+                case AutoFlightVerticalMode.Exped: return "EXPED";
+                case AutoFlightVerticalMode.GsStar: return "G/S*";
+                case AutoFlightVerticalMode.Gs: return "G/S";
+                case AutoFlightVerticalMode.Flare: return "FLARE";
+                case AutoFlightVerticalMode.Vs:
+                    return "V/S " + selectedVsFpm.ToString("+0000;-0000;+0000");
+                case AutoFlightVerticalMode.Fpa:
+                    return "FPA " + selectedFpaDeg.ToString("+0.0;-0.0;+0.0") + "°";
+                default:
+                    return "";
+            }
+        }
+
+        private static string FormatVerticalArmedMode(AutoFlightVerticalMode mode)
+        {
+            switch (mode)
+            {
+                case AutoFlightVerticalMode.Alt: return "ALT";
+                case AutoFlightVerticalMode.Gs: return "G/S";
+                case AutoFlightVerticalMode.Clb: return "CLB";
+                case AutoFlightVerticalMode.Des: return "DES";
+                case AutoFlightVerticalMode.OpClb: return "OP CLB";
+                case AutoFlightVerticalMode.OpDes: return "OP DES";
+                default: return "";
+            }
+        }
+
+        private static string FormatLateralMode(AutoFlightLateralMode mode)
+        {
+            switch (mode)
+            {
+                case AutoFlightLateralMode.Hdg: return "HDG";
+                case AutoFlightLateralMode.Trk: return "TRK";
+                case AutoFlightLateralMode.Nav: return "NAV";
+                case AutoFlightLateralMode.LocStar: return "LOC*";
+                case AutoFlightLateralMode.Loc: return "LOC";
+                case AutoFlightLateralMode.Rwy: return "RWY";
+                case AutoFlightLateralMode.RwyTrk: return "RWY TRK";
+                case AutoFlightLateralMode.GaTrk: return "GA TRK";
+                case AutoFlightLateralMode.Land: return "LAND";
+                case AutoFlightLateralMode.RollOut: return "ROLL OUT";
+                default: return "";
+            }
+        }
 
         private void Start()
         {
@@ -214,29 +340,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
             AutoThrustGameObject.SetActive(_isAutoThrustActive);
             AutoThrustText.text = IsAutoThrustArm ? $"<color={AirbusAvionicsTheme.Blue}>A/THR</color>" : "A/THR";
 
-            AutoPilotText.text = "";
             if (IsAutoPilot1Active && IsAutoPilot2Active)
-            {
                 AutoPilotText.text = "AP1+2";
-                return;
-            }
-
-            if (IsAutoPilot1Active)
+            else if (IsAutoPilot1Active)
                 AutoPilotText.text = "AP1";
-            if (IsAutoPilot2Active)
+            else if (IsAutoPilot2Active)
                 AutoPilotText.text = "AP2";
+            else
+                AutoPilotText.text = "";
 
-            FlightDirectorText.text = "";
             if (IsFlightDirector1Active && IsFlightDirector2Active)
-            {
                 FlightDirectorText.text = "1 FD 2";
-                return;
-            }
-
-            if (IsFlightDirector1Active)
+            else if (IsFlightDirector1Active)
                 FlightDirectorText.text = "1 FD -";
-            if (IsFlightDirector2Active)
+            else if (IsFlightDirector2Active)
                 FlightDirectorText.text = "- FD 2";
+            else
+                FlightDirectorText.text = "";
         }
 
         private void UpdateSpecialMessageDisplay()
