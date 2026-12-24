@@ -113,6 +113,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             get
             {
                 if (!_isBusReady) return false;
+                if (IsApprArmedOrActive) return false;
                 var active = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
                 var armed = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode));
                 return active == AutoFlightLateralMode.Loc || active == AutoFlightLateralMode.LocStar ||
@@ -127,8 +128,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
                 if (!_isBusReady) return false;
                 var vActive = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
                 var vArmed = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode));
+                var lActive = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
                 return vActive == AutoFlightVerticalMode.Gs || vActive == AutoFlightVerticalMode.GsStar ||
-                       vArmed == AutoFlightVerticalMode.Gs;
+                       vActive == AutoFlightVerticalMode.Land || vActive == AutoFlightVerticalMode.Flare ||
+                       vArmed == AutoFlightVerticalMode.Gs ||
+                       lActive == AutoFlightLateralMode.Land || lActive == AutoFlightLateralMode.RollOut;
             }
         }
 

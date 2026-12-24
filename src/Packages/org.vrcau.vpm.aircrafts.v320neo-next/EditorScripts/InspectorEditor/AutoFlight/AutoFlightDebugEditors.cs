@@ -33,8 +33,10 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             var vertArmed = (AutoFlightVerticalMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode]);
             var athrReq = (AutoThrustRequestedMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode]);
             var discReason = (ApDisconnectReason)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason]);
+            var approachCap = (AutoFlightApproachCapability)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApproachCapability]);
             var ap1 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active];
             var ap2 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active];
+            var ilsFrozen = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen];
             var capturedAlt = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt];
             var fdFlags = bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags];
             var fdFlagsStr =
@@ -46,6 +48,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             EditorGUILayout.HelpBox(
                 $"LAT: {latActive} (ARM: {latArmed})\n" +
                 $"VERT: {vertActive} (ARM: {vertArmed}) | CAPT ALT: {capturedAlt:F0} ft\n" +
+                $"APPR CAP: {approachCap} | ILS FROZEN: {ilsFrozen}\n" +
                 $"AP1: {ap1} | AP2: {ap2} | A/THR REQ: {athrReq}\n" +
                 $"FD FLAGS: {fdFlagsStr} (0x{fdFlags:X2}) | LAST AP DISC: {discReason}",
                 MessageType.Info
@@ -83,6 +86,8 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             var targetVs = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_TargetVsFpm];
             var altErr = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_AltErrorFt];
             var spdErr = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_SpeedErrorKt];
+            var locXtM = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_LocCrossTrackM];
+            var gsVertM = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM];
 
             EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), fdVer, $"FD_ver (Pitch Bar): {fdVer:F3}");
             EditorGUILayout.Space(2);
@@ -92,7 +97,8 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
                 $"Pitch: {currPitch:F2}° -> {targetPitch:F2}°\n" +
                 $"Roll:  {currRoll:F2}° -> {targetRoll:F2}°\n" +
                 $"FPA:   {currFpa:F2}° -> {targetFpa:F2}° | Target VS: {targetVs:F0} fpm\n" +
-                $"Alt Err: {altErr:F0} ft | Spd Err: {spdErr:F1} kt",
+                $"Alt Err: {altErr:F0} ft | Spd Err: {spdErr:F1} kt\n" +
+                $"LOC XTrack: {locXtM:F1} m | G/S VertErr: {gsVertM:F1} m",
                 MessageType.Info
             );
             Repaint();

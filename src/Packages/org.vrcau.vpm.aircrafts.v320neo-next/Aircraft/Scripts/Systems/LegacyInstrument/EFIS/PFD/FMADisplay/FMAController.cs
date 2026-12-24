@@ -30,6 +30,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
             _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode, nameof(_OnAutoFlightFmaChanged));
             _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode, nameof(_OnAutoFlightFmaChanged));
             _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode, nameof(_OnAutoFlightFmaChanged));
+            _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApproachCapability, nameof(_OnAutoFlightFmaChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active, nameof(_OnAutoFlightFmaChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active, nameof(_OnAutoFlightFmaChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn, nameof(_OnAutoFlightFmaChanged));
@@ -60,6 +61,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
             var latActive = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
             var latArmed = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode));
             var athrReq = (AutoThrustRequestedMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode));
+            var approachCap = (AutoFlightApproachCapability)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApproachCapability));
             var selectedVs = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm);
             var selectedFpa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg);
 
@@ -67,6 +69,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
             VerticalArmMode = FormatVerticalArmedMode(vertArmed);
             LateralActiveMode = FormatLateralMode(latActive);
             LateralArmMode = FormatLateralMode(latArmed);
+            ApproachAbility = MapApproachAbility(approachCap);
 
             var cruise = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise);
             var armed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
@@ -103,6 +106,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
                 case AutoFlightVerticalMode.GsStar: return "G/S*";
                 case AutoFlightVerticalMode.Gs: return "G/S";
                 case AutoFlightVerticalMode.Flare: return "FLARE";
+                case AutoFlightVerticalMode.Land: return "LAND";
                 case AutoFlightVerticalMode.Vs:
                     return "V/S " + selectedVsFpm.ToString("+0000;-0000;+0000");
                 case AutoFlightVerticalMode.Fpa:
@@ -141,6 +145,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
                 case AutoFlightLateralMode.Land: return "LAND";
                 case AutoFlightLateralMode.RollOut: return "ROLL OUT";
                 default: return "";
+            }
+        }
+
+        private static ApproachAbility MapApproachAbility(AutoFlightApproachCapability capability)
+        {
+            switch (capability)
+            {
+                case AutoFlightApproachCapability.Cat1: return ApproachAbility.Cat1;
+                case AutoFlightApproachCapability.Cat2: return ApproachAbility.Cat2;
+                case AutoFlightApproachCapability.Cat3Single:
+                case AutoFlightApproachCapability.Cat3Dual:
+                    return ApproachAbility.Cat3;
+                default:
+                    return ApproachAbility.None;
             }
         }
 
@@ -324,7 +342,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
                     $"{approachMinimumTypeString} <color=#38FFFE>{ApproachMinimumHeight}</color>";
             }
 
-            if (ApproachAbility != ApproachAbility.None && (IsAutoPilot1Active || IsAutoPilot2Active))
+            if (ApproachAbility == ApproachAbility.Cat3 && (IsAutoPilot1Active || IsAutoPilot2Active))
             {
                 var channels = "\nSINGLE";
                 if (IsAutoPilot1Active && IsAutoPilot2Active)
@@ -371,11 +389,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
 
         private void UpdateCommonModeDisplay()
         {
-            if (!string.IsNullOrWhiteSpace(LateralActiveMode) && !string.IsNullOrWhiteSpace(VerticalActiveMode))
-            {
-                CommonModeRoot.SetActive(LateralActiveMode == VerticalActiveMode);
-                CommonModeText.text = LateralActiveMode;
-            }
+            var isCommon = !string.IsNullOrWhiteSpace(LateralActiveMode) &&
+                           !string.IsNullOrWhiteSpace(VerticalActiveMode) &&
+                           LateralActiveMode == VerticalActiveMode;
+            CommonModeRoot.SetActive(isCommon);
+            CommonModeText.text = isCommon ? LateralActiveMode : "";
         }
 
         #region UI Control
