@@ -99,6 +99,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA34. Navigation / MMR 1 (ILS + ILS-DME)
         // 跑道航向道物理磁航向（0~360°），换台时更新并 Notify
         V32NN_Infrequent_MMR_1_LocalizerCourseDeg,
+        // 标称下滑角（度，如 3.0°），换台时更新并 Notify
+        V32NN_Infrequent_MMR_1_GlideSlopeAngleDeg,
         // LOC 角度偏差（度，Fly-Right 为正，未截断）；Frequent 只写不 Notify
         V32NN_Frequent_MMR_1_LocalizerDeviationDeg,
         // G/S 角度偏差（度，Fly-Up 为正，未截断）；Frequent 只写不 Notify
@@ -153,6 +155,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_AutoFlightDebug_SpeedErrorKt,
         V32NN_Frequent_AutoFlightDebug_ApPitchCmd,
         V32NN_Frequent_AutoFlightDebug_ApRollCmd,
+        V32NN_Frequent_AutoFlightDebug_LocCrossTrackM,
+        V32NN_Frequent_AutoFlightDebug_GsVertErrM,
 
         // Avionics Bus
         Count
@@ -273,6 +277,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode,
         V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags,
         V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason,
+        V32NN_Infrequent_AutoFlight_Sync_ApproachCapability,
 
         // Avionics Bus
         Count
@@ -340,6 +345,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_FCU_Sync_AltitudeStepIs100,
         V32NN_Infrequent_AutoFlight_Sync_Ap1Active,
         V32NN_Infrequent_AutoFlight_Sync_Ap2Active,
+        // FCOM: 进近模式接通且低于 700ft RA 时冻结 MMR LS 调谐选择
+        V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen,
 
         // Avionics Bus
         Count

@@ -45,6 +45,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
         private AvionicsBusIntDataIds _activeCourseId;
         private AvionicsBusStringDataIds _identityId;
         private AvionicsBusFloatDataIds _localizerCourseDegId;
+        private AvionicsBusFloatDataIds _glideSlopeAngleDegId;
         private AvionicsBusFloatDataIds _localizerDevDegId;
         private AvionicsBusFloatDataIds _glideSlopeDevDegId;
         private AvionicsBusFloatDataIds _dmeDistanceNmId;
@@ -70,6 +71,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
         private int _lastActiveCourseDeg = -1;
         private string _lastIdentity;
         private float _lastLocalizerCourseDeg = -1.0f;
+        private float _lastGlideSlopeAngleDeg = -1.0f;
 
         protected override void _OnAvionicsBusStart()
         {
@@ -78,6 +80,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
 
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_DRAIMS_Sync_BackupNavActive,
                 nameof(_OnTuningInputChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen,
+                nameof(_OnIlsTuningFrozenChanged));
             _SubscribeInt(_fmgcIndexId, nameof(_OnTuningInputChanged));
             _SubscribeInt(_fmgcCourseId, nameof(_OnTuningInputChanged));
             _SubscribeInt(_draimsFreqKhzId, nameof(_OnTuningInputChanged));
@@ -95,6 +99,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
         public void _OnTuningInputChanged()
         {
             if (!_isReady) return;
+            // FCOM DSC-22_30-40-80-00: 700ft RA 以下且进近模式接通时冻结 MMR 调谐选择
+            if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen)) return;
+            _RefreshActiveTuning();
+            _EvaluateAndPublishSignals();
+        }
+
+        public void _OnIlsTuningFrozenChanged()
+        {
+            if (!_isReady) return;
+            if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen)) return;
             _RefreshActiveTuning();
             _EvaluateAndPublishSignals();
         }
@@ -131,6 +145,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
             _activeCourseId = AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveCourseDeg;
             _identityId = AvionicsBusStringDataIds.V32NN_Infrequent_MMR_1_Identity;
             _localizerCourseDegId = AvionicsBusFloatDataIds.V32NN_Infrequent_MMR_1_LocalizerCourseDeg;
+            _glideSlopeAngleDegId = AvionicsBusFloatDataIds.V32NN_Infrequent_MMR_1_GlideSlopeAngleDeg;
             _localizerDevDegId = AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_LocalizerDeviationDeg;
             _glideSlopeDevDegId = AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_GlideSlopeDeviationDeg;
             _dmeDistanceNmId = AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_DmeDistanceNm;
@@ -250,7 +265,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
                 activeFreqKhz,
                 activeCourseDeg,
                 identity,
-                localizerCourseDeg);
+                localizerCourseDeg,
+                _nominalGlideSlopeAngleDeg);
         }
 
         private void _EvaluateAndPublishSignals()
@@ -347,7 +363,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
             int activeFreqKhz,
             int activeCourseDeg,
             string identity,
-            float localizerCourseDeg)
+            float localizerCourseDeg,
+            float glideSlopeAngleDeg)
         {
             var force = !_hasPublishedMetadata;
 
@@ -385,6 +402,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Mmr
             {
                 _lastLocalizerCourseDeg = localizerCourseDeg;
                 _WriteAndNotifyFloat(_localizerCourseDegId, localizerCourseDeg);
+            }
+
+            if (force || !Mathf.Approximately(_lastGlideSlopeAngleDeg, glideSlopeAngleDeg))
+            {
+                _lastGlideSlopeAngleDeg = glideSlopeAngleDeg;
+                _WriteAndNotifyFloat(_glideSlopeAngleDegId, glideSlopeAngleDeg);
             }
 
             _hasPublishedMetadata = true;

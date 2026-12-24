@@ -38,7 +38,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
         Gs = 10,
         Srs = 11,
         Exped = 12,
-        Flare = 13
+        Flare = 13,
+        Land = 14
+    }
+
+    /// <summary>
+    /// 进近与着陆能力等级（对应 <c>V32NN_Infrequent_AutoFlight_Sync_ApproachCapability</c>）。
+    /// Phase 2 实现 Cat1；Cat2/Cat3 枚举位预留给后续飞控支持 Autoland 后接入。
+    /// </summary>
+    public enum AutoFlightApproachCapability
+    {
+        None = 0,
+        Cat1 = 1,
+        Cat2 = 2,
+        Cat3Single = 3,
+        Cat3Dual = 4
     }
 
     /// <summary>
