@@ -2,6 +2,7 @@ using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
+using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
 
 namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
 {
@@ -47,10 +48,22 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         public float opDesMaxFpaDeg = -0.5f;
         public float opFpaRateDegPerSec = 2.0f;
 
+        [Header("--- ILS Glide Slope (G/S* / G/S / LAND) ---")]
+        public float gsCaptureTimeConstantSec = 10.0f;
+        public float gsTrackTimeConstantSec = 8.0f;
+        public float gsFpaKi = 0.08f;
+        public float gsMaxIntegratorDeg = 1.5f;
+        public float gsMinFpaDeg = -6.0f;
+        public float gsMaxFpaDeg = 0.0f;
+        public float gsFpaRateDegPerSec = 1.5f;
+        public float minGsDistanceM = 1000f;
+        public float maxGsDistanceM = 18000f;
+
         private AutoFlightVerticalMode _lastMode = AutoFlightVerticalMode.None;
         private float _smoothedTargetVsFpm;
         private float _fpaIntegrator;
         private float _speedFpaIntegrator;
+        private float _gsFpaIntegrator;
         private float _lastTargetPitchDeg;
         private float _lastTargetFpaDeg;
         private float _filteredEffectiveAoA;
@@ -61,9 +74,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             _smoothedTargetVsFpm = currentVsFpm;
             _fpaIntegrator = 0f;
             _speedFpaIntegrator = currentFpaDeg;
+            _gsFpaIntegrator = 0f;
             _lastTargetPitchDeg = currentPitchDeg;
             _lastTargetFpaDeg = currentFpaDeg;
             _filteredEffectiveAoA = currentPitchDeg - currentFpaDeg;
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM, 0f);
         }
 
         public void ComputeTargetPitchAndFpa(
@@ -89,16 +104,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             var tasMps = Mathf.Max(currTasKt / UnitConverterUtils.MetersPerSecondToKnots, 45f);
             var maxVsRateFpmPerSec = maxVerticalAccelG * GravityMps2 * UnitConverterUtils.FeetPerMeter * 60f;
 
-            // 模式切换无冲击初始化（Bumpless Transfer）
+            // 模式切换无冲击初始化（Bumpless Transfer）；G/S* -> G/S -> LAND 保持积分连续
             if (mode != _lastMode)
             {
+                var wasGsFamily = IsGsFamily(_lastMode);
+                var isGsFamily = IsGsFamily(mode);
                 _lastMode = mode;
-                _smoothedTargetVsFpm = currVsFpm;
-                _fpaIntegrator = 0f;
-                _speedFpaIntegrator = currFpaDeg;
-                _lastTargetPitchDeg = currPitchDeg;
-                _lastTargetFpaDeg = currFpaDeg;
-                _filteredEffectiveAoA = currPitchDeg - currFpaDeg;
+
+                if (!(wasGsFamily && isGsFamily))
+                {
+                    _smoothedTargetVsFpm = currVsFpm;
+                    _fpaIntegrator = 0f;
+                    _speedFpaIntegrator = currFpaDeg;
+                    _gsFpaIntegrator = 0f;
+                    _lastTargetPitchDeg = currPitchDeg;
+                    _lastTargetFpaDeg = currFpaDeg;
+                    _filteredEffectiveAoA = currPitchDeg - currFpaDeg;
+                }
             }
 
             // 平滑有效迎角（pitch - fpa），避免俯仰瞬态引起正反馈震荡
@@ -112,12 +134,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                 _lastTargetFpaDeg = currFpaDeg;
                 _lastTargetPitchDeg = currPitchDeg;
                 WriteDebug(0f, 0f, 0f);
+                _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM, 0f);
                 return;
             }
 
             var debugTargetVsFpm = currVsFpm;
             var debugAltErrorFt = 0f;
             var debugSpeedErrorKt = 0f;
+            var debugGsVertErrM = 0f;
 
             switch (mode)
             {
@@ -182,6 +206,56 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                     debugTargetVsFpm = tasMps * Mathf.Sin(targetFpaDeg * Mathf.Deg2Rad) * 60f * UnitConverterUtils.FeetPerMeter;
                     break;
 
+                case AutoFlightVerticalMode.GsStar:
+                case AutoFlightVerticalMode.Gs:
+                case AutoFlightVerticalMode.Land:
+                    var nominalGsAngleDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_MMR_1_GlideSlopeAngleDeg);
+                    if (nominalGsAngleDeg < 0.5f) nominalGsAngleDeg = RadioNavMath.GlideSlopeDefaultAngleDeg;
+                    var gsDevDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_GlideSlopeDeviationDeg);
+                    var dmeNm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_DmeDistanceNm);
+                    var mmrFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
+                    var radioAltFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
+                    var gsKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_GroundSpeedKt);
+
+                    var dmeValid = (mmrFlags & (byte)MmrStatusFlags.DmeValid) != 0;
+                    float gsDistM;
+                    if (dmeValid && dmeNm > 0.1f)
+                    {
+                        gsDistM = dmeNm * RadioNavMath.MetersPerNauticalMile;
+                    }
+                    else
+                    {
+                        var raMeters = Mathf.Max(radioAltFt / UnitConverterUtils.FeetPerMeter, 30f);
+                        gsDistM = raMeters / Mathf.Max(Mathf.Tan(nominalGsAngleDeg * Mathf.Deg2Rad), 0.02f);
+                    }
+                    gsDistM = Mathf.Clamp(gsDistM, minGsDistanceM, maxGsDistanceM);
+
+                    // Fly-Up 为正：飞机在下滑道下方 -> 正 vertErrM -> 正修正量（抬高 FPA）
+                    debugGsVertErrM = gsDistM * Mathf.Sin(gsDevDeg * Mathf.Deg2Rad);
+                    var gsMps = Mathf.Max(gsKt / UnitConverterUtils.MetersPerSecondToKnots, 35f);
+                    var tau = mode == AutoFlightVerticalMode.GsStar ? gsCaptureTimeConstantSec : gsTrackTimeConstantSec;
+                    var deltaVsMps = debugGsVertErrM / Mathf.Max(tau, 2.0f);
+                    var deltaFpaDeg = Mathf.Asin(Mathf.Clamp(deltaVsMps / gsMps, -0.15f, 0.15f)) * Mathf.Rad2Deg;
+
+                    var unsatGsFpa = -nominalGsAngleDeg + deltaFpaDeg + _gsFpaIntegrator;
+                    var isGsSatSameDir =
+                        (unsatGsFpa > gsMaxFpaDeg && gsDevDeg > 0f) ||
+                        (unsatGsFpa < gsMinFpaDeg && gsDevDeg < 0f);
+                    if (!isGsSatSameDir)
+                    {
+                        _gsFpaIntegrator = Mathf.Clamp(
+                            _gsFpaIntegrator + gsDevDeg * gsFpaKi * dt,
+                            -gsMaxIntegratorDeg,
+                            gsMaxIntegratorDeg
+                        );
+                    }
+
+                    var rawGsFpa = -nominalGsAngleDeg + deltaFpaDeg + _gsFpaIntegrator;
+                    var clampedGsFpa = Mathf.Clamp(rawGsFpa, gsMinFpaDeg, gsMaxFpaDeg);
+                    targetFpaDeg = Mathf.MoveTowards(_lastTargetFpaDeg, clampedGsFpa, gsFpaRateDegPerSec * dt);
+                    debugTargetVsFpm = gsMps * Mathf.Sin(targetFpaDeg * Mathf.Deg2Rad) * 60f * UnitConverterUtils.FeetPerMeter;
+                    break;
+
                 default:
                     targetFpaDeg = currFpaDeg;
                     break;
@@ -207,6 +281,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             _lastTargetPitchDeg = targetPitchDeg;
 
             WriteDebug(debugTargetVsFpm, debugAltErrorFt, debugSpeedErrorKt);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM, debugGsVertErrM);
+        }
+
+        private static bool IsGsFamily(AutoFlightVerticalMode mode)
+        {
+            return mode == AutoFlightVerticalMode.GsStar ||
+                   mode == AutoFlightVerticalMode.Gs ||
+                   mode == AutoFlightVerticalMode.Land;
         }
 
         private static float VsToFpaDeg(float vsFpm, float tasMps)
