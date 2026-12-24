@@ -1,5 +1,3 @@
-using System;
-
 namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
 {
     /// <summary>
@@ -94,15 +92,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
     }
 
     /// <summary>
-    /// 飞行指引显示有效性与模式位图（对应 <c>V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags</c>）。
+    /// 飞行指引显示有效性与模式位图常量（对应 <c>V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags</c>）。
+    /// UdonSharp 不支持对 enum 直接做按位运算，因此使用 <c>byte</c> 常量类。
     /// </summary>
-    [Flags]
-    public enum FdCommandValidFlags : byte
+    public static class FdCommandValidFlags
     {
-        None = 0,
-        PitchBarValid = 1 << 0,
-        RollBarValid = 1 << 1,
-        YawBarValid = 1 << 2,
-        FpdBirdMode = 1 << 3
+        public const byte None = 0;
+        public const byte PitchBarValid = 1 << 0;
+        public const byte RollBarValid = 1 << 1;
+        public const byte YawBarValid = 1 << 2;
+        public const byte FpdBirdMode = 1 << 3;
     }
 }

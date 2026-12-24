@@ -495,7 +495,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         private void UpdateFD()
         {
             var isLocalFdOn = IsFlightDirectorOn;
-            var flags = (FdCommandValidFlags)_ReadByte(
+            var flags = _ReadByte(
                 AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags
             );
             var fdVer = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_PitchBarNormalized);

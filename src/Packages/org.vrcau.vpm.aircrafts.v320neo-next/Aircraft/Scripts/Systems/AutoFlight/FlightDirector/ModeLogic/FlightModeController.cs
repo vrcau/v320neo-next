@@ -49,7 +49,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private AutoFlightVerticalMode _verticalActiveMode;
         private AutoFlightVerticalMode _verticalArmedMode;
         private AutoThrustRequestedMode _autoThrustRequestedMode;
-        private FdCommandValidFlags _fdValidFlags;
+        private byte _fdValidFlags;
         private ApDisconnectReason _apDisconnectReason;
         private bool _ap1Active;
         private bool _ap2Active;
@@ -664,7 +664,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var flags = FdCommandValidFlags.None;
             if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode))
             {
-                flags |= FdCommandValidFlags.FpdBirdMode;
+                flags = (byte)(flags | FdCommandValidFlags.FpdBirdMode);
             }
 
             var grounded = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
@@ -672,9 +672,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             if (!grounded && radioAlt >= fdMinRadioAltitudeFt)
             {
                 if (_verticalActiveMode != AutoFlightVerticalMode.None)
-                    flags |= FdCommandValidFlags.PitchBarValid;
+                    flags = (byte)(flags | FdCommandValidFlags.PitchBarValid);
                 if (_lateralActiveMode != AutoFlightLateralMode.None)
-                    flags |= FdCommandValidFlags.RollBarValid;
+                    flags = (byte)(flags | FdCommandValidFlags.RollBarValid);
             }
 
             _fdValidFlags = flags;
@@ -759,7 +759,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _verticalActiveMode = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
             _verticalArmedMode = (AutoFlightVerticalMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode);
             _autoThrustRequestedMode = (AutoThrustRequestedMode)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode);
-            _fdValidFlags = (FdCommandValidFlags)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags);
+            _fdValidFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags);
             _apDisconnectReason = (ApDisconnectReason)_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason);
             _ap1Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
             _ap2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
@@ -786,7 +786,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var vertActive = (byte)_verticalActiveMode;
             var vertArmed = (byte)_verticalArmedMode;
             var athrMode = (byte)_autoThrustRequestedMode;
-            var fdFlags = (byte)_fdValidFlags;
+            var fdFlags = _fdValidFlags;
             var discReason = (byte)_apDisconnectReason;
             var anyAp = _ap1Active || _ap2Active;
 

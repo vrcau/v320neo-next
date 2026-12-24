@@ -36,13 +36,18 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             var ap1 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active];
             var ap2 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active];
             var capturedAlt = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt];
-            var fdFlags = (FdCommandValidFlags)bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags];
+            var fdFlags = bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags];
+            var fdFlagsStr =
+                $"{((fdFlags & FdCommandValidFlags.PitchBarValid) != 0 ? "PITCH " : "")}" +
+                $"{((fdFlags & FdCommandValidFlags.RollBarValid) != 0 ? "ROLL " : "")}" +
+                $"{((fdFlags & FdCommandValidFlags.YawBarValid) != 0 ? "YAW " : "")}" +
+                $"{((fdFlags & FdCommandValidFlags.FpdBirdMode) != 0 ? "FPD" : "CROSS")}";
 
             EditorGUILayout.HelpBox(
                 $"LAT: {latActive} (ARM: {latArmed})\n" +
                 $"VERT: {vertActive} (ARM: {vertArmed}) | CAPT ALT: {capturedAlt:F0} ft\n" +
                 $"AP1: {ap1} | AP2: {ap2} | A/THR REQ: {athrReq}\n" +
-                $"FD FLAGS: {fdFlags} | LAST AP DISC: {discReason}",
+                $"FD FLAGS: {fdFlagsStr} (0x{fdFlags:X2}) | LAST AP DISC: {discReason}",
                 MessageType.Info
             );
             Repaint();
