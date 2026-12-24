@@ -48,6 +48,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         public float opDesMaxFpaDeg = -0.5f;
         public float opFpaRateDegPerSec = 2.0f;
 
+        [Header("--- Takeoff / Go-Around (SRS) ---")]
+        public float srsSpeedToFpaKp = 0.50f;
+        public float srsSpeedToFpaKi = 0.06f;
+        public float srsSpeedToFpaKd = 0.18f;
+        public float srsMinVsFpm = 120f;
+        public float srsMaxFpaDeg = 16.0f;
+        public float srsMaxPitchUpDeg = 18.0f;
+        public float srsMinPitchDeg = 2.0f;
+        public float srsInitialPitchDeg = 15.0f;
+        public float srsFpaRateDegPerSec = 2.5f;
+
         [Header("--- ILS Glide Slope (G/S* / G/S / LAND) ---")]
         public float gsCaptureTimeConstantSec = 10.0f;
         public float gsTrackTimeConstantSec = 8.0f;
@@ -182,8 +193,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                 case AutoFlightVerticalMode.OpClb:
                 case AutoFlightVerticalMode.OpDes:
                     var isClimb = mode == AutoFlightVerticalMode.OpClb;
-                    var minSafeSpeed = vls > 80f ? vls + 5f : 120f;
-                    var maxSafeSpeed = vMax > 120f ? vMax - 4f : 320f;
+                    var hasValidVlsOp = vls > 90f && vls < 300f;
+                    var hasValidVmaxOp = vMax > 120f && vMax < 450f;
+                    var minSafeSpeed = hasValidVlsOp ? vls + 5f : 120f;
+                    var maxSafeSpeed = hasValidVmaxOp ? vMax - 4f : 320f;
                     if (maxSafeSpeed < minSafeSpeed) maxSafeSpeed = minSafeSpeed;
                     var safeTargetSpeed = Mathf.Clamp(selectedSpeedKt, minSafeSpeed, maxSafeSpeed);
 
@@ -203,6 +216,52 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                     var rawOpFpa = _speedFpaIntegrator + debugSpeedErrorKt * speedToFpaKp + clampedTrend * speedToFpaKd;
                     var clampedOpFpa = Mathf.Clamp(rawOpFpa, minFpa, maxFpa);
                     targetFpaDeg = Mathf.MoveTowards(_lastTargetFpaDeg, clampedOpFpa, opFpaRateDegPerSec * dt);
+                    debugTargetVsFpm = tasMps * Mathf.Sin(targetFpaDeg * Mathf.Deg2Rad) * 60f * UnitConverterUtils.FeetPerMeter;
+                    break;
+
+                case AutoFlightVerticalMode.Srs:
+                    var grounded = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
+                    var srsTargetSpd = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt);
+                    var minSrsFpaDeg = Mathf.Clamp(VsToFpaDeg(srsMinVsFpm, tasMps), 0.5f, srsMaxFpaDeg);
+
+                    if (grounded)
+                    {
+                        targetFpaDeg = Mathf.Clamp(srsInitialPitchDeg - _filteredEffectiveAoA, minSrsFpaDeg, srsMaxFpaDeg);
+                        targetPitchDeg = srsInitialPitchDeg;
+                        _speedFpaIntegrator = targetFpaDeg;
+                        _fpaIntegrator = 0f;
+                        _lastTargetFpaDeg = targetFpaDeg;
+                        _lastTargetPitchDeg = targetPitchDeg;
+                        WriteDebug(0f, 0f, 0f);
+                        _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM, 0f);
+                        return;
+                    }
+
+                    var hasValidVlsSrs = vls > 90f && vls < 300f;
+                    var hasValidVmaxSrs = vMax > 120f && vMax < 450f;
+                    var safeSrsTarget = srsTargetSpd > 80f ? srsTargetSpd : 155f;
+                    if (hasValidVlsSrs) safeSrsTarget = Mathf.Max(safeSrsTarget, vls + 5f);
+                    if (hasValidVmaxSrs) safeSrsTarget = Mathf.Min(safeSrsTarget, vMax - 5f);
+
+                    debugSpeedErrorKt = currIasKt - safeSrsTarget;
+                    var clampedSrsTrend = Mathf.Clamp(currIasTrend10s, -30f, 30f);
+
+                    var unsatSrsFpa = _speedFpaIntegrator + debugSpeedErrorKt * srsSpeedToFpaKp + clampedSrsTrend * srsSpeedToFpaKd;
+                    var isSrsSatSameDir =
+                        (unsatSrsFpa > srsMaxFpaDeg && debugSpeedErrorKt > 0f) ||
+                        (unsatSrsFpa < minSrsFpaDeg && debugSpeedErrorKt < 0f);
+                    if (!isSrsSatSameDir)
+                    {
+                        _speedFpaIntegrator = Mathf.Clamp(
+                            _speedFpaIntegrator + debugSpeedErrorKt * srsSpeedToFpaKi * dt,
+                            minSrsFpaDeg,
+                            srsMaxFpaDeg
+                        );
+                    }
+
+                    var rawSrsFpa = _speedFpaIntegrator + debugSpeedErrorKt * srsSpeedToFpaKp + clampedSrsTrend * srsSpeedToFpaKd;
+                    var clampedSrsFpa = Mathf.Clamp(rawSrsFpa, minSrsFpaDeg, srsMaxFpaDeg);
+                    targetFpaDeg = Mathf.MoveTowards(_lastTargetFpaDeg, clampedSrsFpa, srsFpaRateDegPerSec * dt);
                     debugTargetVsFpm = tasMps * Mathf.Sin(targetFpaDeg * Mathf.Deg2Rad) * 60f * UnitConverterUtils.FeetPerMeter;
                     break;
 
@@ -262,11 +321,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             }
 
             // 内环：目标 FPA + 滤波有效迎角补偿 + 阻尼比例积分（带条件抗饱和）
+            var activeMaxPitchUp = mode == AutoFlightVerticalMode.Srs ? srsMaxPitchUpDeg : maxPitchUpDeg;
+            var activeMinPitch = mode == AutoFlightVerticalMode.Srs ? srsMinPitchDeg : maxPitchDownDeg;
             var fpaError = targetFpaDeg - currFpaDeg;
             var unsatPitchDeg = targetFpaDeg + _filteredEffectiveAoA + fpaError * fpaFeedbackKp + _fpaIntegrator * fpaPitchKi;
             var isPitchSaturatedSameDir =
-                (unsatPitchDeg > maxPitchUpDeg && fpaError > 0f) ||
-                (unsatPitchDeg < maxPitchDownDeg && fpaError < 0f);
+                (unsatPitchDeg > activeMaxPitchUp && fpaError > 0f) ||
+                (unsatPitchDeg < activeMinPitch && fpaError < 0f);
 
             if (!isPitchSaturatedSameDir)
             {
@@ -274,7 +335,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             }
 
             var rawTargetPitchDeg = targetFpaDeg + _filteredEffectiveAoA + fpaError * fpaFeedbackKp + _fpaIntegrator * fpaPitchKi;
-            var clampedPitchDeg = Mathf.Clamp(rawTargetPitchDeg, maxPitchDownDeg, maxPitchUpDeg);
+            var clampedPitchDeg = Mathf.Clamp(rawTargetPitchDeg, activeMinPitch, activeMaxPitchUp);
             targetPitchDeg = Mathf.MoveTowards(_lastTargetPitchDeg, clampedPitchDeg, maxPitchRateDegPerSec * dt);
 
             _lastTargetFpaDeg = targetFpaDeg;

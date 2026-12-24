@@ -182,8 +182,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight
             }
             else
             {
-                if ((_aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.CLB &&
-                     _aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.Manuel) && Cruise)
+                if (_aircraftSystemData.throttleLevelerSlot == ThrottleLevelerSlot.TOGA && EngineOn)
+                {
+                    isAutoThrustArm = true;
+
+                    if (Cruise)
+                        SetCruiseOff();
+                }
+                else if ((_aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.CLB &&
+                          _aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.Manuel) && Cruise)
                 {
                     isAutoThrustArm = true;
 

@@ -51,6 +51,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             var ap2 = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active];
             var ilsFrozen = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen];
             var capturedAlt = floats[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt];
+            var srsTargetSpd = floats[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt];
             var fdFlags = bytes[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags];
             var fdFlagsStr =
                 $"{((fdFlags & FdCommandValidFlags.PitchBarValid) != 0 ? "PITCH " : "")}" +
@@ -60,7 +61,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
 
             EditorGUILayout.HelpBox(
                 $"LAT: {latActive} (ARM: {latArmed})\n" +
-                $"VERT: {vertActive} (ARM: {vertArmed}) | CAPT ALT: {capturedAlt:F0} ft\n" +
+                $"VERT: {vertActive} (ARM: {vertArmed}) | CAPT ALT: {capturedAlt:F0} ft | SRS TGT: {srsTargetSpd:F0} kt\n" +
                 $"APPR CAP: {approachCap} | ILS FROZEN: {ilsFrozen}\n" +
                 $"AP1: {ap1} | AP2: {ap2} | A/THR REQ: {athrReq}\n" +
                 $"FD FLAGS: {fdFlagsStr} (0x{fdFlags:X2}) | LAST AP DISC: {discReason}",

@@ -158,6 +158,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_AutoFlightDebug_LocCrossTrackM,
         V32NN_Frequent_AutoFlightDebug_GsVertErrM,
 
+        // ATA22. Auto Flight / Mode Logic (Phase 3 SRS)
+        V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt,
+
         // Avionics Bus
         Count
     }

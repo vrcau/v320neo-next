@@ -24,6 +24,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         [UdonSynced] private bool _ap2Active;
         [UdonSynced] private bool _ilsTuningFrozen;
         [UdonSynced] private float _capturedAltitudeFt;
+        [UdonSynced] private float _srsTargetSpeedKt;
 
         private bool _isApplyingRemoteData;
 
@@ -53,6 +54,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 nameof(_OnSubscribedValueChanged));
             _SubscribeFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt,
                 nameof(_OnSubscribedValueChanged));
+            _SubscribeFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt,
+                nameof(_OnSubscribedValueChanged));
         }
 
         public void _OnSubscribedValueChanged()
@@ -72,6 +75,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
             _ilsTuningFrozen = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen);
             _capturedAltitudeFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt);
+            _srsTargetSpeedKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt);
             RequestSerialization();
         }
 
@@ -91,6 +95,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active, _ap2Active);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen, _ilsTuningFrozen);
             _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt, _capturedAltitudeFt);
+            _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt, _srsTargetSpeedKt);
 
             var anyAp = _ap1Active || _ap2Active;
             if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoPilot_Engaged) != anyAp)

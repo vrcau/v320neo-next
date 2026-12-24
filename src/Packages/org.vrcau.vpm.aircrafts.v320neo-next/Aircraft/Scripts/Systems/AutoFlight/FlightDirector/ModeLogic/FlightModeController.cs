@@ -49,6 +49,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         public float highSpeedReversionMarginKt = 2f;
         public float speedTrendTriggerKt = 0.5f;
 
+        [Header("--- Takeoff / Go-Around (SRS) & Airborne Fallback ---")]
+        public float airborneFallbackDelaySec = 5.0f;
+        public float srsToDefaultV2Kt = 145f;
+        public float srsToVlsOffsetKt = 8f;
+        public float srsToAirborneIncrementKt = 10f;
+        public float srsGaFallbackVlsKt = 135f;
+        public float srsGaVappVlsMarginKt = 5f;
+        public float srsGaMaxAboveVlsKt = 25f;
+        public float srsMaxBelowVmaxKt = 5f;
+        public float takeoffAccelHeightFt = 1500f;
+        public float goAroundAccelHeightFt = 1500f;
+        public float goAroundMaxGroundTimeSec = 30f;
+        public float srsGaMinModeChangeRaFt = 100f;
+        public float srsAltCaptureMinRaFt = 400f;
+        public float flxMctDetentThreshold = 0.93f;
+        public float togaDetentThreshold = 0.98f;
+
         [Header("--- Approach (ILS CAT 1) ---")]
         public float minApproachArmRaFt = 400f;
         public float ilsTuningFreezeRaFt = 700f;
@@ -84,6 +101,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private bool _ap2Active;
         private bool _ilsTuningFrozen;
         private float _capturedAltitudeFt;
+        private float _srsTargetSpeedKt;
 
         // 上次已发布到总线的镜像（仅变更时 Notify）
         private bool _hasPublished;
@@ -100,11 +118,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private bool _pubAnyAp;
         private bool _pubIlsTuningFrozen;
         private float _pubCapturedAlt;
+        private float _pubSrsTargetSpeedKt;
 
         // 运行时追踪
         private bool _isPostStarted;
         private bool _wasGuidanceChannelActive;
         private float _airborneTime;
+        private float _groundedTime;
+        private bool _wasGrounded = true;
+        private bool _wasAirborneBeforeTouchdown;
+        private bool _wasTogaDetent;
+        private bool _isSrsGoAround;
+        private float _srsBaseV2Kt;
+        private float _srsAccelAltFt;
         private float _pilotOverrideTimer;
         private float _altChangeInhibitTimer;
         private float _altStarSettleTimer;
@@ -188,6 +214,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _altChangeInhibitTimer = Mathf.Max(0f, _altChangeInhibitTimer - dt);
             }
 
+            UpdateTakeoffGoAroundAndGroundLifecycle(dt, grounded);
             EvaluateGuidanceChannelTransition();
 
             if (_ap1Active || _ap2Active)
@@ -198,6 +225,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             if (IsGuidanceChannelActive())
             {
+                // 离地满 5s 且任意通道仍为空白时，自动进入基础方式（V/S or FPA / HDG or TRK）
+                if (!grounded && _airborneTime >= airborneFallbackDelaySec)
+                {
+                    if (_lateralActiveMode == AutoFlightLateralMode.None ||
+                        _verticalActiveMode == AutoFlightVerticalMode.None)
+                    {
+                        EngageMissingBasicModes();
+                    }
+                }
+
                 UpdateApproachModes(dt);
                 UpdateAltitudeCaptureAndArm();
                 CheckSpeedProtectionReversion();
@@ -224,6 +261,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
                 case FcuCommandType.PushSpeed:
                     if (!CanEngageManagedSpeed()) return;
+                    break;
+
+                case FcuCommandType.PullSpeed:
+                    HandlePullSpeed();
                     break;
 
                 case FcuCommandType.PullHeading:
@@ -277,9 +318,35 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private bool CanEngageManagedVertical() => false;
         private bool CanEngageManagedSpeed() => false;
 
+        private void HandlePullSpeed()
+        {
+            if (!IsGuidanceChannelActive()) return;
+            if (_ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded)) return;
+            if (IsLandLocked()) return;
+
+            if (_verticalActiveMode == AutoFlightVerticalMode.Srs)
+            {
+                if (_airborneTime < airborneFallbackDelaySec) return;
+                var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
+                if (_isSrsGoAround && radioAlt <= srsGaMinModeChangeRaFt) return;
+
+                var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+                var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
+                if (targetAlt > currAlt)
+                {
+                    _verticalActiveMode = AutoFlightVerticalMode.OpClb;
+                    _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                    _isSrsGoAround = false;
+                    _srsTargetSpeedKt = 0f;
+                }
+            }
+        }
+
         private void HandlePullHeading()
         {
             if (!IsGuidanceChannelActive()) return;
+            if (_ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded)) return;
+            if (_airborneTime < airborneFallbackDelaySec) return;
             if (IsLandLocked()) return;
 
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
@@ -298,9 +365,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         {
             if (!IsGuidanceChannelActive()) return;
             if (_ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded)) return;
+            if (_airborneTime < airborneFallbackDelaySec) return;
             if (IsLandLocked()) return;
             // FCOM: ALT* 期间只能通过修改目标高度 >250ft 退出，不允许直接按/拉其它俯仰方式切出
             if (_verticalActiveMode == AutoFlightVerticalMode.AltStar) return;
+            if (_verticalActiveMode == AutoFlightVerticalMode.Srs && _isSrsGoAround &&
+                _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude) <= srsGaMinModeChangeRaFt)
+            {
+                return;
+            }
 
             var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
             var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
@@ -308,6 +381,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _altStarSettleTimer = 0f;
             _gsStarElapsedTimer = 0f;
             _gsLossTimer = 0f;
+            _isSrsGoAround = false;
+            _srsTargetSpeedKt = 0f;
 
             if (Mathf.Abs(targetAlt - currAlt) <= altImmediateHoldBandFt)
             {
@@ -334,6 +409,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             if (IsLandLocked()) return;
             // FCOM: ALT* 期间只能通过修改目标高度 >250ft 退出
             if (_verticalActiveMode == AutoFlightVerticalMode.AltStar) return;
+            if (_verticalActiveMode == AutoFlightVerticalMode.Srs && _isSrsGoAround &&
+                _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude) <= srsGaMinModeChangeRaFt)
+            {
+                return;
+            }
 
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
             if (_verticalActiveMode != AutoFlightVerticalMode.Vs &&
@@ -344,6 +424,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             _gsStarElapsedTimer = 0f;
             _gsLossTimer = 0f;
+            _isSrsGoAround = false;
+            _srsTargetSpeedKt = 0f;
             _verticalActiveMode = isTrkFpa ? AutoFlightVerticalMode.Fpa : AutoFlightVerticalMode.Vs;
         }
 
@@ -354,12 +436,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             if (IsLandLocked()) return;
             // FCOM: ALT* 期间只能通过修改目标高度 >250ft 退出
             if (_verticalActiveMode == AutoFlightVerticalMode.AltStar) return;
+            if (_verticalActiveMode == AutoFlightVerticalMode.Srs && _isSrsGoAround &&
+                _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude) <= srsGaMinModeChangeRaFt)
+            {
+                return;
+            }
 
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm, 0);
             _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg, 0f);
             _gsStarElapsedTimer = 0f;
             _gsLossTimer = 0f;
+            _isSrsGoAround = false;
+            _srsTargetSpeedKt = 0f;
             _verticalActiveMode = isTrkFpa ? AutoFlightVerticalMode.Fpa : AutoFlightVerticalMode.Vs;
         }
 
@@ -626,6 +715,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _approachCapability = AutoFlightApproachCapability.None;
                 _ilsTuningFrozen = false;
                 _capturedAltitudeFt = 0f;
+                _isSrsGoAround = false;
+                _srsAccelAltFt = 0f;
+                _srsTargetSpeedKt = 0f;
+                _srsBaseV2Kt = 0f;
                 _autoThrustRequestedMode = AutoThrustRequestedMode.Speed;
                 ClearApproachLatchAndTimers();
             }
@@ -716,6 +809,229 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap2Active = false;
             _apDisconnectReason = reason;
             _pilotOverrideTimer = 0f;
+        }
+
+        private void UpdateTakeoffGoAroundAndGroundLifecycle(float dt, bool grounded)
+        {
+            var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
+            var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
+            var selectedAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+            var thrustLever = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Engine_Both_ThrustLever);
+            var isReversing =
+                _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_Engine_Engine_1_Sync_ReverserLeverOn) ||
+                _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_Engine_Engine_2_Sync_ReverserLeverOn);
+            var isTogaDetent = !isReversing && thrustLever >= togaDetentThreshold;
+            var isTakeoffThrust = !isReversing && thrustLever >= flxMctDetentThreshold;
+
+            var flapLeverIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LeverIndex);
+            var slatAngle = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_SlatAngle);
+            var flapAngle = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_FlapAngle);
+            var flapsOrSlatsExtended = flapLeverIndex >= 1 || slatAngle > 0.5f || flapAngle > 0.5f;
+
+            // 1. 触地事件：记录触地复飞窗口并清理残留空中方式
+            if (!_wasGrounded && grounded)
+            {
+                _wasAirborneBeforeTouchdown = true;
+                _groundedTime = 0f;
+
+                if (!isTogaDetent)
+                {
+                    ClearAllModesAndApproach();
+                }
+            }
+
+            if (grounded)
+            {
+                _groundedTime += dt;
+                if (_groundedTime >= goAroundMaxGroundTimeSec)
+                {
+                    _wasAirborneBeforeTouchdown = false;
+                }
+            }
+
+            // 2. 离地事件：刷新 SRS TO 加速高度与 V2+10kt 目标速度
+            if (_wasGrounded && !grounded)
+            {
+                if (_verticalActiveMode == AutoFlightVerticalMode.Srs && !_isSrsGoAround)
+                {
+                    _srsAccelAltFt = currAlt + takeoffAccelHeightFt;
+                    _srsTargetSpeedKt = ComputeSrsToTargetSpeedKt(true);
+                }
+            }
+
+            // 3. SRS GA 接通（TOGA 卡位上升沿）
+            var inGoAroundWindow = !grounded || (_wasAirborneBeforeTouchdown && _groundedTime < goAroundMaxGroundTimeSec);
+            var inSrsTo = _verticalActiveMode == AutoFlightVerticalMode.Srs && !_isSrsGoAround;
+            if (!_wasTogaDetent && isTogaDetent && flapLeverIndex >= 1 && inGoAroundWindow && !inSrsTo)
+            {
+                EngageSrsGoAround(currAlt, selectedAlt);
+            }
+            // 4. 地面 SRS TO 接通与 RTO 中断清除
+            else if (grounded && (!_wasAirborneBeforeTouchdown || _groundedTime >= goAroundMaxGroundTimeSec))
+            {
+                if (isTakeoffThrust && flapsOrSlatsExtended && IsGuidanceChannelActive())
+                {
+                    if (_verticalActiveMode != AutoFlightVerticalMode.Srs)
+                    {
+                        if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode))
+                        {
+                            _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode, false);
+                        }
+
+                        _verticalActiveMode = AutoFlightVerticalMode.Srs;
+                        _isSrsGoAround = false;
+                        _srsAccelAltFt = currAlt + takeoffAccelHeightFt;
+                        _srsTargetSpeedKt = ComputeSrsToTargetSpeedKt(false);
+                        _capturedAltitudeFt = 0f;
+                        _altStarSettleTimer = 0f;
+                        _verticalArmedMode = selectedAlt > _srsAccelAltFt
+                            ? AutoFlightVerticalMode.OpClb
+                            : AutoFlightVerticalMode.Alt;
+                    }
+                    else if (!_isSrsGoAround)
+                    {
+                        _verticalArmedMode = selectedAlt > _srsAccelAltFt
+                            ? AutoFlightVerticalMode.OpClb
+                            : AutoFlightVerticalMode.Alt;
+                    }
+                }
+                else if (_verticalActiveMode == AutoFlightVerticalMode.Srs && !_isSrsGoAround)
+                {
+                    _verticalActiveMode = AutoFlightVerticalMode.None;
+                    _verticalArmedMode = AutoFlightVerticalMode.None;
+                    _srsAccelAltFt = 0f;
+                    _srsTargetSpeedKt = 0f;
+                    _srsBaseV2Kt = 0f;
+                }
+            }
+
+            // 5. 空中 SRS 维持与到达 ACCEL ALT 自动切入 OP CLB
+            if (!grounded && _verticalActiveMode == AutoFlightVerticalMode.Srs)
+            {
+                var vMax = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed);
+                if (IsValidVmax(vMax))
+                {
+                    _srsTargetSpeedKt = Mathf.Min(_srsTargetSpeedKt, vMax - srsMaxBelowVmaxKt);
+                }
+
+                _verticalArmedMode = selectedAlt > _srsAccelAltFt
+                    ? AutoFlightVerticalMode.OpClb
+                    : AutoFlightVerticalMode.Alt;
+
+                if (_verticalArmedMode == AutoFlightVerticalMode.OpClb &&
+                    currAlt >= _srsAccelAltFt &&
+                    _airborneTime >= airborneFallbackDelaySec &&
+                    (!_isSrsGoAround || radioAlt > srsGaMinModeChangeRaFt))
+                {
+                    _verticalActiveMode = AutoFlightVerticalMode.OpClb;
+                    _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                    _isSrsGoAround = false;
+                    _srsTargetSpeedKt = 0f;
+                }
+            }
+
+            _wasTogaDetent = isTogaDetent;
+            _wasGrounded = grounded;
+        }
+
+        private void EngageSrsGoAround(float currAlt, float selectedAlt)
+        {
+            var fd1 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn);
+            var fd2 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn);
+            if (!fd1 && !fd2)
+            {
+                _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn, true);
+                _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn, true);
+                _wasGuidanceChannelActive = true;
+            }
+
+            if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode))
+            {
+                _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode, false);
+            }
+
+            // 强制打破 LAND / 进近与预位状态
+            _lateralArmedMode = AutoFlightLateralMode.None;
+            _approachCapability = AutoFlightApproachCapability.None;
+            _ilsTuningFrozen = false;
+            _capturedAltitudeFt = 0f;
+            _altStarSettleTimer = 0f;
+            ClearApproachLatchAndTimers();
+
+            if (_lateralActiveMode != AutoFlightLateralMode.Hdg)
+            {
+                var currHdg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
+                _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
+                    NormalizeDegInt(currHdg));
+                _lateralActiveMode = AutoFlightLateralMode.Hdg;
+            }
+
+            _verticalActiveMode = AutoFlightVerticalMode.Srs;
+            _isSrsGoAround = true;
+            _srsAccelAltFt = currAlt + goAroundAccelHeightFt;
+            _srsTargetSpeedKt = ComputeSrsGaTargetSpeedKt();
+            _verticalArmedMode = selectedAlt > _srsAccelAltFt
+                ? AutoFlightVerticalMode.OpClb
+                : AutoFlightVerticalMode.Alt;
+        }
+
+        private float ComputeSrsToTargetSpeedKt(bool isAirborne)
+        {
+            var vls = _ReadFloat(AvionicsBusFloatDataIds.v32NN_Frequent_FAC_1_LowestSelectableSpeed);
+            var vMax = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed);
+            var safeVmax = IsValidVmax(vMax) ? vMax : 230f;
+
+            if (!isAirborne || _srsBaseV2Kt < 100f)
+            {
+                var candidateV2 = srsToDefaultV2Kt;
+                if (IsValidVls(vls))
+                {
+                    candidateV2 = Mathf.Max(candidateV2, vls + srsToVlsOffsetKt);
+                }
+
+                var upperV2 = Mathf.Max(120f, safeVmax - 15f);
+                _srsBaseV2Kt = Mathf.Clamp(candidateV2, 120f, upperV2);
+            }
+
+            if (!isAirborne) return _srsBaseV2Kt;
+
+            var upperAirborne = Mathf.Max(_srsBaseV2Kt, safeVmax - srsMaxBelowVmaxKt);
+            return Mathf.Clamp(_srsBaseV2Kt + srsToAirborneIncrementKt, _srsBaseV2Kt, upperAirborne);
+        }
+
+        private float ComputeSrsGaTargetSpeedKt()
+        {
+            var currIas = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed);
+            var vls = _ReadFloat(AvionicsBusFloatDataIds.v32NN_Frequent_FAC_1_LowestSelectableSpeed);
+            var vMax = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed);
+            var safeVls = IsValidVls(vls) ? vls : srsGaFallbackVlsKt;
+            var safeVmax = IsValidVmax(vMax) ? vMax : 230f;
+
+            var minSpeed = safeVls + srsGaVappVlsMarginKt;
+            var maxSpeed = Mathf.Min(safeVls + srsGaMaxAboveVlsKt, safeVmax - srsMaxBelowVmaxKt);
+            if (maxSpeed < minSpeed) maxSpeed = minSpeed;
+
+            return Mathf.Clamp(Mathf.Max(currIas, minSpeed), minSpeed, maxSpeed);
+        }
+
+        private static bool IsValidVls(float vls) => vls > 90f && vls < 300f;
+        private static bool IsValidVmax(float vMax) => vMax > 120f && vMax < 450f;
+
+        private void ClearAllModesAndApproach()
+        {
+            _lateralActiveMode = AutoFlightLateralMode.None;
+            _lateralArmedMode = AutoFlightLateralMode.None;
+            _verticalActiveMode = AutoFlightVerticalMode.None;
+            _verticalArmedMode = AutoFlightVerticalMode.None;
+            _approachCapability = AutoFlightApproachCapability.None;
+            _ilsTuningFrozen = false;
+            _capturedAltitudeFt = 0f;
+            _altStarSettleTimer = 0f;
+            _isSrsGoAround = false;
+            _srsAccelAltFt = 0f;
+            _srsTargetSpeedKt = 0f;
+            _srsBaseV2Kt = 0f;
+            ClearApproachLatchAndTimers();
         }
 
         private float ComputeCaptureLeadFt(float vsFpm)
@@ -989,6 +1305,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                     return;
                 }
             }
+            else if (_verticalActiveMode == AutoFlightVerticalMode.Srs)
+            {
+                var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
+                if (!isCaptureInhibited && radioAlt > srsAltCaptureMinRaFt && altError <= captureLeadFt)
+                {
+                    EnterAltStar(targetAlt);
+                    _isSrsGoAround = false;
+                    _srsTargetSpeedKt = 0f;
+                }
+                return;
+            }
             else if (_verticalActiveMode == AutoFlightVerticalMode.AltStar)
             {
                 var absCapErr = Mathf.Abs(_capturedAltitudeFt - currAlt);
@@ -1121,7 +1448,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private void UpdateDerivedOutputs()
         {
-            if (_verticalActiveMode == AutoFlightVerticalMode.OpClb)
+            if (_verticalActiveMode == AutoFlightVerticalMode.OpClb ||
+                _verticalActiveMode == AutoFlightVerticalMode.Srs)
                 _autoThrustRequestedMode = AutoThrustRequestedMode.ThrustClimb;
             else if (_verticalActiveMode == AutoFlightVerticalMode.OpDes)
                 _autoThrustRequestedMode = AutoThrustRequestedMode.ThrustIdle;
@@ -1139,19 +1467,26 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             }
 
             var flags = FdCommandValidFlags.None;
-            if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode))
+            if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode) &&
+                _verticalActiveMode != AutoFlightVerticalMode.Srs)
             {
                 flags = (byte)(flags | FdCommandValidFlags.FpdBirdMode);
             }
 
             var grounded = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
             var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
-            if (!grounded && radioAlt >= fdMinRadioAltitudeFt)
+            if (!grounded)
             {
-                if (_verticalActiveMode != AutoFlightVerticalMode.None)
+                if (_verticalActiveMode == AutoFlightVerticalMode.Srs ||
+                    (_verticalActiveMode != AutoFlightVerticalMode.None && radioAlt >= fdMinRadioAltitudeFt))
+                {
                     flags = (byte)(flags | FdCommandValidFlags.PitchBarValid);
-                if (_lateralActiveMode != AutoFlightLateralMode.None)
+                }
+
+                if (_lateralActiveMode != AutoFlightLateralMode.None && radioAlt >= fdMinRadioAltitudeFt)
+                {
                     flags = (byte)(flags | FdCommandValidFlags.RollBarValid);
+                }
             }
 
             _fdValidFlags = flags;
@@ -1322,8 +1657,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap2Active = false;
             _ilsTuningFrozen = false;
             _capturedAltitudeFt = 0f;
+            _srsTargetSpeedKt = 0f;
+            _srsBaseV2Kt = 0f;
+            _srsAccelAltFt = 0f;
+            _isSrsGoAround = false;
             _wasGuidanceChannelActive = false;
             _airborneTime = 0f;
+            _groundedTime = goAroundMaxGroundTimeSec;
+            _wasGrounded = true;
+            _wasAirborneBeforeTouchdown = false;
+            _wasTogaDetent = false;
             _pilotOverrideTimer = 0f;
             _altChangeInhibitTimer = 0f;
             _altStarSettleTimer = 0f;
@@ -1344,6 +1687,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
             _ilsTuningFrozen = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen);
             _capturedAltitudeFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt);
+            _srsTargetSpeedKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt);
 
             _pubLateralActive = Convert.ToByte(_lateralActiveMode);
             _pubLateralArmed = Convert.ToByte(_lateralArmedMode);
@@ -1358,6 +1702,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _pubAnyAp = _ap1Active || _ap2Active;
             _pubIlsTuningFrozen = _ilsTuningFrozen;
             _pubCapturedAlt = _capturedAltitudeFt;
+            _pubSrsTargetSpeedKt = _srsTargetSpeedKt;
             _hasPublished = true;
         }
 
@@ -1451,6 +1796,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             {
                 _pubCapturedAlt = _capturedAltitudeFt;
                 _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt, _capturedAltitudeFt);
+            }
+
+            if (doForce || !Mathf.Approximately(_pubSrsTargetSpeedKt, _srsTargetSpeedKt))
+            {
+                _pubSrsTargetSpeedKt = _srsTargetSpeedKt;
+                _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt, _srsTargetSpeedKt);
             }
 
             _hasPublished = true;
