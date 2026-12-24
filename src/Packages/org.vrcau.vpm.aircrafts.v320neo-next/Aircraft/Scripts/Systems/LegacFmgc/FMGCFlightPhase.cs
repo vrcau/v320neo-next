@@ -67,35 +67,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacFmgc {
         }
 
         private void OnFlightPhaseChanged(FlightPhase toPhase) {
-            if (fcu == null) return;
-            if (toPhase == FlightPhase.PreFlight) { 
-                fcu.verticalMode = VerticalFlightMode.None;
-                fcu.lateralMode = LateralFlightMode.None;
-            }
-
-            // 1. 进入 Takeoff 阶段：推油门起飞时写入 SRS 与 RWY
-            if (toPhase == FlightPhase.Takeoff) {
-                fcu.verticalMode = VerticalFlightMode.SRS;
-                fcu.verticalGuidance = GuidanceMode.Managed;
-
-                fcu.lateralMode = LateralFlightMode.RWY;
-                fcu.lateralGuidance = GuidanceMode.Managed;
-            }
-
-            // 2. 达到加速高度进入 Climb 阶段：SRS 退场，自动切入 CLB 与 NAV
-            if (toPhase == FlightPhase.Climb) {
-                if (fcu.verticalMode == VerticalFlightMode.SRS) {
-                    fcu.verticalMode = (fcu.verticalGuidance == GuidanceMode.Managed)
-                        ? VerticalFlightMode.CLB
-                        : VerticalFlightMode.OP_CLB;
-                }
-
-                if (fcu.lateralMode == LateralFlightMode.RWY_TRK || fcu.lateralMode == LateralFlightMode.RWY) {
-                    fcu.lateralMode = (fcu.lateralGuidance == GuidanceMode.Managed)
-                        ? LateralFlightMode.NAV
-                        : LateralFlightMode.HDG;
-                }
-            }
+            // Phase 3: 后续接入 SRS / RWY / CLB / NAV 时通过 AvionicsBus 向 FlightModeController 发送阶段状态。
         }
 
         private void LogCurrentFlightPhase() {
