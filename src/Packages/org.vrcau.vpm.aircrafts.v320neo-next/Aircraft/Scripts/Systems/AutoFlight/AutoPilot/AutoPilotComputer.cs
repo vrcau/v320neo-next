@@ -14,12 +14,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.AutoPilot
     public sealed class AutoPilotComputer : AbstractAvionicsBusClient
     {
         [Header("--- Pitch Loop (Pitch Error -> C* Virtual Stick) ---")]
-        public float pitchKp = 0.08f;
-        public float pitchKi = 0.015f;
-        public float pitchKdRate = 0.04f;
+        public float pitchKp = 0.14f;
+        public float pitchKi = 0.03f;
+        public float pitchKdRate = 0.05f;
         public float pitchMaxIntegrator = 2.0f;
         public float maxPitchInput = 0.65f;
-        public float pitchCmdSlewRate = 1.5f;
+        public float pitchCmdSlewRate = 2.0f;
 
         [Header("--- Roll Loop (Bank Error -> Roll Rate -> Virtual Stick) ---")]
         public float bankToRollRateKp = 0.6f;

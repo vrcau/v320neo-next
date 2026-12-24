@@ -15,12 +15,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         private const float GravityMps2 = 9.80665f;
 
         [Header("--- Inner FPA -> Pitch Guidance ---")]
-        public float fpaPitchKp = 1.0f;
-        public float fpaPitchKi = 0.25f;
-        public float fpaMaxIntegrator = 4.0f;
+        public float aoaFilterSpeed = 0.7f;
+        public float fpaFeedbackKp = 0.65f;
+        public float fpaPitchKi = 0.15f;
+        public float fpaMaxIntegrator = 2.5f;
         public float maxPitchUpDeg = 20f;
         public float maxPitchDownDeg = -12f;
-        public float maxPitchRateDegPerSec = 2.5f;
+        public float maxPitchRateDegPerSec = 4.5f;
         public float fpaRateDegPerSec = 1.5f;
 
         [Header("--- Vertical Acceleration Limit ---")]
@@ -32,7 +33,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
 
         [Header("--- ALT* Capture Loop ---")]
         public float altStarDecelG = 0.08f;
-        public float altStarMinSlopeKp = 2.5f;
+        public float altStarMaxAccelG = 0.25f;
+        public float altStarMinSlopeKp = 4.0f;
         public float altStarMaxVsFpm = 4000f;
 
         [Header("--- OP CLB / OP DES (Pitch-for-Speed) ---")]
@@ -51,6 +53,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         private float _speedFpaIntegrator;
         private float _lastTargetPitchDeg;
         private float _lastTargetFpaDeg;
+        private float _filteredEffectiveAoA;
 
         public void ResetLaw(float currentPitchDeg, float currentFpaDeg, float currentVsFpm)
         {
@@ -60,6 +63,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             _speedFpaIntegrator = currentFpaDeg;
             _lastTargetPitchDeg = currentPitchDeg;
             _lastTargetFpaDeg = currentFpaDeg;
+            _filteredEffectiveAoA = currentPitchDeg - currentFpaDeg;
         }
 
         public void ComputeTargetPitchAndFpa(
@@ -94,7 +98,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                 _speedFpaIntegrator = currFpaDeg;
                 _lastTargetPitchDeg = currPitchDeg;
                 _lastTargetFpaDeg = currFpaDeg;
+                _filteredEffectiveAoA = currPitchDeg - currFpaDeg;
             }
+
+            // 平滑有效迎角（pitch - fpa），避免俯仰瞬态引起正反馈震荡
+            var aoaAlpha = 1f - Mathf.Exp(-aoaFilterSpeed * dt);
+            _filteredEffectiveAoA = Mathf.Lerp(_filteredEffectiveAoA, currPitchDeg - currFpaDeg, aoaAlpha);
 
             if (mode == AutoFlightVerticalMode.None)
             {
@@ -140,7 +149,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                     var chosenVsFpm = Mathf.Abs(brakingVsFpm) < Mathf.Abs(linearVsFpm) ? brakingVsFpm : linearVsFpm;
                     chosenVsFpm = Mathf.Clamp(chosenVsFpm, -altStarMaxVsFpm, altStarMaxVsFpm);
 
-                    _smoothedTargetVsFpm = Mathf.MoveTowards(_smoothedTargetVsFpm, chosenVsFpm, maxVsRateFpmPerSec * dt);
+                    var altStarMaxVsRate = altStarMaxAccelG * GravityMps2 * UnitConverterUtils.FeetPerMeter * 60f;
+                    _smoothedTargetVsFpm = Mathf.MoveTowards(_smoothedTargetVsFpm, chosenVsFpm, altStarMaxVsRate * dt);
                     targetFpaDeg = VsToFpaDeg(_smoothedTargetVsFpm, tasMps);
                     debugTargetVsFpm = _smoothedTargetVsFpm;
                     break;
@@ -177,11 +187,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                     break;
             }
 
-            // 内环：FPA 误差 -> 目标俯仰角（以当前俯仰角作为天然迎角补偿前馈）
+            // 内环：目标 FPA + 滤波有效迎角补偿 + 阻尼比例积分（带条件抗饱和）
             var fpaError = targetFpaDeg - currFpaDeg;
-            _fpaIntegrator = Mathf.Clamp(_fpaIntegrator + fpaError * dt, -fpaMaxIntegrator, fpaMaxIntegrator);
+            var unsatPitchDeg = targetFpaDeg + _filteredEffectiveAoA + fpaError * fpaFeedbackKp + _fpaIntegrator * fpaPitchKi;
+            var isPitchSaturatedSameDir =
+                (unsatPitchDeg > maxPitchUpDeg && fpaError > 0f) ||
+                (unsatPitchDeg < maxPitchDownDeg && fpaError < 0f);
 
-            var rawTargetPitchDeg = currPitchDeg + fpaError * fpaPitchKp + _fpaIntegrator * fpaPitchKi;
+            if (!isPitchSaturatedSameDir)
+            {
+                _fpaIntegrator = Mathf.Clamp(_fpaIntegrator + fpaError * dt, -fpaMaxIntegrator, fpaMaxIntegrator);
+            }
+
+            var rawTargetPitchDeg = targetFpaDeg + _filteredEffectiveAoA + fpaError * fpaFeedbackKp + _fpaIntegrator * fpaPitchKi;
             var clampedPitchDeg = Mathf.Clamp(rawTargetPitchDeg, maxPitchDownDeg, maxPitchUpDeg);
             targetPitchDeg = Mathf.MoveTowards(_lastTargetPitchDeg, clampedPitchDeg, maxPitchRateDegPerSec * dt);
 
