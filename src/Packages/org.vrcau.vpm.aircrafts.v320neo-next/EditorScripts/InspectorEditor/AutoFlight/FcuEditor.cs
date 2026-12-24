@@ -3,6 +3,7 @@ using System;
 using UdonSharpEditor;
 using UnityEditor;
 using UnityEngine;
+using VAU.V320NeoNext.Editor.HttpBridge.UdonBridge;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
 using VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts;
@@ -25,35 +26,39 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
 
             if (!Application.isPlaying) return;
 
-            UdonBehaviour fcuUdon = AutoFlightEditorBusHelper.TryGetBackingUdonBehaviour(fcu);
-            bool hasBus = AutoFlightEditorBusHelper.TryGetLiveBusHeap(fcu, out var bus);
-            if (fcuUdon == null || !hasBus)
+            UdonBehaviour fcuUdon = GetBackingUdon(fcu);
+            UdonBehaviour busUdon = ResolveBusUdon(fcu, fcuUdon);
+            var bools = busUdon != null ? busUdon.GetProgramVariable(nameof(AvionicsBus.boolData)) as bool[] : null;
+            var ints = busUdon != null ? busUdon.GetProgramVariable(nameof(AvionicsBus.intData)) as int[] : null;
+            var floats = busUdon != null ? busUdon.GetProgramVariable(nameof(AvionicsBus.floatData)) as float[] : null;
+            var bytes = busUdon != null ? busUdon.GetProgramVariable(nameof(AvionicsBus.byteData)) as byte[] : null;
+            if (fcuUdon == null || busUdon == null || bools == null || ints == null || floats == null || bytes == null)
             {
                 EditorGUILayout.HelpBox("正在等待 FCU / AvionicsBus 运行时初始化...", MessageType.Warning);
                 Repaint();
                 return;
             }
 
-            bool isMach = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsMachMode);
-            int targetSpd = bus.ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt);
-            float targetMach = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedMach);
-            bool isTrkFpa = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
-            int targetHdg = bus.ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg);
-            int targetAlt = bus.ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
-            bool isAltStep100 = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100);
-            int targetVs = bus.ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm);
-            float targetFpa = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg);
+            bool isMach = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsMachMode];
+            int targetSpd = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt];
+            float targetMach = floats[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedMach];
+            bool isTrkFpa = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode];
+            int targetHdg = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg];
+            int targetAlt = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt];
+            bool isAltStep100 = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100];
+            int targetVs = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm];
+            float targetFpa = floats[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg];
 
-            bool ap1 = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
-            bool ap2 = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
+            bool ap1 = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active];
+            bool ap2 = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active];
             bool athr =
-                bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise) ||
-                bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
+                bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise] ||
+                bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed];
 
-            var latActive = (AutoFlightLateralMode)Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
-            var latArmed = (AutoFlightLateralMode)Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode));
-            var vertActive = (AutoFlightVerticalMode)Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
-            var vertArmed = (AutoFlightVerticalMode)Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode));
+            var latActive = (AutoFlightLateralMode)Convert.ToInt32(bytes[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode]);
+            var latArmed = (AutoFlightLateralMode)Convert.ToInt32(bytes[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode]);
+            var vertActive = (AutoFlightVerticalMode)Convert.ToInt32(bytes[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode]);
+            var vertArmed = (AutoFlightVerticalMode)Convert.ToInt32(bytes[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode]);
 
             bool apprOn =
                 vertActive == AutoFlightVerticalMode.Gs ||
@@ -133,6 +138,37 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             EditorGUILayout.EndHorizontal();
 
             Repaint();
+        }
+
+        private static UdonBehaviour GetBackingUdon(FCU fcu)
+        {
+            UdonBehaviour udon = UdonSharpEditorUtility.GetBackingUdonBehaviour(fcu);
+            if (udon != null) return udon;
+
+            foreach (UdonBehaviour candidate in fcu.GetComponents<UdonBehaviour>())
+            {
+                if (candidate != null && UdonSharpEditorUtility.GetProxyBehaviour(candidate) == fcu)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        private static UdonBehaviour ResolveBusUdon(FCU fcu, UdonBehaviour fcuUdon)
+        {
+            object rawBus = fcuUdon != null ? fcuUdon.GetProgramVariable("_avionicsBus") : null;
+            if (rawBus is UdonBehaviour busUdon && AvionicsBusUdonAccessor.HasBusVariables(busUdon)) return busUdon;
+            if (rawBus is AvionicsBus busProxy)
+            {
+                UdonBehaviour resolved = AvionicsBusUdonAccessor.GetBackingUdonBehaviour(busProxy);
+                if (AvionicsBusUdonAccessor.HasBusVariables(resolved)) return resolved;
+            }
+
+            AvionicsBus bus = fcu.GetComponentInParent<AvionicsBus>() ??
+                              fcu.transform.root.GetComponentInChildren<AvionicsBus>(true);
+            return AvionicsBusUdonAccessor.GetBackingUdonBehaviour(bus);
         }
 
         private static void SendEvent(UdonBehaviour fcuUdon, string eventName)
