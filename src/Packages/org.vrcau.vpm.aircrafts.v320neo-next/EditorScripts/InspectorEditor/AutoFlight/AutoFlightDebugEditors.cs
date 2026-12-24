@@ -1,4 +1,5 @@
 #if UNITY_EDITOR && !COMPILER_UDONSHARP
+using UdonSharpEditor;
 using UnityEditor;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
@@ -14,31 +15,37 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
     {
         public override void OnInspectorGUI()
         {
-            DrawDefaultInspector();
+            if (UdonSharpGUI.DrawDefaultUdonSharpBehaviourHeader(target)) return;
+            base.OnInspectorGUI();
 
             var client = (FlightModeController)target;
-            var bus = client._avionicsBus;
             EditorGUILayout.Space(8);
             EditorGUILayout.LabelField("--- Live FMA / Mode Monitor ---", EditorStyles.boldLabel);
 
-            if (!Application.isPlaying || bus == null)
+            if (!Application.isPlaying)
             {
                 EditorGUILayout.HelpBox("进入 Play 模式后显示实时方式状态机输出。", MessageType.None);
                 return;
             }
+            if (!AutoFlightEditorBusHelper.TryGetLiveBusHeap(client, out var bus))
+            {
+                EditorGUILayout.HelpBox("未找到运行中的 AvionicsBus 或总线尚未初始化。", MessageType.Warning);
+                Repaint();
+                return;
+            }
 
-            var latActive = (AutoFlightLateralMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode]);
-            var latArmed = (AutoFlightLateralMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode]);
-            var vertActive = (AutoFlightVerticalMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode]);
-            var vertArmed = (AutoFlightVerticalMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode]);
-            var athrReq = (AutoThrustRequestedMode)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode]);
-            var discReason = (ApDisconnectReason)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason]);
-            var approachCap = (AutoFlightApproachCapability)System.Convert.ToInt32(bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApproachCapability]);
-            var ap1 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active];
-            var ap2 = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active];
-            var ilsFrozen = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen];
-            var capturedAlt = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt];
-            var fdFlags = bus.byteData[(int)AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags];
+            var latActive = (AutoFlightLateralMode)System.Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
+            var latArmed = (AutoFlightLateralMode)System.Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode));
+            var vertActive = (AutoFlightVerticalMode)System.Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
+            var vertArmed = (AutoFlightVerticalMode)System.Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode));
+            var athrReq = (AutoThrustRequestedMode)System.Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode));
+            var discReason = (ApDisconnectReason)System.Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason));
+            var approachCap = (AutoFlightApproachCapability)System.Convert.ToInt32(bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApproachCapability));
+            var ap1 = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
+            var ap2 = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
+            var ilsFrozen = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen);
+            var capturedAlt = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt);
+            var fdFlags = bus.ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags);
             var fdFlagsStr =
                 $"{((fdFlags & FdCommandValidFlags.PitchBarValid) != 0 ? "PITCH " : "")}" +
                 $"{((fdFlags & FdCommandValidFlags.RollBarValid) != 0 ? "ROLL " : "")}" +
@@ -62,32 +69,38 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
     {
         public override void OnInspectorGUI()
         {
-            DrawDefaultInspector();
+            if (UdonSharpGUI.DrawDefaultUdonSharpBehaviourHeader(target)) return;
+            base.OnInspectorGUI();
 
             var client = (FlightDirectorComputer)target;
-            var bus = client._avionicsBus;
             EditorGUILayout.Space(8);
             EditorGUILayout.LabelField("--- Live FD Guidance Monitor ---", EditorStyles.boldLabel);
 
-            if (!Application.isPlaying || bus == null)
+            if (!Application.isPlaying)
             {
                 EditorGUILayout.HelpBox("进入 Play 模式后显示实时 FD 制导输出。", MessageType.None);
                 return;
             }
+            if (!AutoFlightEditorBusHelper.TryGetLiveBusHeap(client, out var bus))
+            {
+                EditorGUILayout.HelpBox("未找到运行中的 AvionicsBus 或总线尚未初始化。", MessageType.Warning);
+                Repaint();
+                return;
+            }
 
-            var fdVer = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_PitchBarNormalized];
-            var fdHor = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollBarNormalized];
-            var targetPitch = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg];
-            var currPitch = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch];
-            var targetRoll = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg];
-            var currRoll = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll];
-            var targetFpa = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetFpaDeg];
-            var currFpa = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg];
-            var targetVs = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_TargetVsFpm];
-            var altErr = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_AltErrorFt];
-            var spdErr = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_SpeedErrorKt];
-            var locXtM = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_LocCrossTrackM];
-            var gsVertM = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM];
+            var fdVer = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_PitchBarNormalized);
+            var fdHor = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollBarNormalized);
+            var targetPitch = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg);
+            var currPitch = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
+            var targetRoll = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg);
+            var currRoll = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll);
+            var targetFpa = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetFpaDeg);
+            var currFpa = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg);
+            var targetVs = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_TargetVsFpm);
+            var altErr = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_AltErrorFt);
+            var spdErr = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_SpeedErrorKt);
+            var locXtM = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_LocCrossTrackM);
+            var gsVertM = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM);
 
             EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), fdVer, $"FD_ver (Pitch Bar): {fdVer:F3}");
             EditorGUILayout.Space(2);
@@ -110,24 +123,30 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
     {
         public override void OnInspectorGUI()
         {
-            DrawDefaultInspector();
+            if (UdonSharpGUI.DrawDefaultUdonSharpBehaviourHeader(target)) return;
+            base.OnInspectorGUI();
 
             var client = (AutoPilotComputer)target;
-            var bus = client._avionicsBus;
             EditorGUILayout.Space(8);
             EditorGUILayout.LabelField("--- Live AP Servo Monitor ---", EditorStyles.boldLabel);
 
-            if (!Application.isPlaying || bus == null)
+            if (!Application.isPlaying)
             {
                 EditorGUILayout.HelpBox("进入 Play 模式后显示实时 AP 伺服输出。", MessageType.None);
                 return;
             }
+            if (!AutoFlightEditorBusHelper.TryGetLiveBusHeap(client, out var bus))
+            {
+                EditorGUILayout.HelpBox("未找到运行中的 AvionicsBus 或总线尚未初始化。", MessageType.Warning);
+                Repaint();
+                return;
+            }
 
-            var engaged = bus.boolData[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoPilot_Engaged];
-            var isOwner = bus.boolData[(int)AvionicsBusBoolDataIds.Sim_Infrequent_HaveAircraftOwnership];
-            var apInput = bus.vector3Data[(int)AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_AutoPilotInput];
-            var targetPitch = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg];
-            var targetRoll = bus.floatData[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg];
+            var engaged = bus.ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoPilot_Engaged);
+            var isOwner = bus.ReadBool(AvionicsBusBoolDataIds.Sim_Infrequent_HaveAircraftOwnership);
+            var apInput = bus.ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_AutoPilotInput);
+            var targetPitch = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg);
+            var targetRoll = bus.ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg);
 
             EditorGUILayout.BeginVertical("box");
             GUI.backgroundColor = engaged ? Color.green : Color.grey;

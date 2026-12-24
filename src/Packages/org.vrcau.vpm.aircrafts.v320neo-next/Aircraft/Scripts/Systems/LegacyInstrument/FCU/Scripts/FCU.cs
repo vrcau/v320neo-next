@@ -1,7 +1,6 @@
 ﻿using System;
 using TMPro;
 using UdonSharp;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using VAU.V320NeoNext.Runtime.Bus;
@@ -455,81 +454,4 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
 
         #endregion
     }
-
-#if UNITY_EDITOR && !COMPILER_UDONSHARP
-    [CustomEditor(typeof(FCU))]
-    public class A320_FCUEditor : Editor
-    {
-        public override void OnInspectorGUI()
-        {
-            DrawDefaultInspector();
-
-            var fcu = (FCU)target;
-
-            EditorGUILayout.Space(12);
-            EditorGUILayout.HelpBox("FCU 测试控制台（Play 模式下通过 AvionicsBus 生效）", MessageType.Info);
-
-            if (!Application.isPlaying) return;
-
-            EditorGUILayout.LabelField(
-                $"SPD: {(fcu.IsMachMode ? $"M{fcu.TargetMach:F2}" : $"{fcu.TargetSpeedKt} KT")} | " +
-                $"{(fcu.IsTrkFpaMode ? "TRK" : "HDG")}: {fcu.TargetHeadingOrTrackDeg:D3}° | " +
-                $"ALT: {fcu.TargetAltitudeFt:D5} FT | " +
-                $"V/S: {fcu.TargetVsFpm:+0000;-0000;+0000} | FPA: {fcu.TargetFpaDeg:+0.0;-0.0;+0.0}°"
-            );
-
-            EditorGUILayout.Space(4);
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("PUSH SPD")) fcu.PushSpeedKnob();
-            if (GUILayout.Button("PULL SPD")) fcu.PullSpeedKnob();
-            if (GUILayout.Button("SPD -10")) fcu.TurnSpeedKnob(-10f);
-            if (GUILayout.Button("SPD +10")) fcu.TurnSpeedKnob(10f);
-            if (GUILayout.Button("SPD/MACH")) fcu.ToggleSpdMach();
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("PUSH HDG")) fcu.PushHeadingKnob();
-            if (GUILayout.Button("PULL HDG")) fcu.PullHeadingKnob();
-            if (GUILayout.Button("HDG -10")) fcu.TurnHeadingKnob(-10f);
-            if (GUILayout.Button("HDG +10")) fcu.TurnHeadingKnob(10f);
-            if (GUILayout.Button("HDG/TRK")) fcu.ToggleHdgTrkMode();
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("PUSH ALT")) fcu.PushAltitudeKnob();
-            if (GUILayout.Button("PULL ALT")) fcu.PullAltitudeKnob();
-            if (GUILayout.Button("ALT -1")) fcu.TurnAltitudeKnob(-1f);
-            if (GUILayout.Button("ALT +1")) fcu.TurnAltitudeKnob(1f);
-            if (GUILayout.Button("STEP 100/1000")) fcu.ToggleAltitudeStep();
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("PUSH VS (0)")) fcu.PushVSKnobToLevelOff();
-            if (GUILayout.Button("PULL VS")) fcu.PullVSKnob();
-            if (GUILayout.Button("VS -5")) fcu.TurnVSKnob(-5f);
-            if (GUILayout.Button("VS +5")) fcu.TurnVSKnob(5f);
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.BeginHorizontal();
-            GUI.backgroundColor = fcu.IsAp1Active ? Color.green : Color.white;
-            if (GUILayout.Button("AP 1")) fcu.PressAP1();
-            GUI.backgroundColor = fcu.IsAp2Active ? Color.green : Color.white;
-            if (GUILayout.Button("AP 2")) fcu.PressAP2();
-            GUI.backgroundColor = fcu.IsAthrActive ? Color.green : Color.white;
-            if (GUILayout.Button("A/THR")) fcu.PressATHR();
-            GUI.backgroundColor = fcu.IsLocArmedOrActive ? Color.yellow : Color.white;
-            if (GUILayout.Button("LOC")) fcu.PressLOC();
-            GUI.backgroundColor = fcu.IsApprArmedOrActive ? Color.yellow : Color.white;
-            if (GUILayout.Button("APPR")) fcu.PressAPPR();
-            GUI.backgroundColor = Color.white;
-            EditorGUILayout.EndHorizontal();
-
-            if (GUI.changed)
-            {
-                fcu.UpdateFCUDisplay();
-                EditorUtility.SetDirty(fcu);
-            }
-        }
-    }
-#endif
 }
