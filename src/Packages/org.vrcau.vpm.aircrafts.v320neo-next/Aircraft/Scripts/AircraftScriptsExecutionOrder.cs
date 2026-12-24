@@ -15,6 +15,9 @@
         public const int Adr = 6;
         public const int Fac = 7;
         public const int RadioNavigationReceiver = 8;
+        public const int FlightModeController = 9;
+        public const int FlightDirectorComputer = 10;
+        public const int AutoPilotComputer = 11;
         public const int DesktopCockpitInteractor = 100;
         public const int VrCockpitInteractor = 100;
         public const int VrTriggerAction = 110;

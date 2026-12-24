@@ -123,6 +123,37 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_ADF_1_MagneticBearingDeg,
         V32NN_Frequent_ADF_1_RelativeBearingDeg,
 
+        // ATA34. Navigation / ADIRS (AutoFlight additions)
+        V32NN_Frequent_ADIRS_ADR_1_TrueAirspeedKt,
+        V32NN_Frequent_ADIRS_IR_1_GroundSpeedKt,
+        V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg,
+        V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg,
+        V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg,
+
+        // ATA22. Auto Flight / FCU
+        V32NN_Infrequent_FCU_Sync_SelectedMach,
+        V32NN_Infrequent_FCU_Sync_SelectedFpaDeg,
+
+        // ATA22. Auto Flight / Mode Logic
+        V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt,
+
+        // ATA22. Auto Flight / Flight Director Guidance Outputs
+        V32NN_Frequent_FlightDirector_TargetPitchDeg,
+        V32NN_Frequent_FlightDirector_TargetRollDeg,
+        V32NN_Frequent_FlightDirector_TargetFpaDeg,
+        V32NN_Frequent_FlightDirector_PitchErrorDeg,
+        V32NN_Frequent_FlightDirector_RollErrorDeg,
+        V32NN_Frequent_FlightDirector_PitchBarNormalized,
+        V32NN_Frequent_FlightDirector_RollBarNormalized,
+        V32NN_Frequent_FlightDirector_YawBarNormalized,
+
+        // ATA22. Auto Flight / Debug
+        V32NN_Frequent_AutoFlightDebug_TargetVsFpm,
+        V32NN_Frequent_AutoFlightDebug_AltErrorFt,
+        V32NN_Frequent_AutoFlightDebug_SpeedErrorKt,
+        V32NN_Frequent_AutoFlightDebug_ApPitchCmd,
+        V32NN_Frequent_AutoFlightDebug_ApRollCmd,
+
         // Avionics Bus
         Count
     }
@@ -195,6 +226,13 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_ADF_1_ActiveNavaidIndex,
         V32NN_Infrequent_ADF_1_ActiveFrequencyHz,
 
+        // ATA22. Auto Flight / FCU
+        V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
+        V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt,
+        V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm,
+        // 本地/Owner 命令序号（不网络同步）：写入 FCU_PendingCommand 后递增并 Notify
+        V32NN_Infrequent_FCU_CommandSequence,
+
         Count
     }
 
@@ -225,6 +263,16 @@ namespace VAU.V320NeoNext.Runtime.Bus
 
         V32NN_Infrequent_ADF_1_StatusFlags,
         V32NN_Infrequent_ADF_1_ActiveTuningSource,
+
+        // ATA22. Auto Flight / FCU Command & Mode Logic
+        V32NN_Infrequent_FCU_PendingCommand,
+        V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode,
+        V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode,
+        V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode,
+        V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode,
+        V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode,
+        V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags,
+        V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason,
 
         // Avionics Bus
         Count
@@ -285,6 +333,13 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA34. Navigation / DRAIMS Backup Nav Switch (双源隔离仲裁开关)
         // false = 接收机采用 FMGC 调谐源；true = 接收机切至 DRAIMS 备用调谐源
         V32NN_Infrequent_DRAIMS_Sync_BackupNavActive,
+
+        // ATA22. Auto Flight / FCU & Mode Logic
+        V32NN_Infrequent_FCU_Sync_IsTrkFpaMode,
+        V32NN_Infrequent_FCU_Sync_IsMachMode,
+        V32NN_Infrequent_FCU_Sync_AltitudeStepIs100,
+        V32NN_Infrequent_AutoFlight_Sync_Ap1Active,
+        V32NN_Infrequent_AutoFlight_Sync_Ap2Active,
 
         // Avionics Bus
         Count
