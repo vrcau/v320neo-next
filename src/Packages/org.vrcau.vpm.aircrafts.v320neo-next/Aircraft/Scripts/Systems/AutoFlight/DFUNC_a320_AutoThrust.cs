@@ -4,6 +4,7 @@ using SaccFlightAndVehicles;
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
 using VAU.V320NeoNext.Runtime.Systems.Engine.SaccExt;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
 
@@ -41,8 +42,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight
         }
 
         [NonSerialized] public bool Cruise;
-        [NonSerialized] public bool OP_CLB = false;
-        [NonSerialized] public bool OP_DES = false;
         private bool func_active;
         private bool Piloting;
 
@@ -183,8 +182,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight
             }
             else
             {
-                if ((_aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.CLB &&
-                     _aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.Manuel) && Cruise)
+                if (_aircraftSystemData.throttleLevelerSlot == ThrottleLevelerSlot.TOGA && EngineOn)
+                {
+                    isAutoThrustArm = true;
+
+                    if (Cruise)
+                        SetCruiseOff();
+                }
+                else if ((_aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.CLB &&
+                          _aircraftSystemData.throttleLevelerSlot != ThrottleLevelerSlot.Manuel) && Cruise)
                 {
                     isAutoThrustArm = true;
 
@@ -247,14 +253,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight
                 //CruiseIntegrator = Mathf.Clamp(CruiseIntegrator, CruiseIntegratorMin, CruiseIntegratorMax);
                 var autoThrustInput = Mathf.Clamp((kp * error) + (kd * CruiseDerivative), 0, 1);
 
-                if (OP_CLB && !OP_DES)
+                var requestedMode = (AutoThrustRequestedMode)Convert.ToInt32(_ReadByte(
+                    AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode
+                ));
+                if (requestedMode == AutoThrustRequestedMode.ThrustClimb)
                 {
-                    autoThrustInput = 1;
+                    autoThrustInput = 1f;
                 }
-
-                if (!OP_CLB && OP_DES)
+                else if (requestedMode == AutoThrustRequestedMode.ThrustIdle)
                 {
-                    autoThrustInput = 0;
+                    autoThrustInput = 0f;
                 }
 
                 foreach (var engine in engines)

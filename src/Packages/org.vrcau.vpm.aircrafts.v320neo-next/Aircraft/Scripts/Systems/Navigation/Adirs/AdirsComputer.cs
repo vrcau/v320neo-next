@@ -1,6 +1,8 @@
 ﻿using SaccFlightAndVehicles;
 using UnityEngine;
+using VAU.V320NeoNext.Runtime.AircraftSetup;
 using VAU.V320NeoNext.Runtime.Bus;
+using VirtualCNS;
 
 namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
 {
@@ -21,9 +23,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
         private AvionicsBusFloatDataIds _rollId;
         private AvionicsBusFloatDataIds _betaId;
         private AvionicsBusFloatDataIds _yawRateId;
+        private AvionicsBusFloatDataIds _trueAirspeedId;
+        private AvionicsBusFloatDataIds _groundSpeedId;
+        private AvionicsBusFloatDataIds _magneticHeadingId;
+        private AvionicsBusFloatDataIds _magneticTrackId;
+        private AvionicsBusFloatDataIds _flightPathAngleId;
 
         private Transform _saccEntityTransform;
         private Rigidbody _vehicleRigidbody;
+        private VAU320LocalAircraftSettings _localAircraftSettings;
+        private NavaidDatabase _navaidDatabase;
 
         private float _airSpeedInKnotLastFrame;
 
@@ -41,9 +50,27 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _rollId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll;
             _betaId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Beta;
             _yawRateId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_YawRate;
+            _trueAirspeedId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_TrueAirspeedKt;
+            _groundSpeedId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_GroundSpeedKt;
+            _magneticHeadingId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg;
+            _magneticTrackId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg;
+            _flightPathAngleId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg;
 
             _saccEntityTransform = airVehicle.EntityControl.transform;
             _vehicleRigidbody = airVehicle.EntityControl.GetComponent<Rigidbody>();
+            _localAircraftSettings = GetComponentInParent<VAU320LocalAircraftSettings>();
+        }
+
+        protected override void _OnAvionicsBusPostStart()
+        {
+            if (_localAircraftSettings != null && _localAircraftSettings.RuntimeNavaidDatabase != null)
+            {
+                _navaidDatabase = _localAircraftSettings.RuntimeNavaidDatabase;
+            }
+            else
+            {
+                _navaidDatabase = NavaidDatabase.GetInstance();
+            }
         }
 
         protected override void _OnAvionicsBusRespawn_RunInOwner()
@@ -123,6 +150,43 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
                 ? _saccEntityTransform.InverseTransformDirection(_vehicleRigidbody.angularVelocity).y * Mathf.Rad2Deg
                 : 0f;
             _WriteFloat(_yawRateId, yawRateInDegPerSecond);
+
+            var magneticDeclination = _navaidDatabase != null ? _navaidDatabase.magneticDeclination : 0f;
+
+            var trueAirspeedKt = airVehicle.AirSpeed * UnitConverterUtils.MetersPerSecondToKnots;
+            _WriteFloat(_trueAirspeedId, trueAirspeedKt);
+
+            var horizSpeedMps = Mathf.Sqrt(
+                airVehicleVelocity.x * airVehicleVelocity.x +
+                airVehicleVelocity.z * airVehicleVelocity.z
+            );
+            _WriteFloat(_groundSpeedId, horizSpeedMps * UnitConverterUtils.MetersPerSecondToKnots);
+
+            var trueHeadingDeg = (_saccEntityTransform.eulerAngles.y + 360f) % 360f;
+            var magneticHeadingDeg = (trueHeadingDeg - magneticDeclination + 360f) % 360f;
+            _WriteFloat(_magneticHeadingId, magneticHeadingDeg);
+            _WriteInt(AvionicsBusIntDataIds.V32NN_Frequent_ADR_HeadingDegrees,
+                Mathf.RoundToInt(magneticHeadingDeg) % 360);
+
+            float magneticTrackDeg;
+            if (horizSpeedMps > 2f)
+            {
+                var trueTrackDeg = (Mathf.Atan2(airVehicleVelocity.x, airVehicleVelocity.z) * Mathf.Rad2Deg + 360f) % 360f;
+                var rawMagTrackDeg = (trueTrackDeg - magneticDeclination + 360f) % 360f;
+                var blend = Mathf.InverseLerp(2f, 5f, horizSpeedMps);
+                var deltaTrack = Mathf.DeltaAngle(magneticHeadingDeg, rawMagTrackDeg);
+                magneticTrackDeg = (magneticHeadingDeg + deltaTrack * blend + 360f) % 360f;
+            }
+            else
+            {
+                magneticTrackDeg = magneticHeadingDeg;
+            }
+            _WriteFloat(_magneticTrackId, magneticTrackDeg);
+
+            var flightPathAngleDeg = horizSpeedMps > 5f
+                ? Mathf.Clamp(Mathf.Atan2(airVehicleVelocity.y, horizSpeedMps) * Mathf.Rad2Deg, -45f, 45f)
+                : 0f;
+            _WriteFloat(_flightPathAngleId, flightPathAngleDeg);
         }
     }
 }

@@ -105,50 +105,36 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
             switch (controlId)
             {
                 case IdSpeedKnob:
-                    string spdMode = fcu.speedGuidance == GuidanceMode.Managed ? "MANAGED" : "SELECTED";
-                    string spdStr = fcu.isMachMode ? ("M " + fcu.targetSpeed.ToString("F2")) : (Mathf.RoundToInt(fcu.targetSpeed) + " KT");
-                    return spdStr + " (" + spdMode + ")";
+                    string spdStr = fcu.IsMachMode ? ("M " + fcu.TargetMach.ToString("F2")) : (fcu.TargetSpeedKt + " KT");
+                    return spdStr + " (SELECTED)";
 
                 case IdHeadingKnob:
-                    string hdgMode = fcu.lateralGuidance == GuidanceMode.Managed ? "MANAGED" : "SELECTED";
-                    return Mathf.RoundToInt(fcu.targetHeading).ToString("000") + "° (" + hdgMode + ")";
+                    string latLabel = fcu.IsTrkFpaMode ? "TRK " : "HDG ";
+                    return latLabel + fcu.TargetHeadingOrTrackDeg.ToString("000") + "° (SELECTED)";
 
                 case IdAltitudeKnob:
-                    return Mathf.RoundToInt(fcu.preSelectAltitude) + " FT (STEP " + fcu.altitudeStep + ")";
+                    return fcu.TargetAltitudeFt + " FT (STEP " + fcu.AltitudeStepFt + ")";
 
                 case IdVerticalSpeedKnob:
-                    if (fcu.isTrkFpaMode) return fcu.targetFPA.ToString("+0.0;-0.0;0.0") + "°";
-                    return Mathf.RoundToInt(fcu.targetVS).ToString("+0;-0;0") + " FPM";
+                    if (fcu.IsTrkFpaMode) return fcu.TargetFpaDeg.ToString("+0.0;-0.0;0.0") + "°";
+                    return fcu.TargetVsFpm.ToString("+0;-0;0") + " FPM";
 
                 case IdAltStepToggle:
-                    return fcu.altitudeStep + " FT";
+                    return fcu.AltitudeStepFt + " FT";
                 case IdAp1Btn:
-                    return fcu.isAP1Active ? "ON" : "OFF";
+                    return fcu.IsAp1Active ? "ON" : "OFF";
                 case IdAp2Btn:
-                    return fcu.isAP2Active ? "ON" : "OFF";
+                    return fcu.IsAp2Active ? "ON" : "OFF";
                 case IdAthrBtn:
-                    return fcu.isATHRActive ? "ON" : "OFF";
+                    return fcu.IsAthrActive ? "ON" : "OFF";
                 case IdLocBtn:
-                    return FormatApprStatus(fcu.locStatus);
+                    return fcu.IsLocArmedOrActive ? "ACTIVE" : "OFF";
                 case IdApprBtn:
-                    return FormatApprStatus(fcu.apprStatus);
+                    return fcu.IsApprArmedOrActive ? "ACTIVE" : "OFF";
                 case IdExpedBtn:
-                    return fcu.isExpedActive ? "ON" : "OFF";
+                    return fcu.IsExpedActive ? "ON" : "OFF";
                 default:
                     return "";
-            }
-        }
-
-        private static string FormatApprStatus(ApprModeStatus status)
-        {
-            switch (status)
-            {
-                case ApprModeStatus.Armed:
-                    return "ARMED";
-                case ApprModeStatus.Engaged:
-                    return "ENGAGED";
-                default:
-                    return "OFF";
             }
         }
     }

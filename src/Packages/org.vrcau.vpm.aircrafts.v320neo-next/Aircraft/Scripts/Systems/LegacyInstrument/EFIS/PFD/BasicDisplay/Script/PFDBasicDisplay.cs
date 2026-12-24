@@ -3,7 +3,7 @@ using UdonSharp;
 using UnityEngine;
 using UnityEngine.UI;
 using VAU.V320NeoNext.Runtime.Bus;
-using VAU.V320NeoNext.Runtime.Systems.AutoFlight;
+using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider.LegacyADRIRU;
 using VRC.SDKBase;
@@ -21,11 +21,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
         private RadioAltimeter.RadioAltimeter _radioAltimeter;
         private AircraftSystemData _aircraftSystemData;
 
-        private FCU.Scripts.FCU _fcu;
-
         //private DFUNC_a320_FlapController _flaps;
         private SystemEventBus _eventBus;
-        public FlightDirector flightDirector;
 
         #endregion
 
@@ -64,7 +61,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             _adiru = _injector.adiru;
             _radioAltimeter = _injector.radioAltimeter;
             _aircraftSystemData = _injector.equipmentData;
-            _fcu = _injector.fcu;
             //_flaps = _injector.flaps;
 
             _localPlayer = Networking.LocalPlayer;
@@ -96,7 +92,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
             var isFlightDirectionOn = IsFlightDirectorOn;
             SetActiveIfChanged(flightDirectionIndicator, isFlightDirectionOn);
             SetActiveIfChanged(flightDirectorUI, isFlightDirectionOn);
-            flightDirector.isFDOn = isFlightDirectionOn;
             //flightDirectorFail.SetActive(isFlightDirectionOn);
         }
 
@@ -285,13 +280,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
 
             #region Target Speed
 
-            IndicatorAnimator.SetFloat(AIRSPEED_SECLECT_HASH, _fcu.targetSpeed / 500f);
+            var targetSpeed = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt);
+            IndicatorAnimator.SetFloat(AIRSPEED_SECLECT_HASH, targetSpeed / 500f);
 
-            TargetSpeedTopText.text = _fcu.targetSpeed.ToString();
-            TargetSpeedBottomText.text = _fcu.targetSpeed.ToString();
+            TargetSpeedTopText.text = targetSpeed.ToString();
+            TargetSpeedBottomText.text = targetSpeed.ToString();
 
-            SetActiveIfChanged(TargetSpeedBottom, _adiru.adr.instrumentAirSpeed - _fcu.targetSpeed > 45);
-            SetActiveIfChanged(TargetSpeedTop, _fcu.targetSpeed - _adiru.adr.instrumentAirSpeed > 45);
+            SetActiveIfChanged(TargetSpeedBottom, _adiru.adr.instrumentAirSpeed - targetSpeed > 45);
+            SetActiveIfChanged(TargetSpeedTop, targetSpeed - _adiru.adr.instrumentAirSpeed > 45);
 
             #endregion
 
@@ -498,36 +494,35 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
 
         private void UpdateFD()
         {
-            if (flightDirector == null) return;
+            var isLocalFdOn = IsFlightDirectorOn;
+            var flags = _ReadByte(
+                AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags
+            );
+            var fdVer = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_PitchBarNormalized);
+            var fdHor = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollBarNormalized);
 
-            // 1. 驱动 FD 运算逻辑（传入 PFD 当前解算的姿态数据）
-            flightDirector.UpdateFDLogic(_adiru.adr.instrumentAirSpeed,
-                _adiru.adr.verticalSpeed, PitchAngle, BankAngle,
-                _adiru.irs.trackPitchAngle,
-                _adiru.irs.trackSlipAngle,
-                _adiru.irs.heading,
-                _adiru.adr.pressureAltitude,
-                RadioHeight,
-                _aircraftSystemData.isAircraftGrounded);
+            var isFpdMode = (flags & FdCommandValidFlags.FpdBirdMode) != 0;
+            var isPitchBarVisible = isLocalFdOn && (flags & FdCommandValidFlags.PitchBarValid) != 0;
+            var isRollBarVisible = isLocalFdOn && (flags & FdCommandValidFlags.RollBarValid) != 0;
+            var isYawBarVisible = isLocalFdOn && (flags & FdCommandValidFlags.YawBarValid) != 0;
 
-            // 2. 将归一化偏转参数传给 Animator
             if (IndicatorAnimator != null)
             {
-                IndicatorAnimator.SetFloat(animHashFDVer, flightDirector.fdVerNormalized);
-                IndicatorAnimator.SetFloat(animHashFDHor, flightDirector.fdHorNormalized);
+                IndicatorAnimator.SetFloat(animHashFDVer, fdVer);
+                IndicatorAnimator.SetFloat(animHashFDHor, fdHor);
             }
 
-            // 3. 更新 UI 显示与隐藏模式 (Crossbars vs FPD 绿鸟模式)
-            if (!flightDirector.isFPDMode)
+            if (!isFpdMode)
             {
                 // 十字杆模式
                 if (flightDirectorPitchBarObject != null)
-                    SetActiveIfChanged(flightDirectorPitchBarObject, flightDirector.isPitchBarVisible);
+                    SetActiveIfChanged(flightDirectorPitchBarObject, isPitchBarVisible);
                 if (flightDirectorRollBarObject != null)
-                    SetActiveIfChanged(flightDirectorRollBarObject, flightDirector.isRollBarVisible);
+                    SetActiveIfChanged(flightDirectorRollBarObject, isRollBarVisible);
                 if (flightDirectorYawBarObject != null)
-                    SetActiveIfChanged(flightDirectorYawBarObject, flightDirector.isYawBarVisible);
-                if (flightDirectorFpdTargetObject != null) SetActiveIfChanged(flightDirectorFpdTargetObject, false);
+                    SetActiveIfChanged(flightDirectorYawBarObject, isYawBarVisible);
+                if (flightDirectorFpdTargetObject != null)
+                    SetActiveIfChanged(flightDirectorFpdTargetObject, false);
             }
             else
             {
@@ -536,8 +531,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.BasicDisplay
                 if (flightDirectorRollBarObject != null) SetActiveIfChanged(flightDirectorRollBarObject, false);
                 if (flightDirectorYawBarObject != null) SetActiveIfChanged(flightDirectorYawBarObject, false);
                 if (flightDirectorFpdTargetObject != null)
-                    SetActiveIfChanged(flightDirectorFpdTargetObject,
-                        flightDirector.isPitchBarVisible || flightDirector.isRollBarVisible);
+                    SetActiveIfChanged(flightDirectorFpdTargetObject, isPitchBarVisible || isRollBarVisible);
             }
         }
 
