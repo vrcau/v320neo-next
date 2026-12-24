@@ -66,6 +66,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
                 vertActive == AutoFlightVerticalMode.Land ||
                 vertActive == AutoFlightVerticalMode.Flare ||
                 vertArmed == AutoFlightVerticalMode.Gs ||
+                vertArmed == AutoFlightVerticalMode.AltGs ||
                 latActive == AutoFlightLateralMode.Land ||
                 latActive == AutoFlightLateralMode.RollOut;
 

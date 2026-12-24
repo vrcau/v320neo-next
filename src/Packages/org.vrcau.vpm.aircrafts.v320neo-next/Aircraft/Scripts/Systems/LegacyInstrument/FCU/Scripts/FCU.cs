@@ -130,7 +130,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
                 var lActive = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
                 return vActive == AutoFlightVerticalMode.Gs || vActive == AutoFlightVerticalMode.GsStar ||
                        vActive == AutoFlightVerticalMode.Land || vActive == AutoFlightVerticalMode.Flare ||
-                       vArmed == AutoFlightVerticalMode.Gs ||
+                       vArmed == AutoFlightVerticalMode.Gs || vArmed == AutoFlightVerticalMode.AltGs ||
                        lActive == AutoFlightLateralMode.Land || lActive == AutoFlightLateralMode.RollOut;
             }
         }

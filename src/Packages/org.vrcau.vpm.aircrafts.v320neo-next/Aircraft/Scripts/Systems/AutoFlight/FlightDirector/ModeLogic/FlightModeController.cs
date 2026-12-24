@@ -388,8 +388,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             {
                 _capturedAltitudeFt = targetAlt;
                 _verticalActiveMode = AutoFlightVerticalMode.Alt;
-                if (_verticalArmedMode != AutoFlightVerticalMode.Gs)
-                    _verticalArmedMode = AutoFlightVerticalMode.None;
+                _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.Gs : AutoFlightVerticalMode.None;
             }
             else
             {
@@ -397,8 +396,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _verticalActiveMode = targetAlt > currAlt
                     ? AutoFlightVerticalMode.OpClb
                     : AutoFlightVerticalMode.OpDes;
-                if (_verticalArmedMode != AutoFlightVerticalMode.Gs)
-                    _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
             }
         }
 
@@ -579,7 +577,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
 
             // 若 G/S 已预位或已接通：按 LOC pb 仅解除/退出 G/S，保留 LOC
-            if (_verticalArmedMode == AutoFlightVerticalMode.Gs || IsGsEngaged())
+            if (IsGsArmed() || IsGsEngaged())
             {
                 DisarmOrRevertVerticalApproach(isTrkFpa);
                 return;
@@ -604,15 +602,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             // 预位 LOC（FCOM DSC-22_30-40-80-10）
             var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
-            if (radioAlt <= minApproachArmRaFt) return;
-            if (!IsMmrIlsAvailable()) return;
-            if (_verticalActiveMode == AutoFlightVerticalMode.Srs) return;
-            if (_lateralActiveMode != AutoFlightLateralMode.Hdg &&
-                _lateralActiveMode != AutoFlightLateralMode.Trk &&
-                _lateralActiveMode != AutoFlightLateralMode.Nav)
-            {
-                return;
-            }
+            if (!CanArmLoc(radioAlt)) return;
 
             _lateralArmedMode = AutoFlightLateralMode.Loc;
             LatchIlsTuning();
@@ -625,46 +615,53 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             if (IsLandLocked()) return;
 
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
+            var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
 
-            // 若 G/S 已预位或接通：按 APPR pb 取消进近，横纵同步解除或回退至基础方式
-            if (_verticalArmedMode == AutoFlightVerticalMode.Gs || IsGsEngaged())
+            // 取消进近（FCOM DSC-22_30-40-80-10 / DSC-22_30-40-30-10）
+            if (IsGsArmed() || IsGsEngaged())
             {
-                DisarmOrRevertVerticalApproach(isTrkFpa);
-                if (_lateralArmedMode == AutoFlightLateralMode.Loc)
+                var locEngaged = _lateralActiveMode == AutoFlightLateralMode.LocStar ||
+                                 _lateralActiveMode == AutoFlightLateralMode.Loc;
+                if (locEngaged)
                 {
-                    _lateralArmedMode = AutoFlightLateralMode.None;
-                }
-                else if (_lateralActiveMode == AutoFlightLateralMode.LocStar ||
-                         _lateralActiveMode == AutoFlightLateralMode.Loc)
-                {
+                    if (radioAlt <= minApproachArmRaFt) return;
                     RevertLateralToBasic(isTrkFpa);
+                    RevertVerticalToBasic(isTrkFpa);
+                }
+                else
+                {
+                    if (_lateralArmedMode == AutoFlightLateralMode.Loc)
+                    {
+                        _lateralArmedMode = AutoFlightLateralMode.None;
+                    }
+
+                    DisarmOrRevertVerticalApproach(isTrkFpa);
                 }
 
                 ClearApproachLatchAndTimers();
                 return;
             }
 
-            // 预位 APPR (LOC + G/S)（FCOM DSC-22_30-40-80-10 / 80-20）
-            var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
-            if (radioAlt <= minApproachArmRaFt) return;
-            if (!IsMmrIlsAvailable()) return;
-            if (_verticalActiveMode == AutoFlightVerticalMode.Srs) return;
-            if (_lateralActiveMode != AutoFlightLateralMode.Hdg &&
-                _lateralActiveMode != AutoFlightLateralMode.Trk &&
-                _lateralActiveMode != AutoFlightLateralMode.Nav &&
-                _lateralActiveMode != AutoFlightLateralMode.LocStar &&
-                _lateralActiveMode != AutoFlightLateralMode.Loc)
-            {
-                return;
-            }
+            // 预位 APPR (LOC / G/S 各自独立判定，FCOM DSC-22_30-40-80-10 / 80-20)
+            var locAlreadyEngaged = _lateralActiveMode == AutoFlightLateralMode.LocStar ||
+                                    _lateralActiveMode == AutoFlightLateralMode.Loc;
+            var locAlreadyArmed = _lateralArmedMode == AutoFlightLateralMode.Loc;
+            var armLoc = !locAlreadyEngaged && !locAlreadyArmed && CanArmLoc(radioAlt);
+            var armGs = CanArmGs(radioAlt);
+            if (!armLoc && !armGs) return;
 
-            if (_lateralActiveMode != AutoFlightLateralMode.LocStar &&
-                _lateralActiveMode != AutoFlightLateralMode.Loc)
+            if (armLoc)
             {
                 _lateralArmedMode = AutoFlightLateralMode.Loc;
             }
 
-            _verticalArmedMode = AutoFlightVerticalMode.Gs;
+            if (armGs)
+            {
+                _verticalArmedMode = _verticalArmedMode == AutoFlightVerticalMode.Alt
+                    ? AutoFlightVerticalMode.AltGs
+                    : AutoFlightVerticalMode.Gs;
+            }
+
             LatchIlsTuning();
         }
 
@@ -1061,8 +1058,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             {
                 if (_lateralArmedMode == AutoFlightLateralMode.Loc)
                     _lateralArmedMode = AutoFlightLateralMode.None;
-                if (_verticalArmedMode == AutoFlightVerticalMode.Gs)
-                    _verticalArmedMode = AutoFlightVerticalMode.None;
+                if (IsGsArmed())
+                    DisarmGsOnly();
 
                 if (IsLocEngaged()) RevertLateralToBasic(isTrkFpa);
                 if (IsGsEngaged()) RevertVerticalToBasic(isTrkFpa);
@@ -1197,7 +1194,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             }
 
             // 4. G/S Armed -> G/S*（FCOM: 必须 LOC* 或 LOC 已接通）
-            if (_verticalArmedMode == AutoFlightVerticalMode.Gs &&
+            if (IsGsArmed() &&
                 (_lateralActiveMode == AutoFlightLateralMode.LocStar || _lateralActiveMode == AutoFlightLateralMode.Loc) &&
                 gsValid)
             {
@@ -1261,7 +1258,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 return;
             }
 
-            var gsArmed = _verticalArmedMode == AutoFlightVerticalMode.Gs;
+            var gsArmed = IsGsArmed();
             var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
             var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
             var vsFpm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_VerticalSpeedFeetPerMinute);
@@ -1335,50 +1332,43 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                     _altStarSettleTimer = 0f;
                 }
 
-                if (!gsArmed) _verticalArmedMode = AutoFlightVerticalMode.None;
+                _verticalArmedMode = gsArmed ? AutoFlightVerticalMode.Gs : AutoFlightVerticalMode.None;
                 return;
             }
 
-            if (gsArmed)
-            {
-                _verticalArmedMode = AutoFlightVerticalMode.Gs;
-                return;
-            }
-
-            // ALT 预位条件
+            // ALT 预位条件（若同时预位 G/S，合并为 AltGs 以便 FMA 第二行显示 "ALT G/S"）
+            var shouldArmAlt = false;
             if (_verticalActiveMode == AutoFlightVerticalMode.OpClb ||
                 _verticalActiveMode == AutoFlightVerticalMode.OpDes)
             {
-                _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                shouldArmAlt = true;
             }
             else if (_verticalActiveMode == AutoFlightVerticalMode.Vs)
             {
                 var targetVs = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm);
-                var commandedTowardTarget = (altError > 0f && targetVs > 0) || (altError < 0f && targetVs < 0);
-                _verticalArmedMode = commandedTowardTarget
-                    ? AutoFlightVerticalMode.Alt
-                    : AutoFlightVerticalMode.None;
+                shouldArmAlt = (altError > 0f && targetVs > 0) || (altError < 0f && targetVs < 0);
             }
             else if (_verticalActiveMode == AutoFlightVerticalMode.Fpa)
             {
                 var targetFpa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg);
-                var commandedTowardTarget = (altError > 0f && targetFpa > 0f) || (altError < 0f && targetFpa < 0f);
-                _verticalArmedMode = commandedTowardTarget
-                    ? AutoFlightVerticalMode.Alt
-                    : AutoFlightVerticalMode.None;
+                shouldArmAlt = (altError > 0f && targetFpa > 0f) || (altError < 0f && targetFpa < 0f);
             }
+
+            if (gsArmed && shouldArmAlt)
+                _verticalArmedMode = AutoFlightVerticalMode.AltGs;
+            else if (gsArmed)
+                _verticalArmedMode = AutoFlightVerticalMode.Gs;
+            else if (shouldArmAlt)
+                _verticalArmedMode = AutoFlightVerticalMode.Alt;
             else
-            {
                 _verticalArmedMode = AutoFlightVerticalMode.None;
-            }
         }
 
         private void EnterAltStar(float targetAlt)
         {
             _capturedAltitudeFt = targetAlt;
             _verticalActiveMode = AutoFlightVerticalMode.AltStar;
-            if (_verticalArmedMode != AutoFlightVerticalMode.Gs)
-                _verticalArmedMode = AutoFlightVerticalMode.None;
+            _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.Gs : AutoFlightVerticalMode.None;
             _altStarSettleTimer = 0f;
         }
 
@@ -1412,14 +1402,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 if (targetAlt > currAlt)
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpClb;
-                    if (_verticalArmedMode != AutoFlightVerticalMode.Gs)
-                        _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                    _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
                 }
                 else if (targetAlt < currAlt - 100f)
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpDes;
-                    if (_verticalArmedMode != AutoFlightVerticalMode.Gs)
-                        _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                    _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
                 }
                 else
                 {
@@ -1435,8 +1423,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 if (targetAlt < currAlt)
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpDes;
-                    if (_verticalArmedMode != AutoFlightVerticalMode.Gs)
-                        _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                    _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
                 }
                 else
                 {
@@ -1457,7 +1444,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _autoThrustRequestedMode = AutoThrustRequestedMode.Speed;
 
             // Phase 2: 仅提供 CAT 1 进近能力（Autoland 需飞控支持）
-            if (_verticalArmedMode == AutoFlightVerticalMode.Gs || IsGsEngaged())
+            if (IsGsArmed() || IsGsEngaged())
             {
                 _approachCapability = AutoFlightApproachCapability.Cat1;
             }
@@ -1512,10 +1499,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                    _verticalActiveMode == AutoFlightVerticalMode.Land;
         }
 
+        private bool IsGsArmed()
+        {
+            return _verticalArmedMode == AutoFlightVerticalMode.Gs ||
+                   _verticalArmedMode == AutoFlightVerticalMode.AltGs;
+        }
+
         private bool IsApproachArmedOrEngaged()
         {
             return _lateralArmedMode == AutoFlightLateralMode.Loc ||
-                   _verticalArmedMode == AutoFlightVerticalMode.Gs ||
+                   IsGsArmed() ||
                    IsLocEngaged() ||
                    IsGsEngaged();
         }
@@ -1526,12 +1519,50 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                    _verticalActiveMode == AutoFlightVerticalMode.Land;
         }
 
-        private bool IsMmrIlsAvailable()
+        /// <summary>
+        /// FCOM DSC-22_30-40-80-10/20：预位阶段仅要求 ILS 已调谐（接收机可用），
+        /// 不要求已进入有效波束/距离扇区或位于正航道半平面（BackCourse 仅在捕获判定时拦截）。
+        /// </summary>
+        private bool IsMmrIlsTuned()
         {
             var flags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
-            var isTuned = (flags & (byte)MmrStatusFlags.Tuned) != 0;
-            var isBackCourse = (flags & (byte)MmrStatusFlags.BackCourse) != 0;
-            return isTuned && !isBackCourse;
+            return (flags & (byte)MmrStatusFlags.Tuned) != 0;
+        }
+
+        private bool CanArmLoc(float radioAlt)
+        {
+            if (_ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded)) return false;
+            if (radioAlt <= minApproachArmRaFt) return false;
+            if (!IsMmrIlsTuned()) return false;
+            if (_verticalActiveMode == AutoFlightVerticalMode.Srs) return false;
+
+            return _lateralActiveMode == AutoFlightLateralMode.Hdg ||
+                   _lateralActiveMode == AutoFlightLateralMode.Trk ||
+                   _lateralActiveMode == AutoFlightLateralMode.Nav;
+        }
+
+        private bool CanArmGs(float radioAlt)
+        {
+            if (_ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded)) return false;
+            if (radioAlt <= minApproachArmRaFt) return false;
+            if (!IsMmrIlsTuned()) return false;
+            if (_verticalActiveMode == AutoFlightVerticalMode.Srs) return false;
+
+            return _lateralActiveMode != AutoFlightLateralMode.Rwy &&
+                   _lateralActiveMode != AutoFlightLateralMode.RwyTrk &&
+                   _lateralActiveMode != AutoFlightLateralMode.GaTrk;
+        }
+
+        private void DisarmGsOnly()
+        {
+            if (_verticalArmedMode == AutoFlightVerticalMode.AltGs)
+            {
+                _verticalArmedMode = AutoFlightVerticalMode.Alt;
+            }
+            else if (_verticalArmedMode == AutoFlightVerticalMode.Gs)
+            {
+                _verticalArmedMode = AutoFlightVerticalMode.None;
+            }
         }
 
         private void LatchIlsTuning()
@@ -1584,9 +1615,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private void DisarmOrRevertVerticalApproach(bool isTrkFpa)
         {
-            if (_verticalArmedMode == AutoFlightVerticalMode.Gs)
+            if (IsGsArmed())
             {
-                _verticalArmedMode = AutoFlightVerticalMode.None;
+                DisarmGsOnly();
             }
             else if (IsGsEngaged())
             {

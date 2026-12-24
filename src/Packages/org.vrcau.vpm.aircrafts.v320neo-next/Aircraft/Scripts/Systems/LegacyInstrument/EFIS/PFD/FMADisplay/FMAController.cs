@@ -122,6 +122,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.EFIS.PFD.FMADisplay
             {
                 case AutoFlightVerticalMode.Alt: return "ALT";
                 case AutoFlightVerticalMode.Gs: return "G/S";
+                case AutoFlightVerticalMode.AltGs: return "ALT G/S";
                 case AutoFlightVerticalMode.Clb: return "CLB";
                 case AutoFlightVerticalMode.Des: return "DES";
                 case AutoFlightVerticalMode.OpClb: return "OP CLB";

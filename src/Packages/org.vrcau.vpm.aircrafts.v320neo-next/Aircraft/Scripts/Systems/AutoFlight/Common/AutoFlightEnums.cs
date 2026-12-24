@@ -39,7 +39,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
         Srs = 11,
         Exped = 12,
         Flare = 13,
-        Land = 14
+        Land = 14,
+        AltGs = 15
     }
 
     /// <summary>
