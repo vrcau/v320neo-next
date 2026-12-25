@@ -88,6 +88,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         public float gsEstablishedDevDeg = 0.1333f;
         public float signalLossRevertSec = 1.0f;
 
+        [Header("--- Heading Preselection ---")]
+        public float headingPreselectTimeoutSec = 45.0f;
+
         // Owner 内部状态缓存
         private AutoFlightLateralMode _lateralActiveMode;
         private AutoFlightLateralMode _lateralArmedMode;
@@ -100,6 +103,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private bool _ap1Active;
         private bool _ap2Active;
         private bool _ilsTuningFrozen;
+        private bool _headingWindowDashed;
         private float _capturedAltitudeFt;
         private float _srsTargetSpeedKt;
 
@@ -117,6 +121,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private bool _pubAp2;
         private bool _pubAnyAp;
         private bool _pubIlsTuningFrozen;
+        private bool _pubHeadingWindowDashed;
         private float _pubCapturedAlt;
         private float _pubSrsTargetSpeedKt;
 
@@ -134,6 +139,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private float _pilotOverrideTimer;
         private float _altChangeInhibitTimer;
         private float _altStarSettleTimer;
+        private float _headingPreselectTimer;
         private float _locEstablishedTimer;
         private float _gsStarElapsedTimer;
         private float _locLossTimer;
@@ -214,6 +220,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _altChangeInhibitTimer = Mathf.Max(0f, _altChangeInhibitTimer - dt);
             }
 
+            if (_headingPreselectTimer > 0f)
+            {
+                if (!IsDashedLateralMode(_lateralActiveMode) || IsLandLocked())
+                {
+                    _headingPreselectTimer = 0f;
+                }
+                else
+                {
+                    _headingPreselectTimer = Mathf.Max(0f, _headingPreselectTimer - dt);
+                }
+            }
+
             UpdateTakeoffGoAroundAndGroundLifecycle(dt, grounded);
             EvaluateGuidanceChannelTransition();
 
@@ -251,6 +269,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             switch (cmd)
             {
                 case FcuCommandType.PushHeading:
+                    if (IsDashedLateralMode(_lateralActiveMode) && _headingPreselectTimer > 0f)
+                    {
+                        _headingPreselectTimer = 0f;
+                        return;
+                    }
                     // Phase 1 无 FMS：通过钩子忽略 Managed 请求，保持 Selected 模式与窗口
                     if (!CanEngageManagedLateral()) return;
                     break;
@@ -281,6 +304,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
                 case FcuCommandType.PushVerticalSpeed:
                     HandlePushVerticalSpeed();
+                    break;
+
+                case FcuCommandType.TurnHeading:
+                    HandleTurnHeading();
                     break;
 
                 case FcuCommandType.TurnAltitude:
@@ -342,6 +369,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             }
         }
 
+        private void HandleTurnHeading()
+        {
+            if (IsLandLocked()) return;
+            if (!IsDashedLateralMode(_lateralActiveMode)) return;
+
+            _headingPreselectTimer = headingPreselectTimeoutSec;
+        }
+
         private void HandlePullHeading()
         {
             if (!IsGuidanceChannelActive()) return;
@@ -351,13 +386,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
             var wasLocOrArmed = _lateralArmedMode == AutoFlightLateralMode.Loc || IsLocEngaged();
+            var wasDashed = IsDashedLateralMode(_lateralActiveMode) && _headingPreselectTimer <= 0f;
 
+            if (wasDashed)
+            {
+                SyncHeadingWindowToCurrent(isTrkFpa);
+            }
+
+            _headingPreselectTimer = 0f;
             _lateralActiveMode = isTrkFpa ? AutoFlightLateralMode.Trk : AutoFlightLateralMode.Hdg;
             _lateralArmedMode = AutoFlightLateralMode.None;
 
             if (wasLocOrArmed)
             {
                 DisarmOrRevertVerticalApproach(isTrkFpa);
+                ClearApproachLatchAndTimers();
             }
         }
 
@@ -493,13 +536,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var nextTrkFpa = !_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode, nextTrkFpa);
 
+            // 切换 HDG-V/S <-> TRK-FPA 时将目标值同步为目标模式对应的当前磁航迹/磁航向
+            SyncHeadingWindowToCurrent(nextTrkFpa);
+
             if (nextTrkFpa)
             {
                 if (_lateralActiveMode == AutoFlightLateralMode.Hdg)
                 {
-                    var track = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg);
-                    _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
-                        NormalizeDegInt(track));
                     _lateralActiveMode = AutoFlightLateralMode.Trk;
                 }
 
@@ -515,9 +558,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             {
                 if (_lateralActiveMode == AutoFlightLateralMode.Trk)
                 {
-                    var hdg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
-                    _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
-                        NormalizeDegInt(hdg));
                     _lateralActiveMode = AutoFlightLateralMode.Hdg;
                 }
 
@@ -528,6 +568,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                     _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm, vsFpm);
                     _verticalActiveMode = AutoFlightVerticalMode.Vs;
                 }
+            }
+
+            if (IsDashedLateralMode(_lateralActiveMode) && !IsLandLocked() && _headingPreselectTimer > 0f)
+            {
+                _headingPreselectTimer = headingPreselectTimeoutSec;
             }
         }
 
@@ -704,6 +749,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             if (!nowActive)
             {
+                if (IsDashedLateralMode(_lateralActiveMode) && _headingPreselectTimer <= 0f)
+                {
+                    var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
+                    SyncHeadingWindowToCurrent(isTrkFpa);
+                }
+                _headingPreselectTimer = 0f;
+
                 // 双 FD 全关且无 AP 接通：彻底复位全部方式并将 A/THR 回退到 SPEED
                 _lateralActiveMode = AutoFlightLateralMode.None;
                 _lateralArmedMode = AutoFlightLateralMode.None;
@@ -735,11 +787,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             if (_lateralActiveMode == AutoFlightLateralMode.None)
             {
-                var refDeg = isTrkFpa
-                    ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg)
-                    : _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
-                _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
-                    NormalizeDegInt(refDeg));
+                SyncHeadingWindowToCurrent(isTrkFpa);
+                _headingPreselectTimer = 0f;
                 _lateralActiveMode = isTrkFpa ? AutoFlightLateralMode.Trk : AutoFlightLateralMode.Hdg;
                 _lateralArmedMode = AutoFlightLateralMode.None;
             }
@@ -951,8 +1000,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _lateralArmedMode = AutoFlightLateralMode.None;
             _approachCapability = AutoFlightApproachCapability.None;
             _ilsTuningFrozen = false;
+            _headingWindowDashed = false;
             _capturedAltitudeFt = 0f;
             _altStarSettleTimer = 0f;
+            _headingPreselectTimer = 0f;
             ClearApproachLatchAndTimers();
 
             if (_lateralActiveMode != AutoFlightLateralMode.Hdg)
@@ -1016,12 +1067,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private void ClearAllModesAndApproach()
         {
+            if (IsDashedLateralMode(_lateralActiveMode) && _headingPreselectTimer <= 0f)
+            {
+                var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
+                SyncHeadingWindowToCurrent(isTrkFpa);
+            }
+            _headingPreselectTimer = 0f;
+
             _lateralActiveMode = AutoFlightLateralMode.None;
             _lateralArmedMode = AutoFlightLateralMode.None;
             _verticalActiveMode = AutoFlightVerticalMode.None;
             _verticalArmedMode = AutoFlightVerticalMode.None;
             _approachCapability = AutoFlightApproachCapability.None;
             _ilsTuningFrozen = false;
+            _headingWindowDashed = false;
             _capturedAltitudeFt = 0f;
             _altStarSettleTimer = 0f;
             _isSrsGoAround = false;
@@ -1173,6 +1232,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                     _lateralActiveMode = AutoFlightLateralMode.LocStar;
                     _lateralArmedMode = AutoFlightLateralMode.None;
                     _locEstablishedTimer = 0f;
+                    _headingPreselectTimer = 0f;
                 }
             }
             // 3. LOC* -> LOC
@@ -1234,6 +1294,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _verticalActiveMode = AutoFlightVerticalMode.Land;
                 _lateralArmedMode = AutoFlightLateralMode.None;
                 _verticalArmedMode = AutoFlightVerticalMode.None;
+                _headingPreselectTimer = 0f;
             }
         }
 
@@ -1477,6 +1538,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             }
 
             _fdValidFlags = flags;
+
+            if (!IsDashedLateralMode(_lateralActiveMode) || IsLandLocked())
+            {
+                _headingPreselectTimer = 0f;
+            }
+            _headingWindowDashed = IsDashedLateralMode(_lateralActiveMode) && _headingPreselectTimer <= 0f;
         }
 
         #endregion
@@ -1589,13 +1656,26 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _gsLossTimer = 0f;
         }
 
-        private void RevertLateralToBasic(bool isTrkFpa)
+        private static bool IsDashedLateralMode(AutoFlightLateralMode mode)
+        {
+            return mode != AutoFlightLateralMode.None &&
+                   mode != AutoFlightLateralMode.Hdg &&
+                   mode != AutoFlightLateralMode.Trk;
+        }
+
+        private void SyncHeadingWindowToCurrent(bool isTrkFpa)
         {
             var refDeg = isTrkFpa
                 ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg)
                 : _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
                 NormalizeDegInt(refDeg));
+        }
+
+        private void RevertLateralToBasic(bool isTrkFpa)
+        {
+            SyncHeadingWindowToCurrent(isTrkFpa);
+            _headingPreselectTimer = 0f;
             _lateralActiveMode = isTrkFpa ? AutoFlightLateralMode.Trk : AutoFlightLateralMode.Hdg;
             _lateralArmedMode = AutoFlightLateralMode.None;
             _locEstablishedTimer = 0f;
@@ -1687,6 +1767,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap1Active = false;
             _ap2Active = false;
             _ilsTuningFrozen = false;
+            _headingWindowDashed = false;
             _capturedAltitudeFt = 0f;
             _srsTargetSpeedKt = 0f;
             _srsBaseV2Kt = 0f;
@@ -1701,6 +1782,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _pilotOverrideTimer = 0f;
             _altChangeInhibitTimer = 0f;
             _altStarSettleTimer = 0f;
+            _headingPreselectTimer = 0f;
             ClearApproachLatchAndTimers();
         }
 
@@ -1717,6 +1799,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap1Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
             _ap2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
             _ilsTuningFrozen = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen);
+            _headingWindowDashed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed);
             _capturedAltitudeFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt);
             _srsTargetSpeedKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt);
 
@@ -1732,9 +1815,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _pubAp2 = _ap2Active;
             _pubAnyAp = _ap1Active || _ap2Active;
             _pubIlsTuningFrozen = _ilsTuningFrozen;
+            _pubHeadingWindowDashed = _headingWindowDashed;
             _pubCapturedAlt = _capturedAltitudeFt;
             _pubSrsTargetSpeedKt = _srsTargetSpeedKt;
             _hasPublished = true;
+
+            _headingPreselectTimer = (IsDashedLateralMode(_lateralActiveMode) && !_headingWindowDashed && !IsLandLocked())
+                ? headingPreselectTimeoutSec
+                : 0f;
+            if (IsApproachArmedOrEngaged() && !_hasLatchedIlsTuning)
+            {
+                LatchIlsTuning();
+            }
         }
 
         private void PublishIfChanged(bool force)
@@ -1821,6 +1913,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             {
                 _pubIlsTuningFrozen = _ilsTuningFrozen;
                 _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen, _ilsTuningFrozen);
+            }
+
+            if (doForce || _pubHeadingWindowDashed != _headingWindowDashed)
+            {
+                _pubHeadingWindowDashed = _headingWindowDashed;
+                _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed, _headingWindowDashed);
             }
 
             if (doForce || !Mathf.Approximately(_pubCapturedAlt, _capturedAltitudeFt))
