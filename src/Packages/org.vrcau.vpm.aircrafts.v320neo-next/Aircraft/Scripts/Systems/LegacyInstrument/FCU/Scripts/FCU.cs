@@ -99,6 +99,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
         public int TargetVsFpm => _isBusReady ? _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm) : DefaultVsFpm;
         public float TargetFpaDeg => _isBusReady ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg) : DefaultFpaDeg;
         public bool IsTrkFpaMode => _isBusReady && _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
+        public bool IsHeadingWindowDashed => _isBusReady && _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed);
 
         public bool IsAp1Active => _isBusReady && _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
         public bool IsAp2Active => _isBusReady && _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
@@ -174,6 +175,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode, nameof(_OnDisplayStateChanged));
             _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode, nameof(_OnDisplayStateChanged));
             _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode, nameof(_OnDisplayStateChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed, nameof(_OnDisplayStateChanged));
 
             UpdateFCUDisplay();
         }
@@ -260,7 +262,28 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
         public void TurnHeadingKnob(float delta)
         {
             if (!_isBusReady) return;
-            var next = (TargetHeadingOrTrackDeg + Mathf.RoundToInt(delta)) % 360;
+
+            var latActive = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
+            if (latActive == AutoFlightLateralMode.Land || latActive == AutoFlightLateralMode.RollOut)
+            {
+                return;
+            }
+
+            int baseDeg;
+            if (IsHeadingWindowDashed)
+            {
+                var currDeg = IsTrkFpaMode
+                    ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg)
+                    : _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
+                baseDeg = Mathf.RoundToInt(currDeg) % 360;
+                if (baseDeg < 0) baseDeg += 360;
+            }
+            else
+            {
+                baseDeg = TargetHeadingOrTrackDeg;
+            }
+
+            var next = (baseDeg + Mathf.RoundToInt(delta)) % 360;
             if (next < 0) next += 360;
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg, next);
             _SendFcuCommand(FcuCommandType.TurnHeading);
@@ -368,15 +391,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             var isMach = IsMachMode;
             var isTrkFpa = IsTrkFpaMode;
             var verticalMode = (AutoFlightVerticalMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
+            var lateralActive = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
+            var lateralArmed = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode));
+            var isHeadingDashed = IsHeadingWindowDashed;
             var isAp1On = IsAp1Active;
             var isAp2On = IsAp2Active;
             var isAthrOn = IsAthrActive;
 
-            // Phase 1 无 FMS Managed 模式，窗口始终显示 Selected 数值
+            // Phase 1 无 FMS Managed 模式，速度窗口始终显示 Selected 数值
             var spdStr = isMach ? TargetMach.ToString("F2") : TargetSpeedKt.ToString("D3");
             SetText(SpeedTextTMP, SpeedText, spdStr);
 
-            var hdgStr = TargetHeadingOrTrackDeg.ToString("D3");
+            var hdgStr = isHeadingDashed ? "---" : TargetHeadingOrTrackDeg.ToString("D3");
             SetText(HeadingTextTMP, HeadingText, hdgStr);
 
             var altStr = TargetAltitudeFt.ToString("D5");
@@ -405,7 +431,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
 
             SetActiveSafe(HeadingModeIndicate, !isTrkFpa);
             SetActiveSafe(TrackModeIndicate, isTrkFpa);
-            SetActiveSafe(HeadingManagedIndicate, false);
+            var isLatManagedDotOn = lateralActive == AutoFlightLateralMode.Nav || lateralArmed == AutoFlightLateralMode.Nav;
+            SetActiveSafe(HeadingManagedIndicate, isLatManagedDotOn);
 
             SetActiveSafe(VerticalSpeedManagedIndicate, false);
             SetActiveSafe(VerticalSpeedModeIndicate, !isTrkFpa);

@@ -110,6 +110,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
 
                 case IdHeadingKnob:
                     string latLabel = fcu.IsTrkFpaMode ? "TRK " : "HDG ";
+                    if (fcu.IsHeadingWindowDashed) return latLabel + "---";
                     return latLabel + fcu.TargetHeadingOrTrackDeg.ToString("000") + "° (SELECTED)";
 
                 case IdAltitudeKnob:

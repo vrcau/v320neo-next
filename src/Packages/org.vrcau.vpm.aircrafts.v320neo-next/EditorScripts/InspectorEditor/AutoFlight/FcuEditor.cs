@@ -43,6 +43,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             int targetSpd = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt];
             float targetMach = floats[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedMach];
             bool isTrkFpa = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode];
+            bool hdgDashed = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed];
             int targetHdg = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg];
             int targetAlt = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt];
             bool isAltStep100 = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100];
@@ -78,7 +79,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
 
             EditorGUILayout.LabelField(
                 $"SPD: {(isMach ? $"M{targetMach:F2}" : $"{targetSpd} KT")} | " +
-                $"{(isTrkFpa ? "TRK" : "HDG")}: {targetHdg:D3}° | " +
+                $"{(isTrkFpa ? "TRK" : "HDG")}: {(hdgDashed ? "---" : $"{targetHdg:D3}°")} | " +
                 $"ALT: {targetAlt:D5} FT | " +
                 $"V/S: {targetVs:+0000;-0000;+0000} | FPA: {targetFpa:+0.0;-0.0;+0.0}°"
             );
