@@ -23,6 +23,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         [UdonSynced] private bool _ap1Active;
         [UdonSynced] private bool _ap2Active;
         [UdonSynced] private bool _ilsTuningFrozen;
+        [UdonSynced] private bool _headingWindowDashed;
         [UdonSynced] private float _capturedAltitudeFt;
         [UdonSynced] private float _srsTargetSpeedKt;
 
@@ -52,6 +53,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 nameof(_OnSubscribedValueChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen,
                 nameof(_OnSubscribedValueChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed,
+                nameof(_OnSubscribedValueChanged));
             _SubscribeFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt,
                 nameof(_OnSubscribedValueChanged));
             _SubscribeFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt,
@@ -74,6 +77,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap1Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
             _ap2Active = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
             _ilsTuningFrozen = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen);
+            _headingWindowDashed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed);
             _capturedAltitudeFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt);
             _srsTargetSpeedKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt);
             RequestSerialization();
@@ -94,6 +98,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active, _ap1Active);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active, _ap2Active);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen, _ilsTuningFrozen);
+            _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed, _headingWindowDashed);
             _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_CapturedAltitudeFt, _capturedAltitudeFt);
             _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt, _srsTargetSpeedKt);
 

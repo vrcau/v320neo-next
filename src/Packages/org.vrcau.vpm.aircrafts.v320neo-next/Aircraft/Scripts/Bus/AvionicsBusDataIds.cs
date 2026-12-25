@@ -350,6 +350,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoFlight_Sync_Ap2Active,
         // FCOM: 进近模式接通且低于 700ft RA 时冻结 MMR LS 调谐选择
         V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen,
+        // FCOM: 横向非 HDG/TRK 方式（LOC*/LOC/LAND/NAV 等）且未预选航向时，FCU 航向窗显示 "---"
+        V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed,
 
         // Avionics Bus
         Count
