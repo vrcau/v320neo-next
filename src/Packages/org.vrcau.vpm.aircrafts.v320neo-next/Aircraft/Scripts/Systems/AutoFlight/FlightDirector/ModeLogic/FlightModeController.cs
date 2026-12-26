@@ -33,6 +33,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         public float altStarSettleBandFt = 50f;
         public float altStarSettleTimeSec = 1.5f;
         public float altChangeCaptureInhibitSec = 3.0f;
+        public float altArmUnlockDeltaFt = 250f;
 
         [Header("--- AP Engagement & Protection ---")]
         public float minAirborneTimeForApSec = 2.0f;
@@ -139,6 +140,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private float _pilotOverrideTimer;
         private float _altChangeInhibitTimer;
         private float _altStarSettleTimer;
+        private bool _altArmUnlocked = true;
         private float _headingPreselectTimer;
         private float _locEstablishedTimer;
         private float _gsStarElapsedTimer;
@@ -363,6 +365,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpClb;
                     _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                    _altArmUnlocked = true;
                     _isSrsGoAround = false;
                     _srsTargetSpeedKt = 0f;
                 }
@@ -432,6 +435,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _capturedAltitudeFt = targetAlt;
                 _verticalActiveMode = AutoFlightVerticalMode.Alt;
                 _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.Gs : AutoFlightVerticalMode.None;
+                _altArmUnlocked = false;
             }
             else
             {
@@ -440,6 +444,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                     ? AutoFlightVerticalMode.OpClb
                     : AutoFlightVerticalMode.OpDes;
                 _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
+                _altArmUnlocked = true;
             }
         }
 
@@ -463,6 +468,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 SyncVerticalWindowToCurrent(isTrkFpa);
             }
 
+            _capturedAltitudeFt = 0f;
+            _altStarSettleTimer = 0f;
             _gsStarElapsedTimer = 0f;
             _gsLossTimer = 0f;
             _isSrsGoAround = false;
@@ -486,6 +493,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm, 0);
             _WriteAndNotifyFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg, 0f);
+            _capturedAltitudeFt = 0f;
+            _altStarSettleTimer = 0f;
             _gsStarElapsedTimer = 0f;
             _gsLossTimer = 0f;
             _isSrsGoAround = false;
@@ -500,10 +509,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             // FCOM: 修改 FCU 预选高度后的 3s 内抑制 ALT* 接通
             _altChangeInhibitTimer = altChangeCaptureInhibitSec;
 
-            // ALT 保持期间仅改预选高度窗，不动 _capturedAltitudeFt
-            if (_verticalActiveMode == AutoFlightVerticalMode.Alt) return;
-
             var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+
+            // ALT 保持期间仅改预选高度窗，不动 _capturedAltitudeFt；若改动高度则解锁 ALT 预位
+            if (_verticalActiveMode == AutoFlightVerticalMode.Alt)
+            {
+                _altArmUnlocked = Mathf.Abs(targetAlt - _capturedAltitudeFt) >= 1f;
+                return;
+            }
+
+            _altArmUnlocked = true;
+
             var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
             var isTrkFpa = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
 
@@ -764,6 +780,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _approachCapability = AutoFlightApproachCapability.None;
                 _ilsTuningFrozen = false;
                 _capturedAltitudeFt = 0f;
+                _altArmUnlocked = true;
                 _isSrsGoAround = false;
                 _srsAccelAltFt = 0f;
                 _srsTargetSpeedKt = 0f;
@@ -796,6 +813,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             if (_verticalActiveMode == AutoFlightVerticalMode.None)
             {
                 SyncVerticalWindowToCurrent(isTrkFpa);
+                var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+                var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
+                _altArmUnlocked = Mathf.Abs(targetAlt - currAlt) > altArmUnlockDeltaFt;
                 _verticalActiveMode = isTrkFpa ? AutoFlightVerticalMode.Fpa : AutoFlightVerticalMode.Vs;
             }
         }
@@ -930,6 +950,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                         _srsTargetSpeedKt = ComputeSrsToTargetSpeedKt(false);
                         _capturedAltitudeFt = 0f;
                         _altStarSettleTimer = 0f;
+                        _altArmUnlocked = true;
                         _verticalArmedMode = selectedAlt > _srsAccelAltFt
                             ? AutoFlightVerticalMode.OpClb
                             : AutoFlightVerticalMode.Alt;
@@ -971,6 +992,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpClb;
                     _verticalArmedMode = AutoFlightVerticalMode.Alt;
+                    _altArmUnlocked = true;
                     _isSrsGoAround = false;
                     _srsTargetSpeedKt = 0f;
                 }
@@ -1016,6 +1038,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             _verticalActiveMode = AutoFlightVerticalMode.Srs;
             _isSrsGoAround = true;
+            _altArmUnlocked = true;
             _srsAccelAltFt = currAlt + goAroundAccelHeightFt;
             _srsTargetSpeedKt = ComputeSrsGaTargetSpeedKt();
             _verticalArmedMode = selectedAlt > _srsAccelAltFt
@@ -1083,6 +1106,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _headingWindowDashed = false;
             _capturedAltitudeFt = 0f;
             _altStarSettleTimer = 0f;
+            _altArmUnlocked = true;
             _isSrsGoAround = false;
             _srsAccelAltFt = 0f;
             _srsTargetSpeedKt = 0f;
@@ -1324,6 +1348,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
             var vsFpm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_VerticalSpeedFeetPerMinute);
             var altError = targetAlt - currAlt;
+            // FCOM DSC-22_30-40-50-10 L2: 偏离 FCU 选定高度超过 250 ft 时解锁 ALT 预位
+            if (_verticalActiveMode != AutoFlightVerticalMode.Alt &&
+                Mathf.Abs(altError) > altArmUnlockDeltaFt)
+            {
+                _altArmUnlocked = true;
+            }
             var isCaptureInhibited = _altChangeInhibitTimer > 0f;
             var captureLeadFt = ComputeCaptureLeadFt(vsFpm);
 
@@ -1354,10 +1384,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
                 var commandedTowardTarget = (altError > 0f && commandedDir > 0f) ||
                                             (altError < 0f && commandedDir < 0f);
+                var canArmAlt = _altArmUnlocked && commandedTowardTarget;
                 var approaching = (altError > 0f && vsFpm > 30f) ||
                                   (altError < 0f && vsFpm < -30f);
 
-                if (!isCaptureInhibited && commandedTowardTarget && approaching && Mathf.Abs(altError) <= captureLeadFt)
+                if (!isCaptureInhibited && canArmAlt && approaching && Mathf.Abs(altError) <= captureLeadFt)
                 {
                     EnterAltStar(targetAlt);
                     return;
@@ -1391,6 +1422,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.Alt;
                     _altStarSettleTimer = 0f;
+                    _altArmUnlocked = false;
                 }
 
                 _verticalArmedMode = gsArmed ? AutoFlightVerticalMode.Gs : AutoFlightVerticalMode.None;
@@ -1407,12 +1439,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             else if (_verticalActiveMode == AutoFlightVerticalMode.Vs)
             {
                 var targetVs = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm);
-                shouldArmAlt = (altError > 0f && targetVs > 0) || (altError < 0f && targetVs < 0);
+                shouldArmAlt = _altArmUnlocked && ((altError > 0f && targetVs > 0) || (altError < 0f && targetVs < 0));
             }
             else if (_verticalActiveMode == AutoFlightVerticalMode.Fpa)
             {
                 var targetFpa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg);
-                shouldArmAlt = (altError > 0f && targetFpa > 0f) || (altError < 0f && targetFpa < 0f);
+                shouldArmAlt = _altArmUnlocked && ((altError > 0f && targetFpa > 0f) || (altError < 0f && targetFpa < 0f));
             }
 
             if (gsArmed && shouldArmAlt)
@@ -1464,11 +1496,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpClb;
                     _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
+                    _altArmUnlocked = true;
                 }
                 else if (targetAlt < currAlt - 100f)
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpDes;
                     _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
+                    _altArmUnlocked = true;
                 }
                 else
                 {
@@ -1485,6 +1519,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 {
                     _verticalActiveMode = AutoFlightVerticalMode.OpDes;
                     _verticalArmedMode = IsGsArmed() ? AutoFlightVerticalMode.AltGs : AutoFlightVerticalMode.Alt;
+                    _altArmUnlocked = true;
                 }
                 else
                 {
@@ -1685,6 +1720,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private void RevertVerticalToBasic(bool isTrkFpa)
         {
             SyncVerticalWindowToCurrent(isTrkFpa);
+            var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+            var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
+            _altArmUnlocked = Mathf.Abs(targetAlt - currAlt) > altArmUnlockDeltaFt;
             _verticalActiveMode = isTrkFpa ? AutoFlightVerticalMode.Fpa : AutoFlightVerticalMode.Vs;
             _verticalArmedMode = AutoFlightVerticalMode.None;
             _capturedAltitudeFt = 0f;
@@ -1782,6 +1820,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _pilotOverrideTimer = 0f;
             _altChangeInhibitTimer = 0f;
             _altStarSettleTimer = 0f;
+            _altArmUnlocked = true;
             _headingPreselectTimer = 0f;
             ClearApproachLatchAndTimers();
         }
@@ -1823,6 +1862,24 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _headingPreselectTimer = (IsDashedLateralMode(_lateralActiveMode) && !_headingWindowDashed && !IsLandLocked())
                 ? headingPreselectTimeoutSec
                 : 0f;
+
+            var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+            if (_verticalActiveMode == AutoFlightVerticalMode.Alt)
+            {
+                _altArmUnlocked = Mathf.Abs(targetAlt - _capturedAltitudeFt) >= 1f;
+            }
+            else if (_verticalActiveMode == AutoFlightVerticalMode.Vs || _verticalActiveMode == AutoFlightVerticalMode.Fpa)
+            {
+                var currAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
+                _altArmUnlocked = _verticalArmedMode == AutoFlightVerticalMode.Alt ||
+                                  _verticalArmedMode == AutoFlightVerticalMode.AltGs ||
+                                  Mathf.Abs(targetAlt - currAlt) > altArmUnlockDeltaFt;
+            }
+            else
+            {
+                _altArmUnlocked = true;
+            }
+
             if (IsApproachArmedOrEngaged() && !_hasLatchedIlsTuning)
             {
                 LatchIlsTuning();
