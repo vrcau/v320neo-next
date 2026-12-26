@@ -24,7 +24,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
         [Tooltip("Mirrored/superseded by CockpitControlRegistry.proxyLayer (VRChat custom layers 22-31).")]
         public int proxyLayer = 30;
         public float maxInteractDistance = 2.0f;
-        public float scrollCooldown = 0.04f;
         public float shiftScrollMultiplier = 10f;
         public float dragSensitivity = 0.015f;
         public float discreteDragThreshold = 0.15f;
@@ -42,7 +41,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
         [NonSerialized] private int _lockedIndex = -1;
         [NonSerialized] private bool _isDraggingAxis;
         [NonSerialized] private float _dragAccum;
-        [NonSerialized] private float _lastScrollTime;
         [NonSerialized] private string _lastHudValue = "";
 
         private void Start()
@@ -221,14 +219,13 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Desktop
             }
 
             float scroll = Input.GetAxis("Mouse ScrollWheel");
-            if (Mathf.Abs(scroll) > 0.01f && Time.time - _lastScrollTime >= scrollCooldown)
+            if (Mathf.Abs(scroll) > 0.01f)
             {
                 if (kind == CockpitControlKinds.MultiSwitch ||
                     kind == CockpitControlKinds.RotaryEncoder ||
                     kind == CockpitControlKinds.PushPullKnob ||
                     kind == CockpitControlKinds.AxisLever)
                 {
-                    _lastScrollTime = Time.time;
                     float mult = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) ? shiftScrollMultiplier : 1f;
                     byte action = scroll > 0f ? CockpitControlActions.Increment : CockpitControlActions.Decrement;
                     registry._ExecuteAction(idx, action, mult);
