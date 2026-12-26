@@ -71030,10 +71030,10 @@ MonoBehaviour:
   maxVerticalAccelG: 0.15
   altHoldKp: 3
   altHoldMaxVsFpm: 1000
-  altStarDecelG: 0.08
+  altStarDecelG: 0.14
   altStarMaxAccelG: 0.25
-  altStarMinSlopeKp: 4
-  altStarMaxVsFpm: 4000
+  altStarMinSlopeKp: 10
+  altStarMaxVsFpm: 4500
   speedToFpaKp: 0.45
   speedToFpaKi: 0.05
   speedToFpaKd: 0.15
@@ -87473,14 +87473,15 @@ MonoBehaviour:
   _udonSharpBackingUdonBehaviour: {fileID: 450273578392239905}
   _avionicsBus: {fileID: 0}
   altImmediateHoldBandFt: 100
-  altCaptureDecelG: 0.08
-  altCaptureResponseTimeSec: 3.5
-  minCaptureLeadFt: 100
-  maxCaptureLeadFt: 1500
+  altCaptureDecelG: 0.14
+  altCaptureSlopeKp: 10
+  altCaptureResponseTimeSec: 0.8
+  minCaptureLeadFt: 30
+  maxCaptureLeadFt: 1200
   altStarExitDeltaFt: 250
-  altLockBandFt: 40
-  altLockMaxVsFpm: 150
-  altStarSettleBandFt: 50
+  altLockBandFt: 25
+  altLockMaxVsFpm: 200
+  altStarSettleBandFt: 30
   altStarSettleTimeSec: 1.5
   altChangeCaptureInhibitSec: 3
   altArmUnlockDeltaFt: 250
