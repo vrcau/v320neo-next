@@ -87529,6 +87529,7 @@ MonoBehaviour:
   gsEstablishedMinTimeSec: 15
   gsEstablishedDevDeg: 0.1333
   signalLossRevertSec: 1
+  headingPreselectTimeoutSec: 45
 --- !u!114 &450273578392239905
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -103406,11 +103407,12 @@ MonoBehaviour:
   _udonSharpBackingUdonBehaviour: {fileID: 8322578075948929356}
   _avionicsBus: {fileID: 0}
   headingToBankKp: 1.2
+  headingCaptureTimeConstantSec: 3.5
   maxBankAngleDeg: 25
   lowSpeedMaxBankAngleDeg: 18
   bankLimitLowTasKt: 160
   bankLimitHighTasKt: 220
-  maxBankRateDegPerSec: 4
+  maxBankRateDegPerSec: 5
   locCrossTrackKp: 0.12
   locCrossTrackKi: 0.008
   locMaxIntegratorDeg: 5
@@ -128513,7 +128515,6 @@ MonoBehaviour:
   hudController: {fileID: 302002720672362379}
   proxyLayer: 30
   maxInteractDistance: 2
-  scrollCooldown: 0.04
   shiftScrollMultiplier: 10
   dragSensitivity: 0.015
   discreteDragThreshold: 0.15

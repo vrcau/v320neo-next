@@ -13,13 +13,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Lateral
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public sealed class LateralGuidanceLaw : AbstractAvionicsBusClient
     {
+        private const float GravityMps2 = 9.80665f;
+
         [Header("--- Heading / Track Gains ---")]
         public float headingToBankKp = 1.2f;
+        public float headingCaptureTimeConstantSec = 3.5f;
         public float maxBankAngleDeg = 25f;
         public float lowSpeedMaxBankAngleDeg = 18f;
         public float bankLimitLowTasKt = 160f;
         public float bankLimitHighTasKt = 220f;
-        public float maxBankRateDegPerSec = 4.0f;
+        public float maxBankRateDegPerSec = 5.0f;
 
         [Header("--- ILS Localizer (LOC* / LOC / LAND) ---")]
         public float locCrossTrackKp = 0.12f;
@@ -76,7 +79,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Lateral
                 var speedT = Mathf.InverseLerp(bankLimitLowTasKt, bankLimitHighTasKt, tasKt);
                 var bankLimitDeg = Mathf.Lerp(lowSpeedMaxBankAngleDeg, maxBankAngleDeg, speedT);
 
-                var rawTargetBank = Mathf.Clamp(angleErrorDeg * headingToBankKp, -bankLimitDeg, bankLimitDeg);
+                var tasMps = Mathf.Max(tasKt / UnitConverterUtils.MetersPerSecondToKnots, 45f);
+                var captureTauSec = Mathf.Max(headingCaptureTimeConstantSec, 1.5f);
+                var desiredTurnRateRadPerSec = (angleErrorDeg * Mathf.Deg2Rad) / captureTauSec;
+                var rawTargetBank = Mathf.Clamp(
+                    Mathf.Atan(tasMps * desiredTurnRateRadPerSec / GravityMps2) * Mathf.Rad2Deg,
+                    -bankLimitDeg,
+                    bankLimitDeg
+                );
                 _lastTargetBankDeg = Mathf.MoveTowards(_lastTargetBankDeg, rawTargetBank, maxBankRateDegPerSec * dt);
                 _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_LocCrossTrackM, 0f);
                 return _lastTargetBankDeg;
