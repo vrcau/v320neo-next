@@ -33,10 +33,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         public float altHoldMaxVsFpm = 1000f;
 
         [Header("--- ALT* Capture Loop ---")]
-        public float altStarDecelG = 0.08f;
+        public float altStarDecelG = 0.14f;
         public float altStarMaxAccelG = 0.25f;
-        public float altStarMinSlopeKp = 4.0f;
-        public float altStarMaxVsFpm = 4000f;
+        public float altStarMinSlopeKp = 10.0f;
+        public float altStarMaxVsFpm = 4500f;
 
         [Header("--- OP CLB / OP DES (Pitch-for-Speed) ---")]
         public float speedToFpaKp = 0.45f;
@@ -78,6 +78,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         private float _lastTargetPitchDeg;
         private float _lastTargetFpaDeg;
         private float _filteredEffectiveAoA;
+        private float _altStarEntrySign;
+        private float _altStarEntryCapVsFpm;
 
         public void ResetLaw(float currentPitchDeg, float currentFpaDeg, float currentVsFpm)
         {
@@ -89,6 +91,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             _lastTargetPitchDeg = currentPitchDeg;
             _lastTargetFpaDeg = currentFpaDeg;
             _filteredEffectiveAoA = currentPitchDeg - currentFpaDeg;
+            _altStarEntrySign = 0f;
+            _altStarEntryCapVsFpm = altStarMaxVsFpm;
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM, 0f);
         }
 
@@ -121,6 +125,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                 var wasGsFamily = IsGsFamily(_lastMode);
                 var isGsFamily = IsGsFamily(mode);
                 _lastMode = mode;
+
+                if (mode == AutoFlightVerticalMode.AltStar)
+                {
+                    _altStarEntrySign = currVsFpm >= 0f ? 1f : -1f;
+                    _altStarEntryCapVsFpm = Mathf.Max(Mathf.Abs(currVsFpm), altHoldMaxVsFpm);
+                }
+                else
+                {
+                    _altStarEntrySign = 0f;
+                    _altStarEntryCapVsFpm = altStarMaxVsFpm;
+                }
 
                 if (!(wasGsFamily && isGsFamily))
                 {
@@ -177,11 +192,33 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
 
                 case AutoFlightVerticalMode.AltStar:
                     debugAltErrorFt = capturedAlt - currAlt;
-                    var decelFtPerSec2 = altStarDecelG * GravityMps2 * UnitConverterUtils.FeetPerMeter;
-                    var brakingVsFpm = Mathf.Sign(debugAltErrorFt) *
-                                       Mathf.Sqrt(2f * decelFtPerSec2 * Mathf.Abs(debugAltErrorFt)) * 60f;
-                    var linearVsFpm = debugAltErrorFt * altStarMinSlopeKp;
-                    var chosenVsFpm = Mathf.Abs(brakingVsFpm) < Mathf.Abs(linearVsFpm) ? brakingVsFpm : linearVsFpm;
+                    var absAltErrFt = Mathf.Abs(debugAltErrorFt);
+                    var decelFtPerSec2 = Mathf.Max(altStarDecelG, 0.04f) * GravityMps2 * UnitConverterUtils.FeetPerMeter;
+                    var tauSec = 60f / Mathf.Max(altStarMinSlopeKp, 1f);
+                    var kneeAltFt = decelFtPerSec2 * tauSec * tauSec;
+
+                    float chosenVsFpm;
+                    if (absAltErrFt <= kneeAltFt)
+                    {
+                        chosenVsFpm = debugAltErrorFt * altStarMinSlopeKp;
+                    }
+                    else
+                    {
+                        var vsFps = Mathf.Sqrt(Mathf.Max(
+                            0f,
+                            2f * decelFtPerSec2 * absAltErrFt - decelFtPerSec2 * decelFtPerSec2 * tauSec * tauSec
+                        ));
+                        chosenVsFpm = Mathf.Sign(debugAltErrorFt) * vsFps * 60f;
+                    }
+
+                    // 避免因 altCaptureResponseTimeSec 提前量导致刚进入 ALT* 时短暂反向加速垂直速率
+                    if (_altStarEntrySign != 0f &&
+                        chosenVsFpm * _altStarEntrySign > 0f &&
+                        Mathf.Abs(chosenVsFpm) > _altStarEntryCapVsFpm)
+                    {
+                        chosenVsFpm = _altStarEntrySign * _altStarEntryCapVsFpm;
+                    }
+
                     chosenVsFpm = Mathf.Clamp(chosenVsFpm, -altStarMaxVsFpm, altStarMaxVsFpm);
 
                     var altStarMaxVsRate = altStarMaxAccelG * GravityMps2 * UnitConverterUtils.FeetPerMeter * 60f;

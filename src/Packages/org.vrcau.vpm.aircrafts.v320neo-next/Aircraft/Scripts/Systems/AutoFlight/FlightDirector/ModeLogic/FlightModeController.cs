@@ -23,14 +23,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
     {
         [Header("--- Altitude Capture ---")]
         public float altImmediateHoldBandFt = 100f;
-        public float altCaptureDecelG = 0.08f;
-        public float altCaptureResponseTimeSec = 3.5f;
-        public float minCaptureLeadFt = 100f;
-        public float maxCaptureLeadFt = 1500f;
+        public float altCaptureDecelG = 0.14f;
+        public float altCaptureSlopeKp = 10.0f;
+        public float altCaptureResponseTimeSec = 0.8f;
+        public float minCaptureLeadFt = 30f;
+        public float maxCaptureLeadFt = 1200f;
         public float altStarExitDeltaFt = 250f;
-        public float altLockBandFt = 40f;
-        public float altLockMaxVsFpm = 150f;
-        public float altStarSettleBandFt = 50f;
+        public float altLockBandFt = 25f;
+        public float altLockMaxVsFpm = 200f;
+        public float altStarSettleBandFt = 30f;
         public float altStarSettleTimeSec = 1.5f;
         public float altChangeCaptureInhibitSec = 3.0f;
         public float altArmUnlockDeltaFt = 250f;
@@ -1117,9 +1118,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private float ComputeCaptureLeadFt(float vsFpm)
         {
             var absVsFps = Mathf.Abs(vsFpm) / 60f;
-            var decelFtPerSec2 = Mathf.Max(altCaptureDecelG, 0.02f) * 9.80665f * UnitConverterUtils.FeetPerMeter;
-            var kinematicLeadFt = (absVsFps * absVsFps) / (2f * decelFtPerSec2) + absVsFps * altCaptureResponseTimeSec;
-            return Mathf.Clamp(kinematicLeadFt, minCaptureLeadFt, maxCaptureLeadFt);
+            var decelFtPerSec2 = Mathf.Max(altCaptureDecelG, 0.04f) * 9.80665f * UnitConverterUtils.FeetPerMeter;
+            var tauSec = 60f / Mathf.Max(altCaptureSlopeKp, 1f);
+            var kneeVsFps = decelFtPerSec2 * tauSec;
+
+            float kinematicLeadFt;
+            if (absVsFps <= kneeVsFps)
+            {
+                kinematicLeadFt = absVsFps * tauSec;
+            }
+            else
+            {
+                kinematicLeadFt = (absVsFps * absVsFps) / (2f * decelFtPerSec2)
+                                  + 0.5f * decelFtPerSec2 * tauSec * tauSec;
+            }
+
+            var totalLeadFt = kinematicLeadFt + absVsFps * altCaptureResponseTimeSec;
+            return Mathf.Clamp(totalLeadFt, minCaptureLeadFt, maxCaptureLeadFt);
         }
 
         private void UpdateApproachModes(float dt)
