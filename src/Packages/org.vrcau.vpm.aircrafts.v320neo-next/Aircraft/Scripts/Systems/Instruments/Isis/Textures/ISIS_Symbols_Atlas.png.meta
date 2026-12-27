@@ -214,7 +214,7 @@ TextureImporter:
       name: sym_spd_ref_tri
       rect:
         serializedVersion: 2
-        x: 172
+        x: 370
         y: 270
         width: 24
         height: 34
@@ -236,8 +236,8 @@ TextureImporter:
       name: sym_aircraft_fixed
       rect:
         serializedVersion: 2
-        x: 202
-        y: 272
+        x: 6
+        y: 202
         width: 188
         height: 32
       alignment: 9
@@ -258,8 +258,8 @@ TextureImporter:
       name: sym_ls_diamond_full
       rect:
         serializedVersion: 2
-        x: 396
-        y: 276
+        x: 200
+        y: 206
         width: 28
         height: 28
       alignment: 9
@@ -280,8 +280,8 @@ TextureImporter:
       name: sym_ls_diamond_half
       rect:
         serializedVersion: 2
-        x: 430
-        y: 276
+        x: 234
+        y: 206
         width: 28
         height: 28
       alignment: 9
@@ -303,7 +303,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 6
-        y: 208
+        y: 170
         width: 216
         height: 26
       alignment: 9
@@ -325,7 +325,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 228
-        y: 210
+        y: 172
         width: 36
         height: 24
       alignment: 9
@@ -346,8 +346,8 @@ TextureImporter:
       name: sym_slip_trapezoid
       rect:
         serializedVersion: 2
-        x: 270
-        y: 220
+        x: 298
+        y: 182
         width: 42
         height: 14
       alignment: 9
@@ -368,8 +368,8 @@ TextureImporter:
       name: sym_bug_cyan_dash
       rect:
         serializedVersion: 2
-        x: 318
-        y: 226
+        x: 346
+        y: 188
         width: 24
         height: 8
       alignment: 9
@@ -386,11 +386,121 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: sym_bugs_box_spd
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 262
+        width: 76
+        height: 42
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c69b2a47689d1e1469a0e3c87d9eb1a9
+      internalID: 1954747395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_bugs_box_alt
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 262
+        width: 110
+        height: 42
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e64a6b63dbcd9940bc584f26e856855
+      internalID: -1626772579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_alt_bug_box_cyan
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 270
+        width: 78
+        height: 34
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 93bb93714b93eeb45a8fe2a0893f0bdc
+      internalID: -2017778496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_bugs_arrow_up
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 206
+        width: 18
+        height: 28
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 83c518c651930d143b0b30c1a1bfe06c
+      internalID: -862135160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_bugs_arrow_right
+      rect:
+        serializedVersion: 2
+        x: 270
+        y: 178
+        width: 22
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc6e65e08a7541f409cdb76ad8d5f43f
+      internalID: -797273676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: f5e099f743ab81943b4769ffceff55ec
     internalID: 0
     vertices: []
     indices: 
@@ -403,7 +513,12 @@ TextureImporter:
       sym_aircraft_fixed: -8268295700655061777
       sym_alt_box_cyan: 5178321124470278231
       sym_alt_box_yellow: -1715920489252173904
+      sym_alt_bug_box_cyan: -2017778496
       sym_bug_cyan_dash: -6169433289631371067
+      sym_bugs_arrow_right: -797273676
+      sym_bugs_arrow_up: -862135160
+      sym_bugs_box_alt: -1626772579
+      sym_bugs_box_spd: 1954747395
       sym_ls_diamond_full: 2887798608226143053
       sym_ls_diamond_half: -58246148266349990
       sym_ls_gs_bar: -5647884551551807607

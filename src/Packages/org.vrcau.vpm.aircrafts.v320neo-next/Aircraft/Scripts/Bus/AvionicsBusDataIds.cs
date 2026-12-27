@@ -243,6 +243,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA34. Navigation / Standby Instruments / ISIS
         // QNH 气压基准（hPa，900~1099，默认 1013）；驾驶舱交互等系统通过修改此 Bus 变量控制 ISIS
         V32NN_Infrequent_ISIS_Sync_BaroQnhHpa,
+        V32NN_Infrequent_ISIS_Sync_SpdBugs01,
+        V32NN_Infrequent_ISIS_Sync_SpdBugs23,
+        V32NN_Infrequent_ISIS_Sync_AltBugs01,
 
         Count
     }

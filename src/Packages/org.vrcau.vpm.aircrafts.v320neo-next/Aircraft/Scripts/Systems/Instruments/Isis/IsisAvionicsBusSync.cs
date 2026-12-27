@@ -6,10 +6,6 @@ using VAU.V320NeoNext.Runtime.Bus;
 
 namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 {
-    /// <summary>
-    /// Synchronizes ISIS controllable state on <see cref="AvionicsBus"/>
-    /// (STD baro flag, LS display flag, and QNH hPa) via a single manual-synced ushort.
-    /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public sealed class IsisAvionicsBusSync : AbstractAvionicsBusClient
     {
@@ -19,10 +15,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private const int QnhShift = 2;
         private const int QnhMask = 0x7FF;
 
-        /// <summary>
-        /// Packed ISIS state: bit0 = IsStdBaro, bit1 = IsLsEnabled, bits2..12 = BaroQnhHpa (900..1099).
-        /// </summary>
         [NonSerialized] [UdonSynced] private ushort _data;
+        [NonSerialized] [UdonSynced] private int _spdBugs01;
+        [NonSerialized] [UdonSynced] private int _spdBugs23;
+        [NonSerialized] [UdonSynced] private int _altBugs01;
 
         private bool _isBusReady;
         private bool _hasPendingDeserialization;
@@ -35,6 +31,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsStdBaro, nameof(_OnIsisStateChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsLsEnabled, nameof(_OnIsisStateChanged));
             _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_BaroQnhHpa, nameof(_OnIsisStateChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs01, nameof(_OnIsisStateChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs23, nameof(_OnIsisStateChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_AltBugs01, nameof(_OnIsisStateChanged));
 
             if (_hasPendingDeserialization)
             {
@@ -44,6 +43,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             else
             {
                 _data = _PackFromBus();
+                _spdBugs01 = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs01);
+                _spdBugs23 = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs23);
+                _altBugs01 = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_AltBugs01);
             }
         }
 
@@ -52,11 +54,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             if (_isApplyingSyncedData) return;
 
             ushort packed = _PackFromBus();
-            if (packed == _data) return;
+            int spd01 = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs01);
+            int spd23 = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs23);
+            int alt01 = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_AltBugs01);
+            if (packed == _data && spd01 == _spdBugs01 && spd23 == _spdBugs23 && alt01 == _altBugs01) return;
 
             EnsureOwnership();
 
             _data = packed;
+            _spdBugs01 = spd01;
+            _spdBugs23 = spd23;
+            _altBugs01 = alt01;
             RequestSerialization();
         }
 
@@ -97,6 +105,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsStdBaro, isStdBaro);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsLsEnabled, isLsEnabled);
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_BaroQnhHpa, baroQnhHpa);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs01, _spdBugs01);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs23, _spdBugs23);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_AltBugs01, _altBugs01);
 
             _isApplyingSyncedData = false;
         }

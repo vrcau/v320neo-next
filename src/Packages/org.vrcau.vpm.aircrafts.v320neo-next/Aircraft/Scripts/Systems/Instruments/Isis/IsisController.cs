@@ -7,10 +7,6 @@ using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem;
 
 namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 {
-    /// <summary>
-    /// Modern ISIS display unit controller driven by <see cref="DisplayRenderScheduler"/>.
-    /// Zero per-frame GC allocations, cached VRCShader property IDs, Vector4 packing, and dirty checking.
-    /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class IsisController : AbstractDisplayUnit
     {
@@ -20,8 +16,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private const int ALT_LABEL_COUNT = 5;
         private const float ALT_MIN_FT = -2000.0f;
         private const float ALT_MAX_FT = 50000.0f;
-        private const int ALT_MIN_STEP = -4;     // -2000 ft
-        private const int ALT_MAX_STEP = 100;    // 50000 ft
+        private const int ALT_MIN_STEP = -4;
+        private const int ALT_MAX_STEP = 100;
         private const int ALT_HIGH_MAX_HUNDREDS = 500;
         private const int MACH_MIN_HUNDREDTHS = 45;
         private const int MACH_MAX_HUNDREDTHS = 99;
@@ -42,6 +38,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private const float ALT_LABEL_CLIP_Y = 144.0f;
         private const float ALT_BOX_MASK_MIN_Y = -50.0f;
         private const float ALT_BOX_MASK_MAX_Y = 30.0f;
+        private const float BUG_TAPE_CLIP_Y = 156.0f;
+        private const float ALT_BUG_MATCH_FT = 100.0f;
 
         [Header("Data Source")]
         public IsisDataAdapter dataAdapter;
@@ -60,6 +58,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         public GameObject spdStaticGroup;
         public GameObject altStaticGroup;
 
+        [Header("Alt Box Frame Color")]
+        public GameObject altBoxFrameYellow;
+        public GameObject altBoxFrameCyan;
+
         [Header("Layer B — Dirty-Checked Transforms")]
         public Transform rollIndexPivot;
         public Transform slipTrapezoid;
@@ -67,6 +69,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 
         public Transform[] altLabelTransforms;
         public TextMeshProUGUI[] altLabelTexts;
+
+        public Transform[] spdBugTransforms;
+        public Transform[] altBugDashTransforms;
+        public Transform[] altBugBoxTransforms;
 
         public GameObject lsLocGroup;
         public Transform lsLocDiamond;
@@ -97,21 +103,29 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         public GameObject flagLoc;
         public GameObject flagGs;
 
-        // Cached VRCShader property IDs (initialized once in EnsureInit)
+        [Header("BUGS Menu Page")]
+        public GameObject bugsGroup;
+        public GameObject[] bugsSpdBoxFrames;
+        public TextMeshProUGUI[] bugsSpdValueTexts;
+        public GameObject[] bugsSpdOffLabels;
+        public GameObject[] bugsAltBoxFrames;
+        public TextMeshProUGUI[] bugsAltValueTexts;
+        public GameObject[] bugsAltOffLabels;
+
         private bool _initialized;
         private int _idParams0;
         private int _idParams1;
         private int _idColor;
 
-        // Pre-allocated lookup tables (instance fields; UdonSharp 1.x compliant)
         private string[] _altPadded3Table;
+        private string[] _spdBugTable;
+        private string[] _altBugTable;
         private string[] _absHundredsTable;
         private string[] _machTable;
         private string[] _qnhTable;
         private string[] _initTimerTable;
         private string[] _attResetTable;
 
-        // Dirty-check sentinels
         private bool _hasLastState;
         private Vector4 _lastAdiParams0;
         private Vector4 _lastSpdParams0;
@@ -122,6 +136,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private bool _lastAttStaticActive;
         private bool _lastSpdStaticActive;
         private bool _lastAltStaticActive;
+        private bool _lastAltBoxYellowActive;
+        private bool _lastAltBoxCyanActive;
 
         private float _lastRollDeg;
         private bool _lastRollPivotActive;
@@ -130,6 +146,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private float[] _lastAltLabelY;
         private bool[] _lastAltLabelActive;
         private int[] _lastAltLabelValueIdx;
+
+        private bool[] _lastSpdBugActive;
+        private float[] _lastSpdBugY;
+        private bool[] _lastAltBugDashActive;
+        private float[] _lastAltBugDashY;
+        private bool[] _lastAltBugBoxActive;
+        private float[] _lastAltBugBoxY;
 
         private float _lastLocX;
         private float _lastGsY;
@@ -167,6 +190,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private bool _lastFlagLoc;
         private bool _lastFlagGs;
 
+        private bool _lastBugsGroupActive;
+        private bool[] _lastBugsSpdBoxActive;
+        private bool[] _lastBugsSpdOffActive;
+        private int[] _lastBugsSpdValIdx;
+        private bool[] _lastBugsAltBoxActive;
+        private bool[] _lastBugsAltOffActive;
+        private int[] _lastBugsAltValIdx;
+
         private float _lastBrightness;
 
         private void EnsureInit()
@@ -179,6 +210,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _idColor = VRCShader.PropertyToID("_Color");
 
             _altPadded3Table = BuildPadded3Table(501);
+            _spdBugTable = BuildPadded3Table(IsisDataAdapter.SPD_BUG_MAX_KT + 1);
+            _altBugTable = BuildAltBug5Table(IsisDataAdapter.ALT_BUG_MAX_HUNDREDS + 1);
             _absHundredsTable = BuildAbsHundredsTable(ALT_HIGH_MAX_HUNDREDS);
             _machTable = BuildMachTable(MACH_MIN_HUNDREDTHS, MACH_MAX_HUNDREDTHS);
             _qnhTable = BuildQnhTable(QNH_MIN_HPA, QNH_MAX_HPA);
@@ -188,6 +221,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _lastAltLabelY = new float[ALT_LABEL_COUNT];
             _lastAltLabelActive = new bool[ALT_LABEL_COUNT];
             _lastAltLabelValueIdx = new int[ALT_LABEL_COUNT];
+
+            _lastSpdBugActive = new bool[IsisDataAdapter.SPD_BUG_COUNT];
+            _lastSpdBugY = new float[IsisDataAdapter.SPD_BUG_COUNT];
+            _lastAltBugDashActive = new bool[IsisDataAdapter.ALT_BUG_COUNT];
+            _lastAltBugDashY = new float[IsisDataAdapter.ALT_BUG_COUNT];
+            _lastAltBugBoxActive = new bool[IsisDataAdapter.ALT_BUG_COUNT];
+            _lastAltBugBoxY = new float[IsisDataAdapter.ALT_BUG_COUNT];
+
+            _lastBugsSpdBoxActive = new bool[IsisDataAdapter.SPD_BUG_COUNT];
+            _lastBugsSpdOffActive = new bool[IsisDataAdapter.SPD_BUG_COUNT];
+            _lastBugsSpdValIdx = new int[IsisDataAdapter.SPD_BUG_COUNT];
+            _lastBugsAltBoxActive = new bool[IsisDataAdapter.ALT_BUG_COUNT];
+            _lastBugsAltOffActive = new bool[IsisDataAdapter.ALT_BUG_COUNT];
+            _lastBugsAltValIdx = new int[IsisDataAdapter.ALT_BUG_COUNT];
 
             ResetDirtySentinels();
         }
@@ -215,6 +262,25 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                     _lastAltLabelValueIdx[i] = int.MinValue;
                 }
             }
+
+            if (_lastSpdBugY != null)
+            {
+                for (int i = 0; i < _lastSpdBugY.Length; i++)
+                {
+                    _lastSpdBugY[i] = float.NaN;
+                    _lastBugsSpdValIdx[i] = int.MinValue;
+                }
+            }
+
+            if (_lastAltBugDashY != null)
+            {
+                for (int i = 0; i < _lastAltBugDashY.Length; i++)
+                {
+                    _lastAltBugDashY[i] = float.NaN;
+                    _lastAltBugBoxY[i] = float.NaN;
+                    _lastBugsAltValIdx[i] = int.MinValue;
+                }
+            }
         }
 
         protected override void _OnAvionicsBusStart()
@@ -222,6 +288,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsStdBaro, nameof(_OnIsisBusStateChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsLsEnabled, nameof(_OnIsisBusStateChanged));
             _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_BaroQnhHpa, nameof(_OnIsisBusStateChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs01, nameof(_OnIsisBusStateChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_SpdBugs23, nameof(_OnIsisBusStateChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_AltBugs01, nameof(_OnIsisBusStateChanged));
         }
 
         public void _OnIsisBusStateChanged()
@@ -268,16 +337,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 
             bool powered = dataAdapter.powered;
             bool init = powered && dataAdapter.initializing;
-            bool attResetting = powered && !init && dataAdapter.attResetting;
-            bool attValid = powered && !init && !attResetting && dataAdapter.attValid;
-            bool spdValid = powered && !init && dataAdapter.spdValid;
-            bool altValid = powered && !init && dataAdapter.altValid;
+            bool bugsActive = powered && !init && dataAdapter.bugsPageActive;
+            bool attResetting = powered && !init && !bugsActive && dataAdapter.attResetting;
+            bool attValid = powered && !init && !bugsActive && !attResetting && dataAdapter.attValid;
+            bool spdValid = powered && !init && !bugsActive && dataAdapter.spdValid;
+            bool altValid = powered && !init && !bugsActive && dataAdapter.altValid;
             bool machValid = spdValid && dataAdapter.machValid;
-            bool lsOn = powered && !init && dataAdapter.lsActive;
+            bool lsOn = powered && !init && !bugsActive && dataAdapter.lsActive;
             bool locValid = lsOn && dataAdapter.locValid;
             bool gsValid = lsOn && dataAdapter.gsValid;
 
-            // 1) Screen brightness on 3D cockpit material (intentionally does NOT mark RT dirty).
             float brt = powered ? dataAdapter.brightness : 0f;
             if (screenMaterial != null && (force || Mathf.Abs(brt - _lastBrightness) > DIRTY_EPS))
             {
@@ -292,12 +361,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             float mach = dataAdapter.mach;
             float clampedAlt = Mathf.Clamp(dataAdapter.altFt, ALT_MIN_FT, ALT_MAX_FT);
 
-            // 2) Gated static symbol groups
             if (SetActiveIfChanged(attStaticGroup, ref _lastAttStaticActive, attValid, force)) rtDirty = true;
             if (SetActiveIfChanged(spdStaticGroup, ref _lastSpdStaticActive, spdValid, force)) rtDirty = true;
             if (SetActiveIfChanged(altStaticGroup, ref _lastAltStaticActive, altValid, force)) rtDirty = true;
 
-            // 3) Layer A — ADI shader (_Params0: pitchDeg, rollRad, horizonThicknessPx, flags)
             float adiFlags = attValid ? 0f : 1f;
             Vector4 adiParams0 = new Vector4(pitchDeg, rollDeg * Mathf.Deg2Rad, 2.0f, adiFlags);
             if (adiMaterial != null && (force || (adiParams0 - _lastAdiParams0).sqrMagnitude > VEC_DIRTY_EPS_SQ))
@@ -307,7 +374,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 rtDirty = true;
             }
 
-            // 4) Layer A — Speed tape shader
             float clampedIas = Mathf.Clamp(iasKt, IsisTextureMetrics.SpdMinKt, IsisTextureMetrics.SpdMaxKt);
             float spdCenterV = IsisTextureMetrics.SpdUvAtMin + (clampedIas - IsisTextureMetrics.SpdMinKt) * IsisTextureMetrics.SpdUvPerKt;
             Vector4 spdParams0 = new Vector4(spdCenterV, IsisTextureMetrics.SpdVisibleSpanUv, 0.04f, 0.96f);
@@ -331,8 +397,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 5) Layer A — Altitude tape & 20 ft rolling drum shaders
-            // At negative altitude, keep tape ticks aligned to true signed altitude while drum20 rolls unsigned magnitude.
             bool isNegAlt = clampedAlt < -0.5f;
             float absAlt = Mathf.Abs(clampedAlt);
             float tapePhaseV = Wrap01(clampedAlt / IsisTextureMetrics.AltFeetPerRepeat);
@@ -360,7 +424,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 rtDirty = true;
             }
 
-            // 6) Layer B — Roll index & slip trapezoid
             if (rollIndexPivot != null)
             {
                 if (SetActiveIfChanged(rollIndexPivot.gameObject, ref _lastRollPivotActive, attValid, force))
@@ -386,7 +449,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 7) Layer B — 5 pooled 500 ft altitude labels (symmetric magnitude below zero, zero GC)
             if (altLabelTransforms != null && altLabelTexts != null)
             {
                 int centerStep = Mathf.RoundToInt(clampedAlt / 500.0f);
@@ -438,7 +500,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 8) Layer B — Landing System LOC / G/S scales & full/half diamonds
             if (SetActiveIfChanged(lsLocGroup, ref _lastLocGroupActive, lsOn, force)) rtDirty = true;
             if (SetActiveIfChanged(lsGsGroup, ref _lastGsGroupActive, lsOn, force)) rtDirty = true;
 
@@ -508,7 +569,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 9) Layer C — Mach readout with hysteresis (> 0.50 show, < 0.45 hide)
             if (mach > MACH_SHOW_THRESHOLD) _machVisible = true;
             else if (mach < MACH_HIDE_THRESHOLD) _machVisible = false;
             bool showMach = machValid && _machVisible;
@@ -528,8 +588,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 10) Layer C — Baro readout (visible during valid alt OR INIT, hidden on cold dark / ALT fail)
-            bool showBaro = powered && (altValid || init);
+            bool showBaro = powered && !bugsActive && (altValid || init);
             if (baroText != null)
             {
                 if (SetActiveIfChanged(baroText.gameObject, ref _lastBaroActive, showBaro, force)) rtDirty = true;
@@ -547,7 +606,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 11) Layer C — Stepped altitude readout high digits (unsigned magnitude, no leading zeros) + NEG badge
             if (altHighDigitsText != null)
             {
                 if (SetActiveIfChanged(altHighDigitsText.gameObject, ref _lastAltHighActive, altValid, force)) rtDirty = true;
@@ -564,7 +622,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             }
             if (SetActiveIfChanged(altNegBadge, ref _lastAltNegActive, altValid && isNegAlt, force)) rtDirty = true;
 
-            // 12) Layer C — INIT screen & countdown timer
             if (SetActiveIfChanged(initGroup, ref _lastInitActive, init, force)) rtDirty = true;
             if (init && initTimerText != null)
             {
@@ -577,7 +634,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 13) Layer C — ATT RST countdown banner (10s..0s)
             if (SetActiveIfChanged(flagAttReset, ref _lastAttResetActive, attResetting, force)) rtDirty = true;
             if (attResetting && attResetText != null)
             {
@@ -590,11 +646,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 }
             }
 
-            // 14) Layer C — Warning flags (all suppressed when unpowered or during INIT)
-            bool showAttFlag = powered && !init && !attResetting && !attValid;
-            bool showSpdFlag = powered && !init && !spdValid;
-            bool showAltFlag = powered && !init && !altValid;
-            bool showMachFlag = powered && !init && spdValid && !machValid;
+            bool showAttFlag = powered && !init && !bugsActive && !attResetting && !attValid;
+            bool showSpdFlag = powered && !init && !bugsActive && !spdValid;
+            bool showAltFlag = powered && !init && !bugsActive && !altValid;
+            bool showMachFlag = powered && !init && !bugsActive && spdValid && !machValid;
             bool showLocFlag = lsOn && !locValid;
             bool showGsFlag = lsOn && !gsValid;
 
@@ -604,6 +659,201 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             if (SetActiveIfChanged(flagMach, ref _lastFlagMach, showMachFlag, force)) rtDirty = true;
             if (SetActiveIfChanged(flagLoc, ref _lastFlagLoc, showLocFlag, force)) rtDirty = true;
             if (SetActiveIfChanged(flagGs, ref _lastFlagGs, showGsFlag, force)) rtDirty = true;
+
+            bool[] spdEn = dataAdapter.spdBugEnabled;
+            int[] spdKt = dataAdapter.spdBugKt;
+            bool[] altEn = dataAdapter.altBugEnabled;
+            int[] altH = dataAdapter.altBugHundreds;
+
+            if (SetActiveIfChanged(bugsGroup, ref _lastBugsGroupActive, bugsActive, force)) rtDirty = true;
+
+            if (bugsActive)
+            {
+                int selIdx = dataAdapter.bugsSelectedIndex;
+                bool flashOn = dataAdapter.bugsFlashBoxVisible;
+
+                for (int i = 0; i < IsisDataAdapter.SPD_BUG_COUNT; i++)
+                {
+                    bool en = spdEn != null && i < spdEn.Length && spdEn[i];
+                    int kt = (spdKt != null && i < spdKt.Length) ? Mathf.Clamp(spdKt[i], 0, IsisDataAdapter.SPD_BUG_MAX_KT) : 0;
+                    bool boxVisible = (selIdx != i) || flashOn;
+                    bool offVisible = !en;
+
+                    if (bugsSpdBoxFrames != null && i < bugsSpdBoxFrames.Length)
+                    {
+                        if (SetActiveIfChanged(bugsSpdBoxFrames[i], ref _lastBugsSpdBoxActive[i], boxVisible, force)) rtDirty = true;
+                    }
+                    if (bugsSpdOffLabels != null && i < bugsSpdOffLabels.Length)
+                    {
+                        if (SetActiveIfChanged(bugsSpdOffLabels[i], ref _lastBugsSpdOffActive[i], offVisible, force)) rtDirty = true;
+                    }
+                    if (bugsSpdValueTexts != null && i < bugsSpdValueTexts.Length && bugsSpdValueTexts[i] != null)
+                    {
+                        if (force || _lastBugsSpdValIdx[i] != kt)
+                        {
+                            _lastBugsSpdValIdx[i] = kt;
+                            bugsSpdValueTexts[i].text = _spdBugTable[kt];
+                            rtDirty = true;
+                        }
+                    }
+                }
+
+                for (int i = 0; i < IsisDataAdapter.ALT_BUG_COUNT; i++)
+                {
+                    int slotSelIdx = i == 0 ? 5 : 4;
+                    bool en = altEn != null && i < altEn.Length && altEn[i];
+                    int h = (altH != null && i < altH.Length) ? Mathf.Clamp(altH[i], IsisDataAdapter.ALT_BUG_MIN_HUNDREDS, IsisDataAdapter.ALT_BUG_MAX_HUNDREDS) : 0;
+                    bool boxVisible = (selIdx != slotSelIdx) || flashOn;
+                    bool offVisible = !en;
+
+                    if (bugsAltBoxFrames != null && i < bugsAltBoxFrames.Length)
+                    {
+                        if (SetActiveIfChanged(bugsAltBoxFrames[i], ref _lastBugsAltBoxActive[i], boxVisible, force)) rtDirty = true;
+                    }
+                    if (bugsAltOffLabels != null && i < bugsAltOffLabels.Length)
+                    {
+                        if (SetActiveIfChanged(bugsAltOffLabels[i], ref _lastBugsAltOffActive[i], offVisible, force)) rtDirty = true;
+                    }
+                    if (bugsAltValueTexts != null && i < bugsAltValueTexts.Length && bugsAltValueTexts[i] != null)
+                    {
+                        if (force || _lastBugsAltValIdx[i] != h)
+                        {
+                            _lastBugsAltValIdx[i] = h;
+                            bugsAltValueTexts[i].text = _altBugTable[h];
+                            rtDirty = true;
+                        }
+                    }
+                }
+
+                if (spdBugTransforms != null)
+                {
+                    for (int i = 0; i < spdBugTransforms.Length && i < IsisDataAdapter.SPD_BUG_COUNT; i++)
+                    {
+                        Transform tf = spdBugTransforms[i];
+                        if (tf == null) continue;
+                        if (force || _lastSpdBugActive[i])
+                        {
+                            _lastSpdBugActive[i] = false;
+                            tf.gameObject.SetActive(false);
+                            rtDirty = true;
+                        }
+                    }
+                }
+
+                for (int i = 0; i < IsisDataAdapter.ALT_BUG_COUNT; i++)
+                {
+                    if (altBugDashTransforms != null && i < altBugDashTransforms.Length && altBugDashTransforms[i] != null)
+                    {
+                        if (force || _lastAltBugDashActive[i])
+                        {
+                            _lastAltBugDashActive[i] = false;
+                            altBugDashTransforms[i].gameObject.SetActive(false);
+                            rtDirty = true;
+                        }
+                    }
+                    if (altBugBoxTransforms != null && i < altBugBoxTransforms.Length && altBugBoxTransforms[i] != null)
+                    {
+                        if (force || _lastAltBugBoxActive[i])
+                        {
+                            _lastAltBugBoxActive[i] = false;
+                            altBugBoxTransforms[i].gameObject.SetActive(false);
+                            rtDirty = true;
+                        }
+                    }
+                }
+
+                if (SetActiveIfChanged(altBoxFrameYellow, ref _lastAltBoxYellowActive, false, force)) rtDirty = true;
+                if (SetActiveIfChanged(altBoxFrameCyan, ref _lastAltBoxCyanActive, false, force)) rtDirty = true;
+            }
+            else
+            {
+                float spdPxPerKt = IsisTextureMetrics.SpdUvPerKt * IsisTextureMetrics.SpdTexHeight;
+                if (spdBugTransforms != null)
+                {
+                    for (int i = 0; i < spdBugTransforms.Length && i < IsisDataAdapter.SPD_BUG_COUNT; i++)
+                    {
+                        Transform tf = spdBugTransforms[i];
+                        if (tf == null) continue;
+
+                        bool en = spdEn != null && i < spdEn.Length && spdEn[i];
+                        int kt = (spdKt != null && i < spdKt.Length) ? spdKt[i] : 0;
+                        float y = (kt - clampedIas) * spdPxPerKt;
+                        bool show = spdValid && en && kt >= IsisDataAdapter.SPD_BUG_MIN_KT && Mathf.Abs(y) <= BUG_TAPE_CLIP_Y;
+
+                        if (force || _lastSpdBugActive[i] != show)
+                        {
+                            _lastSpdBugActive[i] = show;
+                            tf.gameObject.SetActive(show);
+                            rtDirty = true;
+                        }
+                        if (show && (force || Mathf.Abs(y - _lastSpdBugY[i]) > DIRTY_EPS))
+                        {
+                            _lastSpdBugY[i] = y;
+                            Vector3 lp = tf.localPosition;
+                            tf.localPosition = new Vector3(lp.x, y, lp.z);
+                            rtDirty = true;
+                        }
+                    }
+                }
+
+                float altPxPerFt = IsisTextureMetrics.AltPxPer100Ft * 0.01f;
+                bool altBugMatched = false;
+                for (int i = 0; i < IsisDataAdapter.ALT_BUG_COUNT; i++)
+                {
+                    bool en = altEn != null && i < altEn.Length && altEn[i];
+                    int h = (altH != null && i < altH.Length) ? altH[i] : 0;
+                    float bugFt = h * 100.0f;
+                    float y = (bugFt - clampedAlt) * altPxPerFt;
+                    bool on500 = (h % 5) == 0;
+                    bool inAltBox = y > ALT_BOX_MASK_MIN_Y && y < ALT_BOX_MASK_MAX_Y;
+                    bool showDash = altValid && en && !on500 && !inAltBox && Mathf.Abs(y) <= BUG_TAPE_CLIP_Y;
+                    bool showBox = altValid && en && on500 && !inAltBox && Mathf.Abs(y) <= ALT_LABEL_CLIP_Y;
+
+                    if (altValid && en && Mathf.Abs(clampedAlt - bugFt) <= ALT_BUG_MATCH_FT)
+                    {
+                        altBugMatched = true;
+                    }
+
+                    if (altBugDashTransforms != null && i < altBugDashTransforms.Length && altBugDashTransforms[i] != null)
+                    {
+                        Transform tf = altBugDashTransforms[i];
+                        if (force || _lastAltBugDashActive[i] != showDash)
+                        {
+                            _lastAltBugDashActive[i] = showDash;
+                            tf.gameObject.SetActive(showDash);
+                            rtDirty = true;
+                        }
+                        if (showDash && (force || Mathf.Abs(y - _lastAltBugDashY[i]) > DIRTY_EPS))
+                        {
+                            _lastAltBugDashY[i] = y;
+                            Vector3 lp = tf.localPosition;
+                            tf.localPosition = new Vector3(lp.x, y, lp.z);
+                            rtDirty = true;
+                        }
+                    }
+
+                    if (altBugBoxTransforms != null && i < altBugBoxTransforms.Length && altBugBoxTransforms[i] != null)
+                    {
+                        Transform tf = altBugBoxTransforms[i];
+                        if (force || _lastAltBugBoxActive[i] != showBox)
+                        {
+                            _lastAltBugBoxActive[i] = showBox;
+                            tf.gameObject.SetActive(showBox);
+                            rtDirty = true;
+                        }
+                        if (showBox && (force || Mathf.Abs(y - _lastAltBugBoxY[i]) > DIRTY_EPS))
+                        {
+                            _lastAltBugBoxY[i] = y;
+                            Vector3 lp = tf.localPosition;
+                            tf.localPosition = new Vector3(lp.x, y, lp.z);
+                            rtDirty = true;
+                        }
+                    }
+                }
+
+                if (SetActiveIfChanged(altBoxFrameYellow, ref _lastAltBoxYellowActive, altValid && !altBugMatched, force)) rtDirty = true;
+                if (SetActiveIfChanged(altBoxFrameCyan, ref _lastAltBoxCyanActive, altValid && altBugMatched, force)) rtDirty = true;
+            }
 
             _hasLastState = true;
             return rtDirty;
@@ -623,8 +873,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             return value - Mathf.Floor(value);
         }
 
-        #region Format Lookup Tables
-
         private static string[] BuildPadded3Table(int count)
         {
             if (count <= 0) return new string[0];
@@ -634,6 +882,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 if (i < 10) table[i] = "00" + i.ToString();
                 else if (i < 100) table[i] = "0" + i.ToString();
                 else table[i] = i.ToString();
+            }
+            return table;
+        }
+
+        private static string[] BuildAltBug5Table(int count)
+        {
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (i < 10) table[i] = "00" + i.ToString() + "00";
+                else if (i < 100) table[i] = "0" + i.ToString() + "00";
+                else table[i] = i.ToString() + "00";
             }
             return table;
         }
@@ -712,7 +973,5 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             }
             return table;
         }
-
-        #endregion
     }
 }
