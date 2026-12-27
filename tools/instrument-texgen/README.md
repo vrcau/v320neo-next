@@ -24,7 +24,8 @@ uv run texgen build specs/isis.spec.json \
 ```
 
 To generate 3-panel comparison sheets (`[Reference | Offline Preview | Abs Diff x2]`), pass `--ref-dir <local-ref-png-dir>`.
-Keep all local reference PNGs and QA renders under gitignored `.local/`.
+When `--unity-root` is set, intermediate `<du>_import_manifest.json` and `<du>_layout.json` contracts are written to gitignored `.local/contracts/<id>/` (override with `--contracts-out`) so they never pollute the Unity package.
+Keep all local reference PNGs, intermediate contracts, and QA renders under gitignored `.local/`.
 
 ## Reusable Primitives
 

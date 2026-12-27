@@ -15,20 +15,22 @@ Each stage runs in a **fresh, isolated sub-agent** that communicates strictly th
 [ref-sampler] ──> .local/ref/<du>/*.png + specs/<du>.spec.json
       │
       ▼
-[texgen-builder] ──> Textures/*.png + <du>_import_manifest.json + <du>_layout.json + <Du>TextureMetrics.cs + .local/qa/<du>/*.png
+[texgen-builder] ──> Textures/*.png + <Du>TextureMetrics.cs + .local/contracts/<du>/*_{import_manifest,layout}.json + .local/qa/<du>/*.png
       │
       ▼
 [unity-implementer] ──> Shaders + Prefab + <Du>DataAdapter.cs + <Du>Controller.cs + .local/qa/unity_<du>/*.png
       │
       ▼
-[visual-qa-auditor] (READ-ONLY) ──> Audit report (clean-room, UdonSharp/C2, visual QA)
+[visual-qa-auditor] (READ-ONLY) ──> Audit report (clean-room, UdonSharp/C2, no temp files/menus, visual QA)
 ```
 
-## Privacy & Clean-Room Rules
+## Privacy, Clean-Room & Unity Hygiene Rules
 
 1. External/local reference screenshots are **strictly local QA inputs** stored under gitignored `tools/instrument-texgen/.local/ref/<du>/` (or session scratch). **Never commit reference PNGs or mention private/external screenshot tool names or paths inside committed repository files.**
 2. Sub-agents may inspect **only rendered PNG reference images** and official aircraft documentation (e.g., `a320-fcom` skill). **Never read source code of external reference tools.**
 3. All visual specs, textures, shaders, and runtime code must be authored clean-room from measurements and documentation.
+4. **Never leave temporary scripts or intermediate build files inside Unity (`src/Packages/...`)**: no prefab-builder scripts, RT QA capture scripts, manifest postprocessors, `*_import_manifest.json`, or `*_layout.json` may remain in the Unity package.
+5. **Never add ad-hoc `[MenuItem(...)]` menus** to the Unity Editor menu bar (e.g., do not create top-level menus like `V320neo/...`). Run one-off texture import, prefab assembly, and RT QA capture through Unity MCP `script_eval` (evaluating inline C# or temporary files under session scratch / `.local/`).
 
 ## Orchestrator Runbook (Fresh Session)
 
@@ -37,7 +39,7 @@ Each stage runs in a **fresh, isolated sub-agent** that communicates strictly th
 3. For the target display unit `<du>` (e.g., `isis`, `pfd`, `nd`, `ewd`, `sd`):
    - **Stage 1 — `ref-sampler`** (`EnableWriteTools: true`): Skip if reference PNGs and `specs/<du>.spec.json` already exist. Otherwise define and invoke `ref-sampler` to gather scenario PNGs into `.local/ref/<du>/` and measure logical `512×512` geometry into a draft spec.
    - **Stage 2 — `texgen-builder`** (`EnableWriteTools: true`): Define and invoke `texgen-builder` to finalize `tools/instrument-texgen/specs/<du>.spec.json`, run `uv run texgen build`, visually inspect side-by-side offline QA images in `.local/qa/<du>/`, and iterate until spacing, proportions, and typography match.
-   - **Stage 3 — `unity-implementer`** (`EnableWriteTools: true`): Define and invoke `unity-implementer` to wire shaders, manifest auto-import (dynamically setting `maxTextureSize` to cover any texture `> 2048 px`), C2 dual-Canvas prefab, `<Du>DataAdapter`, and `<Du>Controller : AbstractDisplayUnit`, and capture the mandatory **2-tier Unity RT QA suite** if Unity Editor Pipeline is reachable.
+   - **Stage 3 — `unity-implementer`** (`EnableWriteTools: true`): Define and invoke `unity-implementer` to wire shaders, configure texture import settings from `.local/contracts/<du>/<du>_import_manifest.json` (dynamically setting `maxTextureSize` to cover any texture `> 2048 px`), build the C2 dual-Canvas prefab from `.local/contracts/<du>/<du>_layout.json`, implement `<Du>DataAdapter` and `<Du>Controller : AbstractDisplayUnit`, and capture the mandatory **2-tier Unity RT QA suite** — executing import/build/QA strictly via Unity MCP `script_eval` without leaving temporary scripts, ad-hoc `[MenuItem]` menus, or intermediate JSON files in the Unity package.
    - **Stage 4 — `visual-qa-auditor`** (`EnableWriteTools: false` — strictly read-only): Define and invoke `visual-qa-auditor` to verify clean-room hygiene, UdonSharp/C2 constraints, and side-by-side visual fidelity across **every** Unity RT capture (normal + `selftest_init` + extreme/failure envelope) against reference screenshots.
 4. Commit each stage cleanly (`One step one commit`).
 

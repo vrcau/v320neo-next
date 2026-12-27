@@ -50,7 +50,7 @@ All generated contracts enforce **Unity bottom-left origin** (`x=0..W`, `y=0..H`
 
 ## 2. Import Manifest (`<du>_import_manifest.json`, Schema v1)
 
-Read by `EditorScripts/Instruments/InstrumentTexturePostprocessor.cs`.
+Emitted to gitignored `tools/instrument-texgen/.local/contracts/<du>/` (never inside the Unity package). Consumed during Stage 3 via Unity MCP `script_eval` to configure `.png.meta` import settings.
 
 ```json
 {
@@ -106,7 +106,7 @@ Example fields emitted for `ISIS`:
 
 ## 4. Layout Contract (`<du>_layout.json`)
 
-Consumed by Editor prefab builders under `EditorScripts/Instruments/`. Contains both:
+Emitted to gitignored `tools/instrument-texgen/.local/contracts/<du>/` (never inside the Unity package). Consumed during Stage 3 via Unity MCP `script_eval` to build DU prefabs. Contains both:
 - `topLeft`: `{ x, y, w, h }` in logical canvas pixels (`512×512`, `y` down — matches measured screenshots).
 - `unityCenter`: `{ anchoredX, anchoredY, width, height }` relative to a centered `512×512` `RectTransform` (`anchoredX = x + w/2 - W/2`, `anchoredY = H/2 - (y + h/2)`).
 

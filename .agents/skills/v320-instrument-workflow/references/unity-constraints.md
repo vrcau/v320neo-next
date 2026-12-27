@@ -40,9 +40,10 @@ Derived from VRChat client benchmarks (`OnDemand Camera` + `C2 Dual-Canvas` + `S
 - **No mutable `static` fields or `static readonly Vector4`** in UdonSharp runtime files (UdonSharp 1.x restriction). Generated `*TextureMetrics.cs` uses only `public const float` / `public const int`.
 - Use **only** pre-baked static `B612` / `B612 Mono` fonts from `Aircraft/Scripts/Systems/LegacyInstrument/Font/`.
 
-## 4. Assembly Separation
+## 4. Assembly Separation & Clean Unity Package
 - Runtime scripts, prefabs, materials, and textures: `Aircraft/Scripts/Systems/Instruments/<Du>/` (prefab named `<DU>.prefab`, no `_Next` suffix; shared helpers/fonts/shaders under `Aircraft/Scripts/Systems/Instruments/Common/`). Runtime assembly: `VAU.V320NeoNext.Runtime.asmdef`.
-- Editor scripts: `EditorScripts/...` (`VAU.V320NeoNext.Editor.asmdef`). **Never put Editor scripts under `Aircraft/Scripts/`.**
+- Permanent Editor scripts (only when truly needed by human devs): `EditorScripts/...` (`VAU.V320NeoNext.Editor.asmdef`). **Never put Editor scripts under `Aircraft/Scripts/`.**
+- **No temporary tooling or ad-hoc menus in Unity**: never commit prefab-builder scripts, RT QA capture scripts, manifest postprocessors, intermediate `*_import_manifest.json` / `*_layout.json` files, or ad-hoc `[MenuItem(...)]` entries inside `src/Packages/...`. Run one-off import, prefab assembly, and QA capture via Unity MCP `script_eval` (inline or from session scratch / `.local/`).
 - Automated UdonSharp authoring in Editor: use `go.AddUdonSharpComponent<T>()` followed by `UdonSharpEditorUtility.CopyProxyToUdon(proxy)`.
 
 ## 5. Textures

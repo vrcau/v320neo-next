@@ -21,6 +21,7 @@ def build_from_spec(
     ref_dir: Path | None,
     qa_out: Path | None,
     out_dir: Path | None,
+    contracts_out: Path | None = None,
 ) -> None:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     inst_name = str(spec["instrument"])
@@ -37,12 +38,15 @@ def build_from_spec(
     if unity_root is not None:
         tex_dir = unity_root / spec["unityPaths"]["texturesDir"]
         metrics_path = unity_root / spec["unityPaths"]["metricsFile"]
+        contracts_dir = contracts_out or (Path(".local") / "contracts" / inst_id)
     else:
         base = out_dir or (Path("out") / inst_id)
         tex_dir = base / "Textures"
         metrics_path = base / f"{inst_name.capitalize()}TextureMetrics.cs"
+        contracts_dir = contracts_out or base
 
     tex_dir.mkdir(parents=True, exist_ok=True)
+    contracts_dir.mkdir(parents=True, exist_ok=True)
 
     textures_cfg = spec.get("textures", {})
     generated_images = {}
@@ -163,9 +167,9 @@ def build_from_spec(
             }
         )
 
-    # Emit contracts
-    manifest_path = tex_dir / f"{inst_id}_import_manifest.json"
-    layout_path = tex_dir / f"{inst_id}_layout.json"
+    # Emit intermediate contracts outside Unity when --unity-root is used
+    manifest_path = contracts_dir / f"{inst_id}_import_manifest.json"
+    layout_path = contracts_dir / f"{inst_id}_layout.json"
     class_name = f"{spec.get('metricsClassPrefix', inst_name.title())}TextureMetrics"
 
     emit_import_manifest(inst_name, textures_meta, manifest_path)
@@ -199,6 +203,7 @@ def main(argv: list[str] | None = None) -> None:
     p_build.add_argument("spec", type=Path, help="Path to <du>.spec.json")
     p_build.add_argument("--unity-root", type=Path, default=None, help="Path to Unity package root (org.vrcau.vpm.aircrafts.v320neo-next)")
     p_build.add_argument("--out-dir", type=Path, default=None, help="Fallback output directory when --unity-root is omitted")
+    p_build.add_argument("--contracts-out", type=Path, default=None, help="Output directory for intermediate *_import_manifest.json and *_layout.json contracts (defaults to .local/contracts/<id> when --unity-root is set)")
     p_build.add_argument("--ref-dir", type=Path, default=None, help="Optional local reference PNG directory for side-by-side QA sheets")
     p_build.add_argument("--qa-out", type=Path, default=None, help="Optional output directory for offline QA preview/comparison PNGs")
 
@@ -210,6 +215,7 @@ def main(argv: list[str] | None = None) -> None:
             ref_dir=args.ref_dir,
             qa_out=args.qa_out,
             out_dir=args.out_dir,
+            contracts_out=args.contracts_out,
         )
 
 
