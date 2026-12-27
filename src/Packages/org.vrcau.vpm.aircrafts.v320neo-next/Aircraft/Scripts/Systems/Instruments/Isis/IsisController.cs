@@ -4,7 +4,6 @@ using UnityEngine;
 using VRC.SDKBase;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem;
-using VAU.V320NeoNext.Runtime.Systems.Instruments.Common;
 
 namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 {
@@ -179,12 +178,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _idParams1 = VRCShader.PropertyToID("_Params1");
             _idColor = VRCShader.PropertyToID("_Color");
 
-            _altPadded3Table = DisplayFormatCache.BuildPadded3Table(501);
-            _absHundredsTable = DisplayFormatCache.BuildAbsHundredsTable(ALT_HIGH_MAX_HUNDREDS);
-            _machTable = DisplayFormatCache.BuildMachTable(MACH_MIN_HUNDREDTHS, MACH_MAX_HUNDREDTHS);
-            _qnhTable = DisplayFormatCache.BuildQnhTable(QNH_MIN_HPA, QNH_MAX_HPA);
-            _initTimerTable = DisplayFormatCache.BuildInitTimerTable(INIT_MAX_SEC);
-            _attResetTable = DisplayFormatCache.BuildAttResetTable(ATT_RESET_MAX_SEC);
+            _altPadded3Table = BuildPadded3Table(501);
+            _absHundredsTable = BuildAbsHundredsTable(ALT_HIGH_MAX_HUNDREDS);
+            _machTable = BuildMachTable(MACH_MIN_HUNDREDTHS, MACH_MAX_HUNDREDTHS);
+            _qnhTable = BuildQnhTable(QNH_MIN_HPA, QNH_MAX_HPA);
+            _initTimerTable = BuildInitTimerTable(INIT_MAX_SEC);
+            _attResetTable = BuildAttResetTable(ATT_RESET_MAX_SEC);
 
             _lastAltLabelY = new float[ALT_LABEL_COUNT];
             _lastAltLabelActive = new bool[ALT_LABEL_COUNT];
@@ -623,5 +622,97 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         {
             return value - Mathf.Floor(value);
         }
+
+        #region Format Lookup Tables
+
+        private static string[] BuildPadded3Table(int count)
+        {
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (i < 10) table[i] = "00" + i.ToString();
+                else if (i < 100) table[i] = "0" + i.ToString();
+                else table[i] = i.ToString();
+            }
+            return table;
+        }
+
+        private static string[] BuildMachTable(int minHundredths, int maxHundredths)
+        {
+            int count = maxHundredths - minHundredths + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                int v = minHundredths + i;
+                if (v < 0) v = 0;
+                if (v < 10) table[i] = ".0" + v.ToString();
+                else if (v < 100) table[i] = "." + v.ToString();
+                else
+                {
+                    int whole = v / 100;
+                    int frac = v - whole * 100;
+                    table[i] = frac < 10
+                        ? whole.ToString() + ".0" + frac.ToString()
+                        : whole.ToString() + "." + frac.ToString();
+                }
+            }
+            return table;
+        }
+
+        private static string[] BuildQnhTable(int minHpa, int maxHpa)
+        {
+            int count = maxHpa - minHpa + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                int v = minHpa + i;
+                table[i] = v.ToString();
+            }
+            return table;
+        }
+
+        private static string[] BuildAbsHundredsTable(int maxHundreds)
+        {
+            int count = maxHundreds + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                table[i] = i.ToString();
+            }
+            return table;
+        }
+
+        private static string[] BuildInitTimerTable(int maxSeconds)
+        {
+            int count = maxSeconds + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (i < 10) table[i] = "INIT   " + i.ToString() + "s";
+                else if (i < 100) table[i] = "INIT  " + i.ToString() + "s";
+                else table[i] = "INIT " + i.ToString() + "s";
+            }
+            return table;
+        }
+
+        private static string[] BuildAttResetTable(int maxSeconds)
+        {
+            int count = maxSeconds + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (i < 10) table[i] = "ATT  " + i.ToString() + "s";
+                else table[i] = "ATT " + i.ToString() + "s";
+            }
+            return table;
+        }
+
+        #endregion
     }
 }

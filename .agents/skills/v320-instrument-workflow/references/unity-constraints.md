@@ -34,7 +34,7 @@ Derived from VRChat client benchmarks (`OnDemand Camera` + `C2 Dual-Canvas` + `S
 - Implement `_ForceRefresh()` to clear all dirty sentinels so the next tick redraws everything.
 - **Zero GC in `_TickDisplay`**:
   - No `string.Format`, `$"..."`, `+` string concatenation, or `.ToString()` on ticks.
-  - Pre-allocate lookup `string[]` tables once on the **instance** during `EnsureInit()` using pure builder methods (e.g., `DisplayFormatCache`).
+  - Pre-allocate lookup `string[]` tables once on the **instance** during `EnsureInit()` using private `#region` builder methods inside each DU controller.
   - Guard all `GameObject.SetActive(...)` calls with a cached `bool` check (`SetActiveIfChanged`).
   - Guard all `SetVector` calls with squared-epsilon check (`VEC_DIRTY_EPS_SQ`), and `Transform` writes with `DIRTY_EPS`.
 - **No mutable `static` fields or `static readonly Vector4`** in UdonSharp runtime files (UdonSharp 1.x restriction). Generated `*TextureMetrics.cs` uses only `public const float` / `public const int`.

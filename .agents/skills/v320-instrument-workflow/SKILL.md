@@ -59,7 +59,7 @@ Every instrument implementation MUST capture and visually audit both tiers befor
 ## Standard Asset Layout
 
 Co-locate each display unit's scripts, generated contracts, prefab, materials, and textures under:
-- `Aircraft/Scripts/Systems/Instruments/Common/` (`DisplayFormatCache.cs`, `Fonts/`, `Shaders/`)
+- `Aircraft/Scripts/Systems/Instruments/Common/` (`Fonts/`, `Shaders/`)
 - `Aircraft/Scripts/Systems/Instruments/<Du>/` (`<DU>.prefab` — no `_Next` suffix, `<Du>DataAdapter.cs`, `<Du>Controller.cs`, `Generated/`, `Materials/`, `Textures/`)
 
 ## RT Atlas Slot Allocation (`2048×2048`, `4×4` Grid, `512×512` per Tile)
