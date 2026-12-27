@@ -240,6 +240,10 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // 本地/Owner 命令序号（不网络同步）：写入 FCU_PendingCommand 后递增并 Notify
         V32NN_Infrequent_FCU_CommandSequence,
 
+        // ATA34. Navigation / Standby Instruments / ISIS
+        // QNH 气压基准（hPa，900~1099，默认 1013）；驾驶舱交互等系统通过修改此 Bus 变量控制 ISIS
+        V32NN_Infrequent_ISIS_Sync_BaroQnhHpa,
+
         Count
     }
 
@@ -352,6 +356,10 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoFlight_Sync_IlsTuningFrozen,
         // FCOM: 横向非 HDG/TRK 方式（LOC*/LOC/LAND/NAV 等）且未预选航向时，FCU 航向窗显示 "---"
         V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed,
+
+        // ATA34. Navigation / Standby Instruments / ISIS
+        V32NN_Infrequent_ISIS_Sync_IsStdBaro,
+        V32NN_Infrequent_ISIS_Sync_IsLsEnabled,
 
         // Avionics Bus
         Count

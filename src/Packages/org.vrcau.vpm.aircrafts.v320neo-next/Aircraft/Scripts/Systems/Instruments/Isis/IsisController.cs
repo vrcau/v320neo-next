@@ -2,6 +2,7 @@ using TMPro;
 using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
+using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem;
 using VAU.V320NeoNext.Runtime.Systems.Instruments.Common;
 
@@ -215,6 +216,39 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                     _lastAltLabelValueIdx[i] = int.MinValue;
                 }
             }
+        }
+
+        protected override void _OnAvionicsBusStart()
+        {
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsStdBaro, nameof(_OnIsisBusStateChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsLsEnabled, nameof(_OnIsisBusStateChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_BaroQnhHpa, nameof(_OnIsisBusStateChanged));
+        }
+
+        public void _OnIsisBusStateChanged()
+        {
+            if (!gameObject.activeInHierarchy) return;
+            if (_TickDisplay(0f))
+            {
+                _NotifyDirty();
+            }
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInOwner()
+        {
+            HandleRespawn();
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInRemote()
+        {
+            HandleRespawn();
+        }
+
+        private void HandleRespawn()
+        {
+            _machVisible = false;
+            _ForceRefresh();
+            _NotifyDirty();
         }
 
         public override void _ForceRefresh()

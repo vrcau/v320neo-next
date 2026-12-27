@@ -13,14 +13,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
     public class IsisDataAdapter : AbstractAvionicsBusClient
     {
         private const float ATT_RESET_DURATION_SEC = 10.0f;
+        private const int DEFAULT_QNH_HPA = 1013;
+
+        [Header("Respawn Defaults")]
+        public bool defaultPowered = true;
+        public float defaultInitSec = 0f;
+        [Range(0.05f, 1.0f)] public float defaultBrightness = 1.0f;
 
         [Header("Local Bezel & Power State")]
         public bool isPowered = true;
         public float initRemainingSec = 0f;
         public float attResetRemainingSec = 0f;
-        public bool isStdBaro = true;
-        public int qnhHpa = 1013;
-        public bool isLsEnabled = false;
         [Range(0.05f, 1.0f)] public float brightness = 1.0f;
 
         [Header("Baro Limits (hPa)")]
@@ -78,6 +81,29 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         [HideInInspector] public bool attResetting;
         [HideInInspector] public int initSecondsCeil;
         [HideInInspector] public int attResetSecondsCeil;
+
+        protected override void _OnAvionicsBusStart()
+        {
+            ResetLocalState();
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInOwner()
+        {
+            ResetLocalState();
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInRemote()
+        {
+            ResetLocalState();
+        }
+
+        private void ResetLocalState()
+        {
+            isPowered = defaultPowered;
+            initRemainingSec = defaultInitSec;
+            attResetRemainingSec = 0f;
+            brightness = Mathf.Clamp(defaultBrightness, 0.05f, 1.0f);
+        }
 
         public void _Sample(float elapsedSec)
         {
@@ -140,9 +166,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
                 return;
             }
 
-            lsActive = isLsEnabled;
-            stdBaroActive = isStdBaro;
-            activeQnhHpa = Mathf.Clamp(qnhHpa, minQnhHpa, maxQnhHpa);
+            stdBaroActive = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsStdBaro);
+            lsActive = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_ISIS_Sync_IsLsEnabled);
+            int busQnh = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ISIS_Sync_BaroQnhHpa);
+            activeQnhHpa = busQnh > 0 ? Mathf.Clamp(busQnh, minQnhHpa, maxQnhHpa) : DEFAULT_QNH_HPA;
 
             initializing = initRemainingSec > 0f;
             initSecondsCeil = initializing ? Mathf.Clamp(Mathf.CeilToInt(initRemainingSec), 0, 90) : 0;
@@ -198,22 +225,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             attResetting = false;
             initSecondsCeil = 0;
             attResetSecondsCeil = 0;
-        }
-
-        public void _ToggleLs()
-        {
-            isLsEnabled = !isLsEnabled;
-        }
-
-        public void _ToggleStd()
-        {
-            isStdBaro = !isStdBaro;
-        }
-
-        public void _AdjustBaroHpa(int delta)
-        {
-            if (isStdBaro) isStdBaro = false;
-            qnhHpa = Mathf.Clamp(qnhHpa + delta, minQnhHpa, maxQnhHpa);
         }
 
         public void _AdjustBrightness(float delta)
