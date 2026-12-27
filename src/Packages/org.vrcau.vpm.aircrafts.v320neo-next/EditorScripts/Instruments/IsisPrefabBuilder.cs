@@ -250,12 +250,13 @@ namespace VAU.V320NeoNext.Editor.Instruments
                 CreateRawImage(altStaticGroup.transform, "AltDrum20",
                     new Vector2(50f, 0f), new Vector2(50f, 54f), altDrum20Mat);
 
-                // Stacked white NEG badge on far left inside AltBox
+                // Overflowing white N/E/G indicator on far left of AltBox (N/G overflow above/below yellow borders)
                 GameObject altNegBadge = CreateTmpText(altBoxGo.transform, "AltNegBadge",
-                    new Vector2(-67f, 0f), new Vector2(22f, 40f), uiFont, 12f, Color.white,
+                    new Vector2(-65f, 2f), new Vector2(32f, 130f), monoFont, 34f, Color.white,
                     TextAlignmentOptions.Center, "N\nE\nG").gameObject;
                 TextMeshProUGUI negTmp = altNegBadge.GetComponent<TextMeshProUGUI>();
-                negTmp.lineSpacing = -22f;
+                negTmp.overflowMode = TextOverflowModes.Overflow;
+                negTmp.lineSpacing = 22f;
                 altNegBadge.SetActive(false);
 
                 // Left stepped compartment holds unsigned hundreds/thousands digits (no leading zeros)
