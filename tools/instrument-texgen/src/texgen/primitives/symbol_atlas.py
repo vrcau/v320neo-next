@@ -1,0 +1,306 @@
+"""Clean-room vector symbol atlas generator with shelf packing and Unity bottom-left sprite rects."""
+
+from __future__ import annotations
+
+import math
+from PIL import Image, ImageDraw
+import numpy as np
+
+from texgen.postprocess import alpha_bleed, downsample_premultiplied, parse_hex_color
+
+
+def _paint_roll_scale_arc(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """Fixed bank scale: white +/-30 deg arc + 10/20/30 ticks + detached 45/60 ticks + yellow 0 deg triangle."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    # Arc center sits below the sprite bottom so top of arc is near y = 20*s
+    r = 128.0 * s
+    cy = 24.0 * s + r
+    lw_arc = max(2, int(round(3.0 * s)))
+    lw_tick = max(2, int(round(3.0 * s)))
+
+    # Arc from -30 deg to +30 deg around straight up (-90 deg in PIL)
+    bbox = [cx - r, cy - r, cx + r, cy + r]
+    draw.arc(bbox, start=240, end=300, fill=pal["white"], width=lw_arc)
+
+    # Radial ticks at +/-10, +/-20, +/-30, +/-45, +/-60 deg
+    for deg, length, detached in (
+        (-60, 17, True),
+        (-45, 17, True),
+        (-30, 17, False),
+        (-20, 17, False),
+        (-10, 17, False),
+        (10, 17, False),
+        (20, 17, False),
+        (30, 17, False),
+        (45, 17, True),
+        (60, 17, True),
+    ):
+        rad = math.radians(deg)
+        r0 = r + (2.0 * s if detached else 0.0)
+        r1 = r0 + length * s
+        x0 = cx + math.sin(rad) * r0
+        y0 = cy - math.cos(rad) * r0
+        x1 = cx + math.sin(rad) * r1
+        y1 = cy - math.cos(rad) * r1
+        draw.line([(x0, y0), (x1, y1)], fill=pal["white"], width=lw_tick)
+
+    # Fixed yellow inverted triangle at 0 deg (tip touching arc top)
+    tip_y = 24.0 * s
+    tri_h = 20.0 * s
+    tri_hw = 13.0 * s
+    draw.polygon([(cx, tip_y), (cx - tri_hw, tip_y - tri_h), (cx + tri_hw, tip_y - tri_h)], fill=pal["yellow"])
+    return img
+
+
+def _paint_roll_index(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """White-outlined black upward triangle for active roll angle."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [(cx, 4.0 * s), (cx - 17.0 * s, (h - 4.0) * s), (cx + 17.0 * s, (h - 4.0) * s)]
+    draw.polygon(pts, fill=pal["black"])
+    draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(3.5 * s))), joint="curve")
+    return img
+
+
+def _paint_slip_trapezoid(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """White-outlined black trapezoid sitting flush below roll index."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [
+        (cx - 17.0 * s, 2.5 * s),
+        (cx + 17.0 * s, 2.5 * s),
+        (cx + 22.0 * s, (h - 2.5) * s),
+        (cx - 22.0 * s, (h - 2.5) * s),
+    ]
+    draw.polygon(pts, fill=pal["black"])
+    draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(3.0 * s))), joint="curve")
+    return img
+
+
+def _paint_aircraft_fixed(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """Fixed aircraft symbol: yellow-outlined black center square + left/right inverted-L wings."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = 10.0 * s
+    ow = max(2, int(round(4.0 * s)))
+
+    # Center square
+    sq = 9.0 * s
+    draw.rectangle([cx - sq, cy - sq, cx + sq, cy + sq], fill=pal["black"], outline=pal["yellow"], width=ow)
+
+    # Left inverted-L wing
+    lw_pts = [
+        (cx - 89 * s, cy - 9 * s),
+        (cx - 33 * s, cy - 9 * s),
+        (cx - 33 * s, cy + 16 * s),
+        (cx - 46 * s, cy + 16 * s),
+        (cx - 46 * s, cy + 5 * s),
+        (cx - 89 * s, cy + 5 * s),
+    ]
+    draw.polygon(lw_pts, fill=pal["black"])
+    draw.line(lw_pts + [lw_pts[0]], fill=pal["yellow"], width=ow, joint="curve")
+
+    # Right inverted-L wing (mirror)
+    rw_pts = [(w * s - x, y) for (x, y) in lw_pts]
+    draw.polygon(rw_pts, fill=pal["black"])
+    draw.line(rw_pts + [rw_pts[0]], fill=pal["yellow"], width=ow, joint="curve")
+    return img
+
+
+def _paint_spd_ref_tri(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """Black square backdrop with left-pointing yellow airspeed index triangle."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, w * s, h * s], fill=pal["black"])
+    pts = [(2.0 * s, h * 0.5 * s), ((w - 2.0) * s, 4.0 * s), ((w - 2.0) * s, (h - 4.0) * s)]
+    draw.polygon(pts, fill=pal["yellow"])
+    return img
+
+
+def _paint_alt_box(
+    w: int,
+    h: int,
+    s: int,
+    pal: dict[str, tuple[int, int, int, int]],
+    border_key: str,
+) -> Image.Image:
+    """Airbus stepped keyhole altitude readout box (black fill, yellow/cyan border, open right)."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    border = pal[border_key]
+    bw = max(2, int(round(3.5 * s)))
+    step_x = 86.0 * s
+    main_y0 = 13.0 * s
+    main_y1 = (h - 13.0) * s
+    drum_y0 = 3.0 * s
+    drum_y1 = (h - 3.0) * s
+    x_right = (w - 2.0) * s
+    x_left = 2.0 * s
+
+    poly = [
+        (x_right, drum_y0),
+        (step_x, drum_y0),
+        (step_x, main_y0),
+        (x_left, main_y0),
+        (x_left, main_y1),
+        (step_x, main_y1),
+        (step_x, drum_y1),
+        (x_right, drum_y1),
+    ]
+    draw.polygon(poly, fill=pal["black"])
+    draw.line(poly, fill=border, width=bw, joint="curve")
+    return img
+
+
+def _paint_ls_loc_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """Horizontal LOC deviation scale: black bar + yellow center tick + 4 white hollow circles."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, w * s, h * s], fill=pal["black"])
+    cy = h * 0.5 * s
+    cx = w * 0.5 * s
+    dot_spacing = 40.0 * s
+    r = 4.5 * s
+    ow = max(2, int(round(2.4 * s)))
+
+    for idx in (-2, -1, 1, 2):
+        dx = cx + idx * dot_spacing
+        draw.ellipse([dx - r, cy - r, dx + r, cy + r], outline=pal["white"], width=ow)
+
+    # Center yellow vertical bar
+    draw.line([(cx, 2.0 * s), (cx, (h - 2.0) * s)], fill=pal["yellow"], width=max(2, int(round(3.5 * s))))
+    return img
+
+
+def _paint_ls_gs_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """Vertical G/S deviation scale: black bar + yellow center tick + 4 white hollow circles."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, w * s, h * s], fill=pal["black"])
+    cx = w * 0.5 * s
+    cy = h * 0.5 * s
+    dot_spacing = 40.0 * s
+    r = 4.5 * s
+    ow = max(2, int(round(2.4 * s)))
+
+    for idx in (-2, -1, 1, 2):
+        dy = cy + idx * dot_spacing
+        draw.ellipse([cx - r, dy - r, cx + r, dy + r], outline=pal["white"], width=ow)
+
+    # Center yellow horizontal bar
+    draw.line([(2.0 * s, cy), ((w - 2.0) * s, cy)], fill=pal["yellow"], width=max(2, int(round(3.5 * s))))
+    return img
+
+
+def _paint_ls_diamond(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], half: bool = False) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = h * 0.5 * s
+    hw = (w * 0.5 - 2.0) * s
+    hh = (h * 0.5 - 2.0) * s
+    if half:
+        pts = [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh)]
+    else:
+        pts = [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
+    draw.polygon(pts, fill=pal["magenta"])
+    return img
+
+
+def _paint_bug_cyan_dash(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([2 * s, 2 * s, (w - 2) * s, (h - 2) * s], fill=pal["cyan"])
+    return img
+
+
+SYMBOL_REGISTRY = {
+    "sym_roll_scale_arc": ((224, 128), _paint_roll_scale_arc),
+    "sym_roll_index": ((42, 34), _paint_roll_index),
+    "sym_slip_trapezoid": ((48, 18), _paint_slip_trapezoid),
+    "sym_aircraft_fixed": ((188, 32), _paint_aircraft_fixed),
+    "sym_spd_ref_tri": ((28, 38), _paint_spd_ref_tri),
+    "sym_alt_box_yellow": ((142, 58), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "yellow")),
+    "sym_alt_box_cyan": ((142, 58), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "cyan")),
+    "sym_ls_loc_bar": ((196, 22), _paint_ls_loc_bar),
+    "sym_ls_gs_bar": ((22, 196), _paint_ls_gs_bar),
+    "sym_ls_diamond_full": ((28, 28), lambda w, h, s, p: _paint_ls_diamond(w, h, s, p, half=False)),
+    "sym_ls_diamond_half": ((28, 28), lambda w, h, s, p: _paint_ls_diamond(w, h, s, p, half=True)),
+    "sym_bug_cyan_dash": ((24, 8), _paint_bug_cyan_dash),
+}
+
+
+def generate_symbol_atlas(
+    cfg: dict,
+    palette: dict[str, str],
+    supersample: int,
+    bleed_iterations: int,
+) -> tuple[Image.Image, list[dict]]:
+    """Shelf-pack requested vector symbols into a square RGBA32 atlas with padding."""
+    width = int(cfg.get("width", 512))
+    height = int(cfg.get("height", 512))
+    padding = max(4, int(cfg.get("paddingPx", 6)))
+    names = cfg.get("symbols", list(SYMBOL_REGISTRY.keys()))
+
+    pal_rgba = {
+        "white": parse_hex_color(palette.get("white", "#FFFFFF")),
+        "yellow": parse_hex_color(palette.get("yellow", "#FFE000")),
+        "cyan": parse_hex_color(palette.get("cyan", "#30FFFF")),
+        "magenta": parse_hex_color(palette.get("magenta", "#FF00FF")),
+        "black": parse_hex_color(palette.get("black", "#000000")),
+    }
+
+    # Render each symbol at supersample factor and premultiplied-downsample
+    rendered: list[tuple[str, Image.Image]] = []
+    for name in names:
+        if name not in SYMBOL_REGISTRY:
+            raise ValueError(f"Unknown symbol {name!r}. Valid: {sorted(SYMBOL_REGISTRY)}")
+        (sw, sh), painter = SYMBOL_REGISTRY[name]
+        hi = painter(sw, sh, supersample, pal_rgba)
+        small = downsample_premultiplied(hi, supersample)
+        rendered.append((name, small))
+
+    # Tallest-first shelf packing
+    rendered.sort(key=lambda item: item[1].height, reverse=True)
+    atlas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    sprites: list[dict] = []
+
+    cursor_x = padding
+    cursor_y = padding
+    shelf_h = 0
+
+    for name, simg in rendered:
+        sw, sh = simg.size
+        if cursor_x + sw + padding > width:
+            cursor_x = padding
+            cursor_y += shelf_h + padding
+            shelf_h = 0
+        if cursor_y + sh + padding > height:
+            raise RuntimeError(f"Symbol atlas ({width}x{height}) overflowed while packing {name!r} ({sw}x{sh})")
+
+        atlas.paste(simg, (cursor_x, cursor_y))
+        # Convert top-left pixel rect to Unity bottom-left Sprite rect
+        unity_y = height - (cursor_y + sh)
+        sprites.append(
+            {
+                "name": name,
+                "x": cursor_x,
+                "y": unity_y,
+                "w": sw,
+                "h": sh,
+                "pivotX": 0.5,
+                "pivotY": 0.5,
+            }
+        )
+        cursor_x += sw + padding
+        shelf_h = max(shelf_h, sh)
+
+    # Apply alpha bleed across the atlas (padding >= 4 ensures clean edges)
+    arr = np.asarray(atlas, dtype=np.uint8)
+    bled = alpha_bleed(arr, iterations=min(bleed_iterations, max(1, padding - 1)))
+    return Image.fromarray(bled, mode="RGBA"), sprites
