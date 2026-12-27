@@ -37,9 +37,22 @@ Each stage runs in a **fresh, isolated sub-agent** that communicates strictly th
 3. For the target display unit `<du>` (e.g., `isis`, `pfd`, `nd`, `ewd`, `sd`):
    - **Stage 1 — `ref-sampler`** (`EnableWriteTools: true`): Skip if reference PNGs and `specs/<du>.spec.json` already exist. Otherwise define and invoke `ref-sampler` to gather scenario PNGs into `.local/ref/<du>/` and measure logical `512×512` geometry into a draft spec.
    - **Stage 2 — `texgen-builder`** (`EnableWriteTools: true`): Define and invoke `texgen-builder` to finalize `tools/instrument-texgen/specs/<du>.spec.json`, run `uv run texgen build`, visually inspect side-by-side offline QA images in `.local/qa/<du>/`, and iterate until spacing, proportions, and typography match.
-   - **Stage 3 — `unity-implementer`** (`EnableWriteTools: true`): Define and invoke `unity-implementer` to wire shaders, manifest auto-import, C2 dual-Canvas prefab, `<Du>DataAdapter`, and `<Du>Controller : AbstractDisplayUnit` (plus RT capture QA if Unity Editor pipeline is reachable).
-   - **Stage 4 — `visual-qa-auditor`** (`EnableWriteTools: false` — strictly read-only): Define and invoke `visual-qa-auditor` to verify clean-room hygiene, UdonSharp/C2 constraints, and visual fidelity against reference images.
+   - **Stage 3 — `unity-implementer`** (`EnableWriteTools: true`): Define and invoke `unity-implementer` to wire shaders, manifest auto-import (dynamically setting `maxTextureSize` to cover any texture `> 2048 px`), C2 dual-Canvas prefab, `<Du>DataAdapter`, and `<Du>Controller : AbstractDisplayUnit`, and capture the mandatory **2-tier Unity RT QA suite** if Unity Editor Pipeline is reachable.
+   - **Stage 4 — `visual-qa-auditor`** (`EnableWriteTools: false` — strictly read-only): Define and invoke `visual-qa-auditor` to verify clean-room hygiene, UdonSharp/C2 constraints, and side-by-side visual fidelity across **every** Unity RT capture (normal + `selftest_init` + extreme/failure envelope) against reference screenshots.
 4. Commit each stage cleanly (`One step one commit`).
+
+## Mandatory 2-Tier Visual QA Capture Matrix
+
+Every instrument implementation MUST capture and visually audit both tiers before earning a `GO` verdict:
+
+1. **Normal Suite**: `cruise`, `ils_approach` (or primary active mode), `ground_gate`, `takeoff`, and **`selftest_init`** (must match exact reference layout: which elements hide, box fill vs text colors, countdown formatting, preserved baro/status readouts).
+2. **Extreme & Failure Envelope Suite**:
+   - Excessive pitch (e.g., `±42°` showing red hollow chevrons/arrows)
+   - Extreme bank (e.g., `±85°` verifying full-width pitch ladder isn't clipped outside roll-index zone)
+   - Negative altitude / boundary values (e.g., `-460 ft` showing white `NEG` badge + symmetric below-zero labels)
+   - Max altitude & overspeed (e.g., `49,980 ft`, `540 kt` with full tape headroom)
+   - Full-scale guidance deflection peg (e.g., LS `±4° LOC`, `±2° G/S` switching to half-diamonds)
+   - Individual sensor failure flags (`ATT` / `SPD` / `ALT` / `M` / `LOC` / `G/S`), attitude reset (`ATT 10s`), and `cold_dark` (`!isPowered`)
 
 ## RT Atlas Slot Allocation (`2048×2048`, `4×4` Grid, `512×512` per Tile)
 

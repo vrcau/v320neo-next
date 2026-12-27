@@ -109,8 +109,11 @@ Audit Checklist (report PASS / FAIL / WARN with exact file paths & line numbers 
    - Zero per-frame string concatenation / interpolation inside `_TickDisplay` or `LateUpdate` (use pre-allocated tables + `SetActiveIfChanged` guards).
    - Zero Editor scripts placed under `Aircraft/Scripts/` (must be under `EditorScripts/`).
    - Every shader has `Cull Off`, `Lighting Off`, `ZWrite Off`, `Blend SrcAlpha OneMinusSrcAlpha`, and performs clipping in-shader.
-3. Visual QA Comparison:
-   - Read offline QA side-by-side images (and Unity RT QA images if present) with `read_file`.
-   - Verify layout geometry, ADI barrel/corner curvature, tick spacing/transition rules, drum alignment/seams, colors, typography, and absence of alpha fringes/bleeding.
+3. Visual QA Comparison (MANDATORY 2-tier side-by-side):
+   - Read offline QA side-by-side images AND EVERY Unity RT QA image (normal suite, `selftest_init`, and all extreme/failure envelope shots) with `read_file` alongside the matching reference screenshots.
+   - Explicitly check `selftest_init` parity (hidden static elements, yellow/black vs black/yellow box styling, exact countdown spacing, preserved readouts like `STD`).
+   - Explicitly check scale-label typography width, column alignment against readout boxes, and proximity to adjacent ADI/tape borders.
+   - Explicitly check extreme regimes (excessive pitch chevrons, `±85°` bank unclipped ladder, negative altitude `NEG` badge + symmetric below-zero labels, max alt / overspeed tape headroom, full-scale LS half-diamonds, per-sensor flags, `ATT 10s`, and `cold_dark`).
+   - Verify ADI barrel/corner curvature, tick spacing/transition rules, drum alignment/seams, colors, and absence of alpha fringes/bleeding.
 4. Return a crisp prioritized defect list (Blocker / Major / Minor) and an explicit GO / NO-GO recommendation.
 ```
