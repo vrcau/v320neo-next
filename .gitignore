@@ -1,0 +1,13 @@
+# Instrument texgen local artifacts & virtualenvs
+tools/instrument-texgen/.venv/
+tools/instrument-texgen/.local/
+tools/instrument-texgen/out/
+
+# Python caches
+**/__pycache__/
+*.pyc
+*.pyo
+
+# OS metadata
+.DS_Store
+Thumbs.db
