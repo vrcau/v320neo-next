@@ -219,6 +219,47 @@ def _paint_bug_cyan_dash(w: int, h: int, s: int, pal: dict[str, tuple[int, int, 
     return img
 
 
+def _paint_hollow_rect(
+    w: int,
+    h: int,
+    s: int,
+    pal: dict[str, tuple[int, int, int, int]],
+    color_key: str,
+    stroke_px: float,
+) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    lw = max(1, int(round(stroke_px * s)))
+    draw.rectangle([0, 0, w * s - 1, h * s - 1], outline=pal[color_key], width=lw)
+    return img
+
+
+def _paint_bugs_arrow_up(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(2.5 * s)))
+    apex_y = 2.5 * s
+    wing_y = 9.8 * s
+    wing_hw = 6.8 * s
+    draw.line([(cx, (h - 1.5) * s), (cx, apex_y)], fill=pal["cyan"], width=lw)
+    draw.line([(cx - wing_hw, wing_y), (cx, apex_y), (cx + wing_hw, wing_y)], fill=pal["cyan"], width=lw, joint="curve")
+    return img
+
+
+def _paint_bugs_arrow_right(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = h * 0.5 * s
+    lw = max(2, int(round(2.5 * s)))
+    apex_x = (w - 2.5) * s
+    wing_x = (w - 9.8) * s
+    wing_hh = 6.8 * s
+    draw.line([(1.5 * s, cy), (apex_x, cy)], fill=pal["cyan"], width=lw)
+    draw.line([(wing_x, cy - wing_hh), (apex_x, cy), (wing_x, cy + wing_hh)], fill=pal["cyan"], width=lw, joint="curve")
+    return img
+
+
 SYMBOL_REGISTRY = {
     "sym_roll_scale_arc": ((300, 128), _paint_roll_scale_arc),
     "sym_roll_index": ((36, 24), _paint_roll_index),
@@ -232,6 +273,11 @@ SYMBOL_REGISTRY = {
     "sym_ls_diamond_full": ((28, 28), lambda w, h, s, p: _paint_ls_diamond(w, h, s, p, half=False)),
     "sym_ls_diamond_half": ((28, 28), lambda w, h, s, p: _paint_ls_diamond(w, h, s, p, half=True)),
     "sym_bug_cyan_dash": ((24, 8), _paint_bug_cyan_dash),
+    "sym_bugs_box_spd": ((76, 42), lambda w, h, s, p: _paint_hollow_rect(w, h, s, p, "white", 2.0)),
+    "sym_bugs_box_alt": ((110, 42), lambda w, h, s, p: _paint_hollow_rect(w, h, s, p, "white", 2.0)),
+    "sym_alt_bug_box_cyan": ((78, 34), lambda w, h, s, p: _paint_hollow_rect(w, h, s, p, "cyan", 2.5)),
+    "sym_bugs_arrow_up": ((18, 28), _paint_bugs_arrow_up),
+    "sym_bugs_arrow_right": ((22, 18), _paint_bugs_arrow_right),
 }
 
 

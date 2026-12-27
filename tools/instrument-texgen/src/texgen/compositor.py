@@ -163,6 +163,119 @@ def _sample_repeat_v_strip(
     return Image.fromarray(out, mode="RGBA")
 
 
+def _compose_isis_bugs_page(
+    state: dict,
+    spec: dict,
+    textures: dict[str, Image.Image],
+    sprites_by_name: dict[str, dict],
+    font_dir: Path | None = None,
+) -> Image.Image:
+    cw = int(spec["canvas"]["width"])
+    ch = int(spec["canvas"]["height"])
+    pal = spec["palette"]
+    layout = spec["layout"]
+    atlas = textures["symbolAtlas"]
+
+    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 255))
+    draw = ImageDraw.Draw(canvas)
+
+    white = parse_hex_color(pal["white"])
+    cyan = parse_hex_color(pal["cyan"])
+    font_lbl = load_font("regular", 34, font_dir=font_dir)
+    font_num = load_font("mono", 31, font_dir=font_dir)
+    font_off = load_font("regular", 33, font_dir=font_dir)
+    font_hint = load_font("regular", 15, font_dir=font_dir)
+
+    def _rect_center(key: str) -> tuple[float, float]:
+        r = layout[key]
+        return r["x"] + r["w"] * 0.5, r["y"] + r["h"] * 0.5
+
+    def _draw_ink_centered(cx: float, cy: float, text: str, font, fill) -> None:
+        bb = font.getbbox(text, anchor="lt")
+        dx = cx - (bb[0] + bb[2]) * 0.5
+        dy = cy - (bb[1] + bb[3]) * 0.5
+        draw.text((dx, dy), text, font=font, fill=fill, anchor="lt")
+
+    _draw_ink_centered(*_rect_center("bugsExitLabel"), "EXIT", font_lbl, cyan)
+    if "sym_bugs_arrow_up" in sprites_by_name:
+        arr_up = _sprite_from_atlas(atlas, sprites_by_name["sym_bugs_arrow_up"])
+        r = layout["bugsExitArrow"]
+        _alpha_composite_into(canvas, arr_up, r["x"], r["y"])
+
+    _draw_ink_centered(*_rect_center("bugsTitleLabel"), "BUGS", font_lbl, white)
+    _draw_ink_centered(*_rect_center("bugsSpdHeader"), "SPD", font_lbl, white)
+    _draw_ink_centered(*_rect_center("bugsAltHeader"), "ALT", font_lbl, white)
+
+    spd0 = layout["bugsSpdBox0"]
+    spd1 = layout["bugsSpdBox1"]
+    spd2 = layout["bugsSpdBox2"]
+    spd3 = layout["bugsSpdBox3"]
+    alt0 = layout["bugsAltBox0"]
+    alt1 = layout["bugsAltBox1"]
+
+    top_y = spd0["y"] + spd0["h"] // 2
+    bot_y = spd3["y"] + spd3["h"] // 2
+    spd_cx = spd0["x"] + spd0["w"] // 2
+    alt_cx = 345
+
+    draw.rectangle([spd0["x"] + spd0["w"], top_y - 1, alt_cx, top_y], fill=white)
+    draw.rectangle([alt_cx - 1, top_y - 1, alt_cx, alt0["y"] - 1], fill=white)
+    draw.rectangle([spd_cx - 1, spd0["y"] + spd0["h"], spd_cx, spd1["y"] - 1], fill=white)
+    draw.rectangle([spd_cx - 1, spd1["y"] + spd1["h"], spd_cx, spd2["y"] - 1], fill=white)
+    draw.rectangle([spd_cx - 1, spd2["y"] + spd2["h"], spd_cx, spd3["y"] - 1], fill=white)
+    draw.rectangle([alt_cx - 1, alt0["y"] + alt0["h"], alt_cx, alt1["y"] - 1], fill=white)
+    draw.rectangle([alt_cx - 1, alt1["y"] + alt1["h"], alt_cx, bot_y], fill=white)
+    draw.rectangle([spd3["x"] + spd3["w"], bot_y - 1, alt_cx, bot_y], fill=white)
+
+    _draw_ink_centered(*_rect_center("bugsPlusHint"), "(+)", font_hint, white)
+    _draw_ink_centered(*_rect_center("bugsMinusHint"), "(-)", font_hint, white)
+
+    selected_idx = int(state.get("bugsSelectedIndex", 0))
+    flash_visible = bool(state.get("bugsFlashBoxVisible", True))
+    spd_bugs = list(state.get("spdBugs", []))
+    alt_bugs = list(state.get("altBugs", []))
+
+    spd_box_sprite = _sprite_from_atlas(atlas, sprites_by_name["sym_bugs_box_spd"]) if "sym_bugs_box_spd" in sprites_by_name else None
+    alt_box_sprite = _sprite_from_atlas(atlas, sprites_by_name["sym_bugs_box_alt"]) if "sym_bugs_box_alt" in sprites_by_name else None
+
+    for i in range(4):
+        b = spd_bugs[i] if i < len(spd_bugs) else {}
+        enabled = bool(b.get("enabled", False))
+        kt = int(round(float(b.get("kt", 0))))
+        box_key = f"bugsSpdBox{i}"
+        off_key = f"bugsSpdOff{i}"
+        r = layout[box_key]
+        if spd_box_sprite is not None and not (selected_idx == i and not flash_visible):
+            _alpha_composite_into(canvas, spd_box_sprite, r["x"], r["y"])
+        _draw_ink_centered(r["x"] + r["w"] * 0.5, r["y"] + r["h"] * 0.5 + 1.0, f"{kt:03d}", font_num, white)
+        if not enabled:
+            ox, oy = _rect_center(off_key)
+            _draw_ink_centered(ox, oy + 1.0, "OFF", font_off, white)
+
+    alt_sel_map = {0: 5, 1: 4}
+    for i in range(2):
+        b = alt_bugs[i] if i < len(alt_bugs) else {}
+        enabled = bool(b.get("enabled", False))
+        ft = int(round(float(b.get("ft", 0))))
+        box_key = f"bugsAltBox{i}"
+        off_key = f"bugsAltOff{i}"
+        r = layout[box_key]
+        if alt_box_sprite is not None and not (selected_idx == alt_sel_map[i] and not flash_visible):
+            _alpha_composite_into(canvas, alt_box_sprite, r["x"], r["y"])
+        _draw_ink_centered(r["x"] + r["w"] * 0.5, r["y"] + r["h"] * 0.5 + 1.0, f"{ft:05d}", font_num, white)
+        if not enabled:
+            ox, oy = _rect_center(off_key)
+            _draw_ink_centered(ox, oy + 1.0, "OFF", font_off, white)
+
+    _draw_ink_centered(*_rect_center("bugsSetSelectLabel"), "SET/SELECT", font_lbl, cyan)
+    if "sym_bugs_arrow_right" in sprites_by_name:
+        arr_rt = _sprite_from_atlas(atlas, sprites_by_name["sym_bugs_arrow_right"])
+        r = layout["bugsSetSelectArrow"]
+        _alpha_composite_into(canvas, arr_rt, r["x"], r["y"])
+
+    return canvas
+
+
 def compose_isis_scenario(
     state: dict,
     spec: dict,
@@ -172,6 +285,9 @@ def compose_isis_scenario(
     font_dir: Path | None = None,
 ) -> Image.Image:
     """Compose a 512x512 ISIS frame from generated textures matching the Unity shader design."""
+    if state.get("bugsPageActive"):
+        return _compose_isis_bugs_page(state, spec, textures, sprites_by_name, font_dir=font_dir)
+
     cw = int(spec["canvas"]["width"])
     ch = int(spec["canvas"]["height"])
     pal = spec["palette"]
@@ -189,6 +305,8 @@ def compose_isis_scenario(
     ls_on = bool(state.get("lsOn", False))
     loc_dots = float(state.get("locDots", 0.0))
     gs_dots = float(state.get("gsDots", 0.0))
+    spd_bugs = list(state.get("spdBugs", []))
+    alt_bugs = list(state.get("altBugs", []))
 
     # 1) ADI barrel
     adi_l = layout["adi"]
@@ -271,6 +389,18 @@ def compose_isis_scenario(
         tri = _sprite_from_atlas(atlas, sprites_by_name["sym_spd_ref_tri"])
         _alpha_composite_into(canvas, tri, adi_l["x"], pivot_y - tri.height * 0.5)
 
+    spd_px_per_kt = float(metrics["SpdUvPerKt"]) * float(metrics["SpdTexHeight"])
+    if spd_bugs and "sym_bug_cyan_dash" in sprites_by_name:
+        dash = _sprite_from_atlas(atlas, sprites_by_name["sym_bug_cyan_dash"])
+        dash_x = spd_l["x"] + spd_l["w"] - dash.width
+        for b in spd_bugs:
+            if not b.get("enabled", False):
+                continue
+            bug_kt = float(b.get("kt", 0.0))
+            bug_y = pivot_y - (bug_kt - ias_kt) * spd_px_per_kt
+            if spd_l["y"] <= bug_y <= spd_l["y"] + spd_l["h"]:
+                _alpha_composite_into(canvas, dash, dash_x, bug_y - dash.height * 0.5)
+
     # 4) Altitude tape ticks (Strip 0) + pooled 500ft labels
     alt_l = layout["altTape"]
     drum_arr = np.asarray(textures["altTapeDrum"], dtype=np.uint8)
@@ -304,6 +434,27 @@ def compose_isis_scenario(
             lbl = f"{abs(val) // 100:03d}"
             draw.text((alt_l["x"] + 8, ly), lbl, font=alt_font, fill=white, anchor="lm")
 
+    alt_bug_near = False
+    if alt_bugs:
+        dash = _sprite_from_atlas(atlas, sprites_by_name["sym_bug_cyan_dash"]) if "sym_bug_cyan_dash" in sprites_by_name else None
+        bug_box = _sprite_from_atlas(atlas, sprites_by_name["sym_alt_bug_box_cyan"]) if "sym_alt_bug_box_cyan" in sprites_by_name else None
+        for b in alt_bugs:
+            if not b.get("enabled", False):
+                continue
+            bug_ft = float(b.get("ft", 0.0))
+            if abs(alt_ft - bug_ft) <= 100.0:
+                alt_bug_near = True
+            bug_y = alt_center_y - (bug_ft - alt_ft) * px_per_ft
+            if not (alt_l["y"] <= bug_y <= alt_l["y"] + alt_l["h"]):
+                continue
+            if int(round(bug_ft)) % 500 == 0 and bug_box is not None:
+                lbl = f"{abs(int(round(bug_ft))) // 100:03d}"
+                bb = alt_font.getbbox(lbl, anchor="lm")
+                lbl_cx = alt_l["x"] + 8 + (bb[0] + bb[2]) * 0.5
+                _alpha_composite_into(canvas, bug_box, lbl_cx - bug_box.width * 0.5, bug_y - bug_box.height * 0.5)
+            elif dash is not None:
+                _alpha_composite_into(canvas, dash, alt_l["x"] + 2, bug_y - dash.height * 0.5)
+
     # 5) Fixed aircraft symbol (drawn underneath LS GS bar / yellow alt box)
     if "sym_aircraft_fixed" in sprites_by_name:
         ac = _sprite_from_atlas(atlas, sprites_by_name["sym_aircraft_fixed"])
@@ -336,9 +487,9 @@ def compose_isis_scenario(
                 dy = gy + gbar.height * 0.5 - max(-2.0, min(2.0, gs_dots)) * 41.5 - dia_gs.height * 0.5
                 _alpha_composite_into(canvas, dia_gs, dx, dy)
 
-    # 7) Stepped yellow altitude readout box + high digits + 20ft rolling drum
-    if "sym_alt_box_yellow" in sprites_by_name:
-        abox = _sprite_from_atlas(atlas, sprites_by_name["sym_alt_box_yellow"])
+    alt_box_key = "sym_alt_box_cyan" if alt_bug_near and "sym_alt_box_cyan" in sprites_by_name else "sym_alt_box_yellow"
+    if alt_box_key in sprites_by_name:
+        abox = _sprite_from_atlas(atlas, sprites_by_name[alt_box_key])
         abox_l = layout.get("altBox")
         bx = float(abox_l["x"]) if abox_l else alt_l["x"] - 70
         by = alt_center_y - abox.height * 0.5

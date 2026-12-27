@@ -136,7 +136,12 @@
         "sym_ls_gs_bar",
         "sym_ls_diamond_full",
         "sym_ls_diamond_half",
-        "sym_bug_cyan_dash"
+        "sym_bug_cyan_dash",
+        "sym_bugs_box_spd",
+        "sym_bugs_box_alt",
+        "sym_alt_bug_box_cyan",
+        "sym_bugs_arrow_up",
+        "sym_bugs_arrow_right"
       ]
     }
   },
@@ -167,7 +172,28 @@
     "initAtt": { "x": 190, "y": 174, "w": 109, "h": 39 },
     "initSpd": { "x": 40, "y": 244, "w": 83, "h": 39 },
     "initAlt": { "x": 358, "y": 244, "w": 109, "h": 39 },
-    "initTimer": { "x": 150, "y": 332, "w": 179, "h": 39 }
+    "initTimer": { "x": 150, "y": 332, "w": 179, "h": 39 },
+    "bugsExitLabel": { "x": 58, "y": 32, "w": 84, "h": 30 },
+    "bugsExitArrow": { "x": 138, "y": 33, "w": 18, "h": 28 },
+    "bugsTitleLabel": { "x": 208, "y": 32, "w": 96, "h": 30 },
+    "bugsSpdHeader": { "x": 112, "y": 73, "w": 76, "h": 28 },
+    "bugsAltHeader": { "x": 280, "y": 73, "w": 110, "h": 28 },
+    "bugsSpdBox0": { "x": 112, "y": 115, "w": 76, "h": 42 },
+    "bugsSpdBox1": { "x": 112, "y": 190, "w": 76, "h": 42 },
+    "bugsSpdBox2": { "x": 112, "y": 265, "w": 76, "h": 42 },
+    "bugsSpdBox3": { "x": 112, "y": 340, "w": 76, "h": 42 },
+    "bugsAltBox0": { "x": 289, "y": 190, "w": 110, "h": 42 },
+    "bugsAltBox1": { "x": 289, "y": 265, "w": 110, "h": 42 },
+    "bugsSpdOff0": { "x": 30, "y": 115, "w": 68, "h": 42 },
+    "bugsSpdOff1": { "x": 30, "y": 190, "w": 68, "h": 42 },
+    "bugsSpdOff2": { "x": 30, "y": 265, "w": 68, "h": 42 },
+    "bugsSpdOff3": { "x": 30, "y": 340, "w": 68, "h": 42 },
+    "bugsAltOff0": { "x": 406, "y": 190, "w": 68, "h": 42 },
+    "bugsAltOff1": { "x": 406, "y": 265, "w": 68, "h": 42 },
+    "bugsPlusHint": { "x": 189, "y": 109, "w": 42, "h": 22 },
+    "bugsMinusHint": { "x": 104, "y": 160, "w": 42, "h": 22 },
+    "bugsSetSelectLabel": { "x": 170, "y": 422, "w": 196, "h": 30 },
+    "bugsSetSelectArrow": { "x": 366, "y": 427, "w": 22, "h": 18 }
   },
   "qaScenarios": [
     {
@@ -222,6 +248,45 @@
         "mach": null,
         "baro": "1013",
         "lsOn": false
+      }
+    },
+    {
+      "name": "bugs_page_default",
+      "refFile": "bugs_page_default.png",
+      "state": {
+        "bugsPageActive": true,
+        "bugsSelectedIndex": 0,
+        "bugsFlashBoxVisible": false,
+        "spdBugs": [
+          { "enabled": false, "kt": 0 },
+          { "enabled": false, "kt": 0 },
+          { "enabled": false, "kt": 0 },
+          { "enabled": false, "kt": 0 }
+        ],
+        "altBugs": [
+          { "enabled": false, "ft": 0 },
+          { "enabled": false, "ft": 0 }
+        ]
+      }
+    },
+    {
+      "name": "cruise_bugs",
+      "state": {
+        "pitchDeg": 2.3,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 36000.0,
+        "mach": 0.78,
+        "baro": "STD",
+        "lsOn": false,
+        "spdBugs": [
+          { "enabled": true, "kt": 250 },
+          { "enabled": true, "kt": 280 }
+        ],
+        "altBugs": [
+          { "enabled": true, "ft": 36000 },
+          { "enabled": true, "ft": 36500 }
+        ]
       }
     }
   ]
