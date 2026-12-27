@@ -25,6 +25,14 @@ namespace VAU.V320NeoNext.Editor.Instruments
         private const string PrefabPath = IsisRoot + "/A320_ISIS_Next.prefab";
         private const string SharedRtPath = PkgRoot + "/Aircraft/InstrumentInCamera/FlightInstrument/FlightInstrumentRenderTexture.renderTexture";
         private const string LayoutJsonPath = TexDir + "/isis_layout.json";
+        private const string CommonFontsDir = PkgRoot + "/Aircraft/Instruments/Common/Fonts";
+        private const string LegacyFontsDir = PkgRoot + "/Aircraft/Scripts/Systems/LegacyInstrument/Font";
+        private const string FontGlyphCharset = "0123456789.-+ABCDEFGHIJKLMNOPQRSTUVWXYZ: /";
+
+        // EIS2 palette matching instrument spec
+        private static readonly Color EisGreen = new Color(0x3F / 255f, 0xFF / 255f, 0x43 / 255f, 1f);
+        private static readonly Color EisCyan = new Color(0x30 / 255f, 0xFF / 255f, 0xFF / 255f, 1f);
+        private static readonly Color EisYellow = new Color(0xFF / 255f, 0xE0 / 255f, 0x00 / 255f, 1f);
 
         private const int InstrumentLayer = 12;
 
@@ -119,7 +127,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
             Material speedMat = CreateOrUpdateMaterial(MatDir + "/ISIS_SpeedTape.mat", "V320neo/Instruments/LinearTape");
             Material altTapeMat = CreateOrUpdateMaterial(MatDir + "/ISIS_AltTapeDrum.mat", "V320neo/Instruments/AltTapeDrum");
             Material altDrum20Mat = CreateOrUpdateMaterial(MatDir + "/ISIS_AltDrum20.mat", "V320neo/Instruments/AltTapeDrum");
-            Material screenMat = CreateOrUpdateMaterial(MatDir + "/ISIS_Screen.mat", "Unlit/Texture");
+            Material screenMat = CreateOrUpdateMaterial(MatDir + "/ISIS_Screen.mat", "V320neo/Instruments/Screen");
 
             ConfigureAdiMaterial(adiMat, pitchTex, layout.elements.adi);
             ConfigureSpeedTapeMaterial(speedMat, speedTex);
@@ -127,8 +135,9 @@ namespace VAU.V320NeoNext.Editor.Instruments
             ConfigureAltDrum20Material(altDrum20Mat, altTex);
             ConfigureScreenMaterial(screenMat);
 
-            // 4) Locate pre-baked static B612 font asset (fallback with warning)
-            TMP_FontAsset font = FindInstrumentFont();
+            // 4) Auto-bake or load static B612 / B612Mono TMP_FontAssets
+            TMP_FontAsset uiFont = GetOrBakeStaticFont("B612-Regular");
+            TMP_FontAsset monoFont = GetOrBakeStaticFont("B612Mono-Regular");
 
             // 5) Build C2 Dual-Canvas hierarchy
             GameObject root = new GameObject("A320_ISIS_Next");
@@ -174,15 +183,15 @@ namespace VAU.V320NeoNext.Editor.Instruments
                 LayoutElement slipEl = layout.elements.slipTrapezoid;
                 Vector2 slipRel = new Vector2(
                     slipEl.unityCenter.anchoredX - adiPivotUnity.x,
-                    slipEl.unityCenter.anchoredY - adiPivotUnity.y);
+                    slipEl.unityCenter.anchoredY - adiPivotUnity.y - 4.5f);
                 GameObject slipGo = CreateSpriteImage(rollPivotGo.transform, "SlipTrapezoid", slipRel,
                     new Vector2(slipEl.unityCenter.width, slipEl.unityCenter.height), atlas, "sym_slip_trapezoid");
 
-                // Layer A: Speed Tape
+                // Layer A: Speed Tape (pure black background)
                 CreateSolidImage(dyn, "SpeedTapeBg",
                     new Vector2(layout.elements.speedTape.unityCenter.anchoredX, layout.elements.speedTape.unityCenter.anchoredY),
                     new Vector2(layout.elements.speedTape.unityCenter.width, layout.elements.speedTape.unityCenter.height),
-                    new Color(0.08f, 0.08f, 0.08f, 0.90f));
+                    Color.black);
                 CreateRawImage(dyn, "SpeedTape", layout.elements.speedTape.unityCenter, speedMat);
 
                 // Layer A + B: Altitude Tape container + ticks + 5 pooled 500 ft labels
@@ -192,7 +201,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
                     new Vector2(altTapeUc.width, altTapeUc.height));
                 CreateSolidImage(altTapeRoot.transform, "AltTapeBg", Vector2.zero,
                     new Vector2(altTapeUc.width, altTapeUc.height),
-                    new Color(0.08f, 0.08f, 0.08f, 0.90f));
+                    Color.black);
 
                 // Strip 0 is 68px wide inside the 256px alt atlas -> 1:1 left-aligned tick strip
                 float strip0W = IsisTextureMetrics.AltTexWidth * (IsisTextureMetrics.AltStrip0MaxU - IsisTextureMetrics.AltStrip0MinU);
@@ -205,7 +214,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
                 for (int i = 0; i < 5; i++)
                 {
                     TextMeshProUGUI tmp = CreateTmpText(altTapeRoot.transform, "AltLabel_" + i,
-                        new Vector2(18f, 0f), new Vector2(72f, 28f), font, 24f, Color.white,
+                        new Vector2(14f, 0f), new Vector2(72f, 28f), monoFont, 24f, Color.white,
                         TextAlignmentOptions.MidlineRight, "000");
                     altLabelTransforms[i] = tmp.transform;
                     altLabelTexts[i] = tmp;
@@ -223,10 +232,9 @@ namespace VAU.V320NeoNext.Editor.Instruments
                 CreateSpriteImage(altBoxGo.transform, "AltBoxFrame", Vector2.zero,
                     new Vector2(altBoxUc.width, altBoxUc.height), atlas, "sym_alt_box_yellow");
 
-                Color drumGreen = new Color(64f / 255f, 1f, 68f / 255f, 1f);
                 // Left stepped compartment holds hundreds/thousands digits (no leading zeros)
                 TextMeshProUGUI altHighDigitsText = CreateTmpText(altBoxGo.transform, "AltHighDigits",
-                    new Vector2(-27f, 0f), new Vector2(86f, 38f), font, 30f, drumGreen,
+                    new Vector2(-27f, 0f), new Vector2(86f, 38f), monoFont, 30f, EisGreen,
                     TextAlignmentOptions.MidlineRight, "360");
                 // Right taller compartment holds the rolling 20 ft drum (Strip 1)
                 CreateRawImage(altBoxGo.transform, "AltDrum20",
@@ -258,31 +266,31 @@ namespace VAU.V320NeoNext.Editor.Instruments
                 TextMeshProUGUI machText = CreateTmpText(dyn, "MachText",
                     new Vector2(machUc.anchoredX, machUc.anchoredY),
                     new Vector2(machUc.width, machUc.height),
-                    font, 28f, drumGreen, TextAlignmentOptions.Center, ".78");
+                    monoFont, 28f, EisGreen, TextAlignmentOptions.Center, ".78");
 
                 LayoutUnityCenter baroUc = layout.elements.baroLabel.unityCenter;
                 TextMeshProUGUI baroText = CreateTmpText(dyn, "BaroText",
                     new Vector2(baroUc.anchoredX, baroUc.anchoredY),
                     new Vector2(baroUc.width, baroUc.height),
-                    font, 28f, Color.cyan, TextAlignmentOptions.Center, "STD");
+                    monoFont, 28f, EisCyan, TextAlignmentOptions.Center, "STD");
 
                 // Layer C: Warning / Self-Test Flags (all inactive by default)
                 GameObject flagInit = CreateFlagBox(dyn, "Flag_INIT", adiPivotUnity + new Vector2(0f, 52f), new Vector2(120f, 40f),
-                    Color.black, Color.yellow, font, 26f, "INIT");
+                    Color.black, EisYellow, uiFont, 26f, "INIT");
                 GameObject flagAtt = CreateFlagBox(dyn, "Flag_ATT", adiPivotUnity + new Vector2(0f, 52f), new Vector2(92f, 34f),
-                    Color.black, Color.red, font, 26f, "ATT");
+                    Color.black, Color.red, uiFont, 26f, "ATT");
                 GameObject flagSpd = CreateFlagBox(dyn, "Flag_SPD",
                     new Vector2(layout.elements.speedTape.unityCenter.anchoredX, layout.elements.speedTape.unityCenter.anchoredY),
-                    new Vector2(84f, 34f), Color.black, Color.red, font, 24f, "SPD");
+                    new Vector2(84f, 34f), Color.black, Color.red, uiFont, 24f, "SPD");
                 GameObject flagAlt = CreateFlagBox(dyn, "Flag_ALT",
                     new Vector2(altTapeUc.anchoredX, altTapeUc.anchoredY + 80f),
-                    new Vector2(84f, 34f), Color.black, Color.red, font, 24f, "ALT");
+                    new Vector2(84f, 34f), Color.black, Color.red, uiFont, 24f, "ALT");
                 GameObject flagLoc = CreateFlagBox(dyn, "Flag_LOC",
                     new Vector2(locUc.anchoredX, locUc.anchoredY + 32f),
-                    new Vector2(76f, 28f), Color.black, Color.red, font, 22f, "LOC");
+                    new Vector2(76f, 28f), Color.black, Color.red, uiFont, 22f, "LOC");
                 GameObject flagGs = CreateFlagBox(dyn, "Flag_GS",
                     new Vector2(gsUc.anchoredX, gsUc.anchoredY + 114f),
-                    new Vector2(68f, 28f), Color.black, Color.red, font, 22f, "G/S");
+                    new Vector2(68f, 28f), Color.black, Color.red, uiFont, 22f, "G/S");
 
                 // 6) Attach & wire UdonSharp components (IsisDataAdapter + IsisController)
                 IsisDataAdapter adapter = root.AddUdonSharpComponent<IsisDataAdapter>();
@@ -541,7 +549,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
             mat.SetVector("_LadderParams", new Vector4(
                 IsisTextureMetrics.PitchTexWidth,
                 IsisTextureMetrics.PitchTexHeight,
-                Mathf.Max(adi.ladderTopClipPx, 78f),
+                Mathf.Max(adi.ladderTopClipPx, 84f),
                 0f));
             EditorUtility.SetDirty(mat);
         }
@@ -549,7 +557,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
         private static void ConfigureSpeedTapeMaterial(Material mat, Texture2D speedTex)
         {
             mat.SetTexture("_MainTex", speedTex);
-            mat.SetColor("_BgColor", new Color(0f, 0f, 0f, 0f));
+            mat.SetColor("_BgColor", Color.black);
             float uMin = (IsisTextureMetrics.SpdTexWidth - 101f) / IsisTextureMetrics.SpdTexWidth;
             float halfTexelU = 0.5f / IsisTextureMetrics.SpdTexWidth;
             mat.SetVector("_Params0", new Vector4(IsisTextureMetrics.SpdUvAtMin, IsisTextureMetrics.SpdVisibleSpanUv, 0.04f, 0.96f));
@@ -560,8 +568,8 @@ namespace VAU.V320NeoNext.Editor.Instruments
         private static void ConfigureAltTapeMaterial(Material mat, Texture2D altTex)
         {
             mat.SetTexture("_MainTex", altTex);
-            mat.SetColor("_BgColor", new Color(0f, 0f, 0f, 0f));
-            mat.SetColor("_WindowBgColor", new Color(0f, 0f, 0f, 1f));
+            mat.SetColor("_BgColor", Color.black);
+            mat.SetColor("_WindowBgColor", Color.black);
             mat.SetVector("_Params0", new Vector4(0f, 0f, 0f, 1f));
             mat.SetVector("_StripBoundsU", new Vector4(
                 IsisTextureMetrics.AltStrip0MinU,
@@ -581,8 +589,8 @@ namespace VAU.V320NeoNext.Editor.Instruments
         private static void ConfigureAltDrum20Material(Material mat, Texture2D altTex)
         {
             mat.SetTexture("_MainTex", altTex);
-            mat.SetColor("_BgColor", new Color(0f, 0f, 0f, 1f));
-            mat.SetColor("_WindowBgColor", new Color(0f, 0f, 0f, 1f));
+            mat.SetColor("_BgColor", Color.black);
+            mat.SetColor("_WindowBgColor", Color.black);
             mat.SetVector("_Params0", new Vector4(0f, 0f, 0f, 2f));
             mat.SetVector("_StripBoundsU", new Vector4(
                 IsisTextureMetrics.AltStrip0MinU,
@@ -593,7 +601,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
                 IsisTextureMetrics.AltDrum100MinU,
                 IsisTextureMetrics.AltDrum100MaxU,
                 IsisTextureMetrics.AltTexInvW,
-                0.21f));
+                0.26f));
             mat.SetVector("_Drum20Rect", new Vector4(0f, 1f, 0f, 1f));
             mat.SetVector("_Drum100Rect", new Vector4(2f, 3f, 2f, 3f));
             EditorUtility.SetDirty(mat);
@@ -608,6 +616,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
             }
             mat.SetTextureScale("_MainTex", new Vector2(0.25f, 0.25f));
             mat.SetTextureOffset("_MainTex", Vector2.zero);
+            mat.SetColor("_Color", Color.white);
             EditorUtility.SetDirty(mat);
         }
 
@@ -651,20 +660,64 @@ namespace VAU.V320NeoNext.Editor.Instruments
             return map;
         }
 
-        private static TMP_FontAsset FindInstrumentFont()
+        private static TMP_FontAsset GetOrBakeStaticFont(string fontBaseName)
         {
-            string[] guids = AssetDatabase.FindAssets("t:TMP_FontAsset B612");
-            if (guids != null && guids.Length > 0)
+            EnsureFolder(CommonFontsDir);
+            string assetPath = CommonFontsDir + "/" + fontBaseName + "_SDF.asset";
+            TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+            if (existing != null)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guids[0]);
-                TMP_FontAsset found = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-                if (found != null) return found;
+                return existing;
             }
 
-            Debug.LogWarning("[IsisPrefabBuilder] No pre-baked static B612/B612Mono TMP_FontAsset found in project. " +
-                             "Falling back to TMP default font. Please create and assign static B612/B612Mono SDF assets " +
-                             "from Aircraft/Scripts/Systems/LegacyInstrument/Font/ for final cockpit typography.");
-            return TMP_Settings.defaultFontAsset;
+            string ttfPath = LegacyFontsDir + "/" + fontBaseName + ".ttf";
+            Font sourceFont = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            if (sourceFont == null)
+            {
+                Debug.LogError("[IsisPrefabBuilder] Source font not found: " + ttfPath);
+                return TMP_Settings.defaultFontAsset;
+            }
+
+            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(sourceFont);
+            if (fontAsset == null)
+            {
+                Debug.LogError("[IsisPrefabBuilder] Failed to create TMP_FontAsset for: " + ttfPath);
+                return TMP_Settings.defaultFontAsset;
+            }
+
+            fontAsset.name = fontBaseName + "_SDF";
+            fontAsset.TryAddCharacters(FontGlyphCharset, out string missing);
+            if (!string.IsNullOrEmpty(missing))
+            {
+                Debug.LogWarning("[IsisPrefabBuilder] Missing glyphs while baking " + fontBaseName + ": '" + missing + "'");
+            }
+
+            AssetDatabase.CreateAsset(fontAsset, assetPath);
+
+            if (fontAsset.atlasTextures != null)
+            {
+                for (int i = 0; i < fontAsset.atlasTextures.Length; i++)
+                {
+                    Texture2D atlas = fontAsset.atlasTextures[i];
+                    if (atlas == null) continue;
+                    atlas.name = fontBaseName + "_SDF Atlas" + (i == 0 ? "" : " " + i);
+                    AssetDatabase.AddObjectToAsset(atlas, fontAsset);
+                }
+            }
+
+            if (fontAsset.material != null)
+            {
+                fontAsset.material.name = fontBaseName + "_SDF Material";
+                AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            }
+
+            fontAsset.atlasPopulationMode = AtlasPopulationMode.Static;
+            fontAsset.ReadFontAssetDefinition();
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[IsisPrefabBuilder] Baked static TMP_FontAsset: " + assetPath);
+            return fontAsset;
         }
 
         private static GameObject CreateCanvasChild(Transform parent, string name, int sortingOrder)

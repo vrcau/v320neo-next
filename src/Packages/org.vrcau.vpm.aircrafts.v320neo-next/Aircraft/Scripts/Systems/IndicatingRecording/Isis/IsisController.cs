@@ -52,7 +52,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.Isis
         [Header("Layer B — Dirty-Checked Transforms")]
         public Transform rollIndexPivot;
         public Transform slipTrapezoid;
-        public float slipBaseY = 125.5f;
+        public float slipBaseY = 121.0f;
 
         public Transform[] altLabelTransforms;
         public TextMeshProUGUI[] altLabelTexts;
