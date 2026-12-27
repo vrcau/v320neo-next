@@ -85,6 +85,8 @@ def generate_alt_tape_drum(
     tick_width = float(cfg.get("tickWidthPx", 22.0))
     tick_thickness = float(cfg.get("tickThicknessPx", 3.0))
     dot_size = float(cfg.get("majorDotSizePx", 6.0))
+    dot_w = float(cfg.get("majorDotWidthPx", dot_size))
+    dot_h = float(cfg.get("majorDotHeightPx", dot_size))
 
     drum20_font_px = int(cfg.get("drum20FontSizePx", 48))
     drum100_font_px = int(cfg.get("drum100FontSizePx", 40))
@@ -109,9 +111,10 @@ def generate_alt_tape_drum(
         v = k / 5.0
         y = (1.0 - v) * h_hi
         if k == 0:
-            hs = dot_size * 0.5 * s
-            dot_cx = s0_x0 + hs
-            _draw_wrapped_rect(draw, dot_cx - hs, y - hs, dot_cx + hs, y + hs, h_hi, white)
+            hw = dot_w * 0.5 * s
+            hh = dot_h * 0.5 * s
+            dot_cx = s0_x0 + hw
+            _draw_wrapped_rect(draw, dot_cx - hw, y - hh, dot_cx + hw, y + hh, h_hi, white)
         else:
             _draw_wrapped_line(draw, s0_x0, s0_x1, y, h_hi, white, lw)
 

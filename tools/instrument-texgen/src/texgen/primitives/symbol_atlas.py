@@ -14,11 +14,11 @@ def _paint_roll_scale_arc(w: int, h: int, s: int, pal: dict[str, tuple[int, int,
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     cx = w * 0.5 * s
-    # Arc center sits below the sprite bottom so top of arc is near y = 20*s
-    r = 128.0 * s
+    # Arc top sits at y = 24*s (yellow inverted triangle sits above tip at y = 2..24*s)
+    r = 152.0 * s
     cy = 24.0 * s + r
     lw_arc = max(2, int(round(3.0 * s)))
-    lw_tick = max(2, int(round(3.0 * s)))
+    lw_tick = max(2, int(round(3.2 * s)))
 
     # Arc from -30 deg to +30 deg around straight up (-90 deg in PIL)
     bbox = [cx - r, cy - r, cx + r, cy + r]
@@ -38,7 +38,7 @@ def _paint_roll_scale_arc(w: int, h: int, s: int, pal: dict[str, tuple[int, int,
         (60, 17, True),
     ):
         rad = math.radians(deg)
-        r0 = r + (2.0 * s if detached else 0.0)
+        r0 = r + (3.0 * s if detached else -1.0 * s)
         r1 = r0 + length * s
         x0 = cx + math.sin(rad) * r0
         y0 = cy - math.cos(rad) * r0
@@ -48,8 +48,8 @@ def _paint_roll_scale_arc(w: int, h: int, s: int, pal: dict[str, tuple[int, int,
 
     # Fixed yellow inverted triangle at 0 deg (tip touching arc top)
     tip_y = 24.0 * s
-    tri_h = 20.0 * s
-    tri_hw = 13.0 * s
+    tri_h = 22.0 * s
+    tri_hw = 15.0 * s
     draw.polygon([(cx, tip_y), (cx - tri_hw, tip_y - tri_h), (cx + tri_hw, tip_y - tri_h)], fill=pal["yellow"])
     return img
 
@@ -59,9 +59,9 @@ def _paint_roll_index(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     cx = w * 0.5 * s
-    pts = [(cx, 4.0 * s), (cx - 17.0 * s, (h - 4.0) * s), (cx + 17.0 * s, (h - 4.0) * s)]
+    pts = [(cx, 2.5 * s), (cx - 14.0 * s, (h - 2.0) * s), (cx + 14.0 * s, (h - 2.0) * s)]
     draw.polygon(pts, fill=pal["black"])
-    draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(3.5 * s))), joint="curve")
+    draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(3.2 * s))), joint="curve")
     return img
 
 
@@ -71,10 +71,10 @@ def _paint_slip_trapezoid(w: int, h: int, s: int, pal: dict[str, tuple[int, int,
     draw = ImageDraw.Draw(img)
     cx = w * 0.5 * s
     pts = [
-        (cx - 17.0 * s, 2.5 * s),
-        (cx + 17.0 * s, 2.5 * s),
-        (cx + 22.0 * s, (h - 2.5) * s),
-        (cx - 22.0 * s, (h - 2.5) * s),
+        (cx - 14.0 * s, 2.0 * s),
+        (cx + 14.0 * s, 2.0 * s),
+        (cx + 18.5 * s, (h - 2.0) * s),
+        (cx - 18.5 * s, (h - 2.0) * s),
     ]
     draw.polygon(pts, fill=pal["black"])
     draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(3.0 * s))), joint="curve")
@@ -86,21 +86,21 @@ def _paint_aircraft_fixed(w: int, h: int, s: int, pal: dict[str, tuple[int, int,
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     cx = w * 0.5 * s
-    cy = 10.0 * s
-    ow = max(2, int(round(4.0 * s)))
+    cy = 10.5 * s
+    ow = max(2, int(round(3.8 * s)))
 
     # Center square
-    sq = 9.0 * s
+    sq = 8.0 * s
     draw.rectangle([cx - sq, cy - sq, cx + sq, cy + sq], fill=pal["black"], outline=pal["yellow"], width=ow)
 
     # Left inverted-L wing
     lw_pts = [
-        (cx - 89 * s, cy - 9 * s),
-        (cx - 33 * s, cy - 9 * s),
-        (cx - 33 * s, cy + 16 * s),
-        (cx - 46 * s, cy + 16 * s),
-        (cx - 46 * s, cy + 5 * s),
-        (cx - 89 * s, cy + 5 * s),
+        (cx - 89 * s, cy - 8 * s),
+        (cx - 35 * s, cy - 8 * s),
+        (cx - 35 * s, cy + 13 * s),
+        (cx - 48 * s, cy + 13 * s),
+        (cx - 48 * s, cy + 4 * s),
+        (cx - 89 * s, cy + 4 * s),
     ]
     draw.polygon(lw_pts, fill=pal["black"])
     draw.line(lw_pts + [lw_pts[0]], fill=pal["yellow"], width=ow, joint="curve")
@@ -117,7 +117,7 @@ def _paint_spd_ref_tri(w: int, h: int, s: int, pal: dict[str, tuple[int, int, in
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     draw.rectangle([0, 0, w * s, h * s], fill=pal["black"])
-    pts = [(2.0 * s, h * 0.5 * s), ((w - 2.0) * s, 4.0 * s), ((w - 2.0) * s, (h - 4.0) * s)]
+    pts = [(2.0 * s, h * 0.5 * s), ((w - 2.0) * s, 3.0 * s), ((w - 2.0) * s, (h - 3.0) * s)]
     draw.polygon(pts, fill=pal["yellow"])
     return img
 
@@ -133,13 +133,13 @@ def _paint_alt_box(
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     border = pal[border_key]
-    bw = max(2, int(round(3.5 * s)))
-    step_x = 86.0 * s
-    main_y0 = 13.0 * s
-    main_y1 = (h - 13.0) * s
-    drum_y0 = 3.0 * s
-    drum_y1 = (h - 3.0) * s
-    x_right = (w - 2.0) * s
+    bw = max(2, int(round(3.8 * s)))
+    step_x = 94.0 * s
+    main_y0 = 10.5 * s
+    main_y1 = (h - 10.5) * s
+    drum_y0 = 2.0 * s
+    drum_y1 = (h - 2.0) * s
+    x_right = (w - 1.0) * s
     x_left = 2.0 * s
 
     poly = [
@@ -164,8 +164,8 @@ def _paint_ls_loc_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int
     draw.rectangle([0, 0, w * s, h * s], fill=pal["black"])
     cy = h * 0.5 * s
     cx = w * 0.5 * s
-    dot_spacing = 40.0 * s
-    r = 4.5 * s
+    dot_spacing = 41.5 * s
+    r = 4.6 * s
     ow = max(2, int(round(2.4 * s)))
 
     for idx in (-2, -1, 1, 2):
@@ -173,7 +173,7 @@ def _paint_ls_loc_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int
         draw.ellipse([dx - r, cy - r, dx + r, cy + r], outline=pal["white"], width=ow)
 
     # Center yellow vertical bar
-    draw.line([(cx, 2.0 * s), (cx, (h - 2.0) * s)], fill=pal["yellow"], width=max(2, int(round(3.5 * s))))
+    draw.line([(cx, 3.0 * s), (cx, (h - 3.0) * s)], fill=pal["yellow"], width=max(2, int(round(3.2 * s))))
     return img
 
 
@@ -184,8 +184,8 @@ def _paint_ls_gs_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int,
     draw.rectangle([0, 0, w * s, h * s], fill=pal["black"])
     cx = w * 0.5 * s
     cy = h * 0.5 * s
-    dot_spacing = 40.0 * s
-    r = 4.5 * s
+    dot_spacing = 41.5 * s
+    r = 4.6 * s
     ow = max(2, int(round(2.4 * s)))
 
     for idx in (-2, -1, 1, 2):
@@ -193,7 +193,7 @@ def _paint_ls_gs_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int,
         draw.ellipse([cx - r, dy - r, cx + r, dy + r], outline=pal["white"], width=ow)
 
     # Center yellow horizontal bar
-    draw.line([(2.0 * s, cy), ((w - 2.0) * s, cy)], fill=pal["yellow"], width=max(2, int(round(3.5 * s))))
+    draw.line([(3.0 * s, cy), ((w - 3.0) * s, cy)], fill=pal["yellow"], width=max(2, int(round(3.2 * s))))
     return img
 
 
@@ -220,15 +220,15 @@ def _paint_bug_cyan_dash(w: int, h: int, s: int, pal: dict[str, tuple[int, int, 
 
 
 SYMBOL_REGISTRY = {
-    "sym_roll_scale_arc": ((224, 128), _paint_roll_scale_arc),
-    "sym_roll_index": ((42, 34), _paint_roll_index),
-    "sym_slip_trapezoid": ((48, 18), _paint_slip_trapezoid),
+    "sym_roll_scale_arc": ((300, 128), _paint_roll_scale_arc),
+    "sym_roll_index": ((36, 24), _paint_roll_index),
+    "sym_slip_trapezoid": ((42, 14), _paint_slip_trapezoid),
     "sym_aircraft_fixed": ((188, 32), _paint_aircraft_fixed),
-    "sym_spd_ref_tri": ((28, 38), _paint_spd_ref_tri),
-    "sym_alt_box_yellow": ((142, 58), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "yellow")),
-    "sym_alt_box_cyan": ((142, 58), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "cyan")),
-    "sym_ls_loc_bar": ((196, 22), _paint_ls_loc_bar),
-    "sym_ls_gs_bar": ((22, 196), _paint_ls_gs_bar),
+    "sym_spd_ref_tri": ((24, 34), _paint_spd_ref_tri),
+    "sym_alt_box_yellow": ((150, 64), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "yellow")),
+    "sym_alt_box_cyan": ((150, 64), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "cyan")),
+    "sym_ls_loc_bar": ((216, 26), _paint_ls_loc_bar),
+    "sym_ls_gs_bar": ((26, 196), _paint_ls_gs_bar),
     "sym_ls_diamond_full": ((28, 28), lambda w, h, s, p: _paint_ls_diamond(w, h, s, p, half=False)),
     "sym_ls_diamond_half": ((28, 28), lambda w, h, s, p: _paint_ls_diamond(w, h, s, p, half=True)),
     "sym_bug_cyan_dash": ((24, 8), _paint_bug_cyan_dash),

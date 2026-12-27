@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "instrument": "ISIS",
+  "id": "isis",
+  "namespace": "VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.Isis",
+  "metricsClassPrefix": "Isis",
+  "unityPaths": {
+    "texturesDir": "Aircraft/Instruments/ISIS/Textures",
+    "metricsFile": "Aircraft/Scripts/Systems/IndicatingRecording/Isis/Generated/IsisTextureMetrics.cs"
+  },
+  "canvas": { "width": 512, "height": 512 },
+  "supersample": 4,
+  "alphaBleedIterations": 8,
+  "palette": {
+    "sky": "#0070B8",
+    "ground": "#963C1A",
+    "green": "#3FFF43",
+    "cyan": "#30FFFF",
+    "yellow": "#FFE000",
+    "amber": "#FD7D22",
+    "magenta": "#FF00FF",
+    "red": "#FC0019",
+    "white": "#FFFFFF",
+    "black": "#000000"
+  },
+  "textures": {
+    "pitchLadder": {
+      "file": "ISIS_PitchLadder.png",
+      "width": 512,
+      "height": 2048,
+      "minDeg": -90.0,
+      "maxDeg": 90.0,
+      "normalMaxDeg": 30.0,
+      "pxPerDeg": 7.367,
+      "labelSides": "left",
+      "labelStepDeg": 10,
+      "fontSizePx": 32,
+      "fontStyle": "regular",
+      "strokeMajorPx": 3.0,
+      "strokeMidPx": 2.8,
+      "strokeMinorPx": 2.5,
+      "halfLenMajorPx": 26.0,
+      "halfLenMidPx": 13.0,
+      "halfLenMinorPx": 7.0,
+      "labelGapPx": 14.0,
+      "textOutlinePx": 1,
+      "chevronDegrees": [35, 50, 70],
+      "chevronHalfWidthPx": 34.0,
+      "chevronHeightPx": 26.0,
+      "chevronStrokePx": 5.5,
+      "visibleTopDeg": 16.5,
+      "visibleBottomDeg": -20.5
+    },
+    "speedTape": {
+      "file": "ISIS_SpeedTape.png",
+      "width": 256,
+      "height": 2048,
+      "minVal": 30.0,
+      "maxVal": 520.0,
+      "pxPerUnit": 3.633,
+      "bottomPadPx": 130.0,
+      "visibleHeightPx": 320.0,
+      "labelStep": 20,
+      "majorTickStep": 10,
+      "minorDotStep": 5,
+      "minorDotMaxVal": 250.0,
+      "labelDotEnabled": true,
+      "fontSizePx": 32,
+      "fontStyle": "mono",
+      "rightEdgePadPx": 4.0,
+      "majorTickWidthPx": 14.0,
+      "majorTickThicknessPx": 3.4,
+      "dotSizePx": 5.2,
+      "labelGapPx": 5.0
+    },
+    "altTapeDrum": {
+      "file": "ISIS_AltTape_Drum.png",
+      "width": 256,
+      "height": 512,
+      "feetPerRepeat": 500.0,
+      "pxPer100Ft": 23.6,
+      "visibleHeightPx": 320.0,
+      "minGutterPx": 12,
+      "strip0RangeX": [0, 68],
+      "strip1RangeX": [84, 168],
+      "strip2RangeX": [184, 256],
+      "tickLeftPadPx": 2.0,
+      "tickWidthPx": 20.0,
+      "tickThicknessPx": 12.0,
+      "majorDotSizePx": 6.0,
+      "majorDotWidthPx": 6.0,
+      "majorDotHeightPx": 26.0,
+      "drum20FontSizePx": 62,
+      "drum100FontSizePx": 44,
+      "fontStyle": "mono"
+    },
+    "symbolAtlas": {
+      "file": "ISIS_Symbols_Atlas.png",
+      "width": 512,
+      "height": 512,
+      "paddingPx": 6,
+      "symbols": [
+        "sym_roll_scale_arc",
+        "sym_roll_index",
+        "sym_slip_trapezoid",
+        "sym_aircraft_fixed",
+        "sym_spd_ref_tri",
+        "sym_alt_box_yellow",
+        "sym_alt_box_cyan",
+        "sym_ls_loc_bar",
+        "sym_ls_gs_bar",
+        "sym_ls_diamond_full",
+        "sym_ls_diamond_half",
+        "sym_bug_cyan_dash"
+      ]
+    }
+  },
+  "layout": {
+    "adi": {
+      "x": 101,
+      "y": 83,
+      "w": 299,
+      "h": 333,
+      "arcRadius": 583.0,
+      "sagitta": 19.5,
+      "pivotX": 248.0,
+      "pivotY": 263.5,
+      "ladderTopClipPx": 60.0
+    },
+    "speedTape": { "x": 0, "y": 94, "w": 101, "h": 320 },
+    "altTape": { "x": 400, "y": 94, "w": 112, "h": 320 },
+    "altBox": { "x": 330, "y": 232, "w": 150, "h": 64 },
+    "spdRefTri": { "x": 101, "y": 246, "w": 24, "h": 34 },
+    "aircraftFixed": { "x": 154, "y": 253, "w": 188, "h": 32 },
+    "rollScaleArc": { "x": 98, "y": 87, "w": 300, "h": 128 },
+    "rollIndex": { "x": 230, "y": 110, "w": 36, "h": 24 },
+    "slipTrapezoid": { "x": 227, "y": 131, "w": 42, "h": 14 },
+    "locBar": { "x": 140, "y": 382, "w": 216, "h": 26 },
+    "gsBar": { "x": 315, "y": 166, "w": 26, "h": 196 },
+    "machLabel": { "x": 24, "y": 428, "w": 96, "h": 36 },
+    "baroLabel": { "x": 184, "y": 428, "w": 112, "h": 36 }
+  },
+  "qaScenarios": [
+    {
+      "name": "cruise",
+      "refFile": "001_isis.png",
+      "state": {
+        "pitchDeg": 2.3,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 36000.0,
+        "mach": 0.78,
+        "baro": "STD",
+        "lsOn": false
+      }
+    },
+    {
+      "name": "ils_approach",
+      "refFile": "002_isis.png",
+      "state": {
+        "pitchDeg": 2.1,
+        "rollDeg": -1.9,
+        "iasKt": 138.0,
+        "altFt": 2500.0,
+        "mach": null,
+        "baro": "1015",
+        "lsOn": true,
+        "locDots": 0.37,
+        "gsDots": 0.5
+      }
+    },
+    {
+      "name": "ground_gate",
+      "refFile": "003_isis.png",
+      "state": {
+        "pitchDeg": 0.0,
+        "rollDeg": 0.0,
+        "iasKt": 30.0,
+        "altFt": 20.0,
+        "mach": null,
+        "baro": "1013",
+        "lsOn": false
+      }
+    },
+    {
+      "name": "takeoff",
+      "refFile": "004_isis.png",
+      "state": {
+        "pitchDeg": 0.0,
+        "rollDeg": 0.0,
+        "iasKt": 93.0,
+        "altFt": 20.0,
+        "mach": null,
+        "baro": "1013",
+        "lsOn": false
+      }
+    }
+  ]
+}
