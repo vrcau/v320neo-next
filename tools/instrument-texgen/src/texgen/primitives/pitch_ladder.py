@@ -126,39 +126,106 @@ def generate_pitch_ladder(
                     anchor="lm",
                 )
 
-    # Hollow red-outlined broad V-arrowheads beyond +/-30 deg pointing toward horizon
-    cw = chevron_half_w * s
-    ch = chevron_height * s
-    ct = min(chevron_thickness * s, ch * 0.85)
-    # Horizontal top-cap width matched to wall slope so inner & outer walls stay parallel
-    arm_w = ct * (cw / max(ch, 1.0))
-    clw = max(2, int(round(chevron_stroke * s)))
-    for mag in chevron_degrees:
+    # Excessive-attitude hollow chevrons & optional notched-base triangle beyond +/-30 deg
+    default_chevron_half_w = float(cfg.get("chevronHalfWidthPx", 34.0))
+    default_chevron_height = float(cfg.get("chevronHeightPx", 26.0))
+    default_chevron_thickness = float(cfg.get("chevronThicknessPx", 12.0))
+    default_chevron_stroke = float(cfg.get("chevronStrokePx", 2.8))
+
+    chevron_specs: list[dict]
+    if isinstance(cfg.get("chevrons"), list):
+        chevron_specs = list(cfg["chevrons"])
+    else:
+        chevron_specs = [
+            {
+                "deg": float(d),
+                "shape": "chevron",
+                "halfWidthPx": default_chevron_half_w,
+                "heightPx": default_chevron_height,
+                "apexThicknessPx": default_chevron_thickness,
+                "strokePx": default_chevron_stroke,
+            }
+            for d in cfg.get("chevronDegrees", [35, 50, 70])
+        ]
+
+    for entry in chevron_specs:
+        mag = float(entry["deg"])
+        shape = str(entry.get("shape", "chevron")).lower()
+        cw = float(entry.get("halfWidthPx", default_chevron_half_w)) * s
+        ch = float(entry.get("heightPx", default_chevron_height)) * s
+        at = min(float(entry.get("apexThicknessPx", entry.get("thicknessPx", default_chevron_thickness))) * s, ch * 0.85)
+        clw = max(2, int(round(float(entry.get("strokePx", default_chevron_stroke)) * s)))
+
         for sign in (1.0, -1.0):
             deg = sign * mag
             if deg < min_deg or deg > max_deg:
                 continue
             y = cy_zero - deg * px_per_deg * s
-            if sign > 0:
-                # Nose too high -> broad chevron pointing DOWN toward horizon (+y)
-                pts = [
-                    (cx, y + ch * 0.5),
-                    (cx + cw, y - ch * 0.5),
-                    (cx + cw - arm_w, y - ch * 0.5),
-                    (cx, y + ch * 0.5 - ct),
-                    (cx - cw + arm_w, y - ch * 0.5),
-                    (cx - cw, y - ch * 0.5),
-                ]
+
+            if shape == "notched_triangle":
+                bt = float(entry.get("baseThicknessPx", 12.0)) * s
+                nw = float(entry.get("notchHalfWidthPx", 10.5)) * s
+                inner_base_x = cw * max(0.0, (ch - bt - at) / max(ch, 1.0))
+                if inner_base_x <= nw:
+                    raise ValueError(
+                        f"notched_triangle at deg={mag} folds over: inner_base_x={inner_base_x/s:.1f} <= notchHalfWidthPx={nw/s:.1f}"
+                    )
+                if sign > 0:
+                    # Nose too high -> notched triangle pointing DOWN toward horizon (+y)
+                    y_apex = y + ch * 0.5
+                    y_base = y - ch * 0.5
+                    pts = [
+                        (cx, y_apex),
+                        (cx + cw, y_base),
+                        (cx + nw, y_base),
+                        (cx + nw, y_base + bt),
+                        (cx + inner_base_x, y_base + bt),
+                        (cx, y_apex - at),
+                        (cx - inner_base_x, y_base + bt),
+                        (cx - nw, y_base + bt),
+                        (cx - nw, y_base),
+                        (cx - cw, y_base),
+                    ]
+                else:
+                    # Nose too low -> notched triangle pointing UP toward horizon (-y)
+                    y_apex = y - ch * 0.5
+                    y_base = y + ch * 0.5
+                    pts = [
+                        (cx, y_apex),
+                        (cx + cw, y_base),
+                        (cx + nw, y_base),
+                        (cx + nw, y_base - bt),
+                        (cx + inner_base_x, y_base - bt),
+                        (cx, y_apex + at),
+                        (cx - inner_base_x, y_base - bt),
+                        (cx - nw, y_base - bt),
+                        (cx - nw, y_base),
+                        (cx - cw, y_base),
+                    ]
             else:
-                # Nose too low -> broad chevron pointing UP toward horizon (-y)
-                pts = [
-                    (cx, y - ch * 0.5),
-                    (cx + cw, y + ch * 0.5),
-                    (cx + cw - arm_w, y + ch * 0.5),
-                    (cx, y - ch * 0.5 + ct),
-                    (cx - cw + arm_w, y + ch * 0.5),
-                    (cx - cw, y + ch * 0.5),
-                ]
+                # Parallel-walled fat hollow V-arrowhead
+                arm_w = at * (cw / max(ch, 1.0))
+                if sign > 0:
+                    # Nose too high -> chevron pointing DOWN toward horizon (+y)
+                    pts = [
+                        (cx, y + ch * 0.5),
+                        (cx + cw, y - ch * 0.5),
+                        (cx + cw - arm_w, y - ch * 0.5),
+                        (cx, y + ch * 0.5 - at),
+                        (cx - cw + arm_w, y - ch * 0.5),
+                        (cx - cw, y - ch * 0.5),
+                    ]
+                else:
+                    # Nose too low -> chevron pointing UP toward horizon (-y)
+                    pts = [
+                        (cx, y - ch * 0.5),
+                        (cx + cw, y + ch * 0.5),
+                        (cx + cw - arm_w, y + ch * 0.5),
+                        (cx, y - ch * 0.5 + at),
+                        (cx - cw + arm_w, y + ch * 0.5),
+                        (cx - cw, y + ch * 0.5),
+                    ]
+
             draw.polygon(pts, fill=(0, 0, 0, 0))
             draw.line(pts + [pts[0]], fill=red, width=clw, joint="curve")
 

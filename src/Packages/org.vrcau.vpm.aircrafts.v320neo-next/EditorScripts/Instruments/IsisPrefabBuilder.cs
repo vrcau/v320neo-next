@@ -513,9 +513,9 @@ namespace VAU.V320NeoNext.Editor.Instruments
                     attValid: true, spdValid: true, altValid: true, machValid: true,
                     std: true, qnh: 1013, initSec: 89f, attResetSec: 0f);
 
-                // 2) Extreme flight & failure regimes (6 scenarios)
+                // 2) Extreme flight & failure regimes (7 scenarios)
                 CaptureScenario(cam, rt, readTex, adapter, controller, qaDir, "ext_pitch_up",
-                    powered: true, pitch: 42.0f, roll: 0f, slip: 0f, ias: 540f, mach: 0.85f, alt: 49980f,
+                    powered: true, pitch: 48.0f, roll: 0f, slip: 0f, ias: 540f, mach: 0.85f, alt: 49980f,
                     ls: false, locValid: false, locDeg: 0f, gsValid: false, gsDeg: 0f,
                     attValid: true, spdValid: true, altValid: true, machValid: true,
                     std: true, qnh: 1013, initSec: 0f, attResetSec: 0f);
@@ -525,6 +525,12 @@ namespace VAU.V320NeoNext.Editor.Instruments
                     ls: false, locValid: false, locDeg: 0f, gsValid: false, gsDeg: 0f,
                     attValid: true, spdValid: true, altValid: true, machValid: true,
                     std: false, qnh: 1013, initSec: 0f, attResetSec: 0f);
+
+                CaptureScenario(cam, rt, readTex, adapter, controller, qaDir, "ext_pitch_down_70",
+                    powered: true, pitch: -62.0f, roll: 0f, slip: 0f, ias: 140f, mach: 0.21f, alt: 41000f,
+                    ls: true, locValid: true, locDeg: 0.4f, gsValid: true, gsDeg: 0.3f,
+                    attValid: true, spdValid: true, altValid: true, machValid: true,
+                    std: false, qnh: 1015, initSec: 0f, attResetSec: 0f);
 
                 CaptureScenario(cam, rt, readTex, adapter, controller, qaDir, "ext_roll_85",
                     powered: true, pitch: 5.0f, roll: 85.0f, slip: 0f, ias: 250f, mach: 0.42f, alt: 10000f,
@@ -550,7 +556,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
                     attValid: false, spdValid: false, altValid: false, machValid: false,
                     std: true, qnh: 1013, initSec: 0f, attResetSec: 0f);
 
-                Debug.Log("[IsisPrefabBuilder] Captured 11 ISIS RT QA PNGs to: " + qaDir);
+                Debug.Log("[IsisPrefabBuilder] Captured 12 ISIS RT QA PNGs to: " + qaDir);
             }
             finally
             {

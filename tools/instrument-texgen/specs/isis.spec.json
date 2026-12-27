@@ -44,11 +44,34 @@
       "halfLenMinorPx": 7.0,
       "labelGapPx": 14.0,
       "textOutlinePx": 1,
-      "chevronDegrees": [42, 57, 72],
-      "chevronHalfWidthPx": 41.0,
-      "chevronHeightPx": 72.0,
-      "chevronThicknessPx": 13.0,
-      "chevronStrokePx": 2.5,
+      "chevrons": [
+        {
+          "deg": 40.0,
+          "shape": "chevron",
+          "halfWidthPx": 34.0,
+          "heightPx": 54.0,
+          "apexThicknessPx": 23.0,
+          "strokePx": 2.4
+        },
+        {
+          "deg": 55.0,
+          "shape": "chevron",
+          "halfWidthPx": 39.0,
+          "heightPx": 64.0,
+          "apexThicknessPx": 27.0,
+          "strokePx": 2.4
+        },
+        {
+          "deg": 70.0,
+          "shape": "notched_triangle",
+          "halfWidthPx": 50.0,
+          "heightPx": 54.0,
+          "apexThicknessPx": 18.0,
+          "baseThicknessPx": 12.0,
+          "notchHalfWidthPx": 10.5,
+          "strokePx": 2.4
+        }
+      ],
       "visibleTopDeg": 16.5,
       "visibleBottomDeg": -20.5
     },
