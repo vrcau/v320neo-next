@@ -81,5 +81,56 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem
             }
             return table;
         }
+
+        /// <summary>
+        /// Builds an unsigned altitude high-digits (hundreds of feet) table with NO leading zeros
+        /// (e.g., 0..500 -> "0", "1", ..., "25", "360", ..., "500").
+        /// </summary>
+        public static string[] BuildAbsHundredsTable(int maxHundreds)
+        {
+            int count = maxHundreds + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                table[i] = i.ToString();
+            }
+            return table;
+        }
+
+        /// <summary>
+        /// Builds the ISIS initialization countdown string table
+        /// ("INIT   0s".."INIT   9s", "INIT  10s".."INIT  90s").
+        /// </summary>
+        public static string[] BuildInitTimerTable(int maxSeconds)
+        {
+            int count = maxSeconds + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (i < 10) table[i] = "INIT   " + i.ToString() + "s";
+                else if (i < 100) table[i] = "INIT  " + i.ToString() + "s";
+                else table[i] = "INIT " + i.ToString() + "s";
+            }
+            return table;
+        }
+
+        /// <summary>
+        /// Builds the ISIS ATT reset countdown string table
+        /// ("ATT  0s".."ATT  9s", "ATT 10s").
+        /// </summary>
+        public static string[] BuildAttResetTable(int maxSeconds)
+        {
+            int count = maxSeconds + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (i < 10) table[i] = "ATT  " + i.ToString() + "s";
+                else table[i] = "ATT " + i.ToString() + "s";
+            }
+            return table;
+        }
     }
 }

@@ -24,6 +24,8 @@ namespace VAU.V320NeoNext.Editor.Instruments
         private class ManifestTexture
         {
             public string file;
+            public int width;
+            public int height;
             public string textureType;
             public string format;
             public bool sRGB;
@@ -141,12 +143,14 @@ namespace VAU.V320NeoNext.Editor.Instruments
             importer.filterMode = ParseFilterMode(entry.filterMode);
             importer.wrapModeU = ParseWrapMode(entry.wrapU);
             importer.wrapModeV = ParseWrapMode(entry.wrapV);
-            importer.maxTextureSize = 4096;
+            int maxDim = Mathf.Max(entry.width, entry.height);
+            int targetMaxSize = Mathf.Clamp(Mathf.Max(2048, Mathf.NextPowerOfTwo(Mathf.Max(1, maxDim))), 2048, 8192);
+            importer.maxTextureSize = targetMaxSize;
 
             TextureImporterPlatformSettings defaultPlatform = importer.GetDefaultPlatformTextureSettings();
             defaultPlatform.format = TextureImporterFormat.RGBA32;
             defaultPlatform.textureCompression = TextureImporterCompression.Uncompressed;
-            defaultPlatform.maxTextureSize = 4096;
+            defaultPlatform.maxTextureSize = targetMaxSize;
             importer.SetPlatformTextureSettings(defaultPlatform);
 
             if (isSpriteMultiple)

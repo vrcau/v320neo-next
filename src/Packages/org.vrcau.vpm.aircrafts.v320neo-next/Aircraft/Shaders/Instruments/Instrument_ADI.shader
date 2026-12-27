@@ -120,9 +120,11 @@ Shader "V320neo/Instruments/ADI"
                 float horizMask = 1.0 - smoothstep(halfHoriz - 0.5, halfHoriz + 0.5, abs(signedHorizonPx));
                 col.rgb = lerp(col.rgb, _HorizonColor.rgb, horizMask);
 
-                // Clip pitch ladder above ladderTopClipPx from top edge to protect roll arc.
+                // Clip pitch ladder only inside the upper-center roll-index/slip zone so rotated ladders at extreme bank stay intact.
                 float topClipLimitY = halfH - _LadderParams.z;
-                float topFade = 1.0 - smoothstep(topClipLimitY - 1.5, topClipLimitY + 0.5, p.y);
+                float inCenterX = 1.0 - smoothstep(90.5, 92.5, abs(p.x));
+                float aboveTopClip = smoothstep(topClipLimitY - 1.5, topClipLimitY + 0.5, p.y);
+                float topFade = 1.0 - inCenterX * aboveTopClip;
 
                 float ladderW = max(_LadderParams.x, 1.0);
                 float ladderU = 0.5 + h.x / ladderW;
