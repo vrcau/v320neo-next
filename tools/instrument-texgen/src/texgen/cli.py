@@ -74,6 +74,8 @@ def build_from_spec(
         textures_meta.append(
             {
                 "file": fname,
+                "width": img.width,
+                "height": img.height,
                 "textureType": "Default",
                 "format": "RGBA32",
                 "sRGB": True,
@@ -96,6 +98,8 @@ def build_from_spec(
         textures_meta.append(
             {
                 "file": fname,
+                "width": img.width,
+                "height": img.height,
                 "textureType": "Default",
                 "format": "RGBA32",
                 "sRGB": True,
@@ -121,6 +125,8 @@ def build_from_spec(
         textures_meta.append(
             {
                 "file": fname,
+                "width": img.width,
+                "height": img.height,
                 "textureType": "Default",
                 "format": "RGBA32",
                 "sRGB": True,
@@ -144,6 +150,8 @@ def build_from_spec(
         textures_meta.append(
             {
                 "file": fname,
+                "width": img.width,
+                "height": img.height,
                 "textureType": "SpriteMultiple",
                 "format": "RGBA32",
                 "sRGB": True,

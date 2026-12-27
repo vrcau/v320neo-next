@@ -98,6 +98,7 @@ def generate_linear_tape(
     metrics = {
         "SpdTexWidth": width,
         "SpdTexHeight": height,
+        "SpdVisibleWidthPx": int(cfg.get("visibleWidthPx", 101)),
         "SpdMinKt": min_val,
         "SpdMaxKt": max_val,
         "SpdDotMaxKt": minor_dot_max_val,

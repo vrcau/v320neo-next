@@ -44,21 +44,23 @@
       "halfLenMinorPx": 7.0,
       "labelGapPx": 14.0,
       "textOutlinePx": 1,
-      "chevronDegrees": [35, 50, 70],
-      "chevronHalfWidthPx": 34.0,
-      "chevronHeightPx": 26.0,
-      "chevronStrokePx": 5.5,
+      "chevronDegrees": [40, 55, 70],
+      "chevronHalfWidthPx": 36.0,
+      "chevronHeightPx": 28.0,
+      "chevronThicknessPx": 12.0,
+      "chevronStrokePx": 2.8,
       "visibleTopDeg": 16.5,
       "visibleBottomDeg": -20.5
     },
     "speedTape": {
       "file": "ISIS_SpeedTape.png",
       "width": 256,
-      "height": 2048,
+      "height": 4096,
       "minVal": 30.0,
-      "maxVal": 520.0,
+      "maxVal": 600.0,
       "pxPerUnit": 3.633,
-      "bottomPadPx": 130.0,
+      "bottomPadPx": 300.0,
+      "visibleWidthPx": 101,
       "visibleHeightPx": 320.0,
       "labelStep": 20,
       "majorTickStep": 10,
@@ -125,11 +127,11 @@
       "sagitta": 19.5,
       "pivotX": 248.0,
       "pivotY": 263.5,
-      "ladderTopClipPx": 60.0
+      "ladderTopClipPx": 84.0
     },
     "speedTape": { "x": 0, "y": 94, "w": 101, "h": 320 },
     "altTape": { "x": 400, "y": 94, "w": 112, "h": 320 },
-    "altBox": { "x": 330, "y": 232, "w": 150, "h": 64 },
+    "altBox": { "x": 320, "y": 232, "w": 160, "h": 64 },
     "spdRefTri": { "x": 101, "y": 246, "w": 24, "h": 34 },
     "aircraftFixed": { "x": 154, "y": 253, "w": 188, "h": 32 },
     "rollScaleArc": { "x": 98, "y": 87, "w": 300, "h": 128 },
@@ -138,7 +140,11 @@
     "locBar": { "x": 140, "y": 382, "w": 216, "h": 26 },
     "gsBar": { "x": 315, "y": 166, "w": 26, "h": 196 },
     "machLabel": { "x": 24, "y": 428, "w": 96, "h": 36 },
-    "baroLabel": { "x": 184, "y": 428, "w": 112, "h": 36 }
+    "baroLabel": { "x": 204, "y": 418, "w": 92, "h": 38 },
+    "initAtt": { "x": 190, "y": 174, "w": 109, "h": 39 },
+    "initSpd": { "x": 40, "y": 244, "w": 83, "h": 39 },
+    "initAlt": { "x": 358, "y": 244, "w": 109, "h": 39 },
+    "initTimer": { "x": 150, "y": 332, "w": 179, "h": 39 }
   },
   "qaScenarios": [
     {

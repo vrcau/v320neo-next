@@ -57,10 +57,11 @@ def generate_pitch_ladder(
     half_len_25 = float(cfg.get("halfLenMinorPx", 9.5))
     label_gap = float(cfg.get("labelGapPx", 12.0))
     outline_px = int(cfg.get("textOutlinePx", 1))
-    chevron_degrees = [float(d) for d in cfg.get("chevronDegrees", [35, 50, 70])]
-    chevron_half_w = float(cfg.get("chevronHalfWidthPx", 34.0))
-    chevron_height = float(cfg.get("chevronHeightPx", 26.0))
-    chevron_stroke = float(cfg.get("chevronStrokePx", 5.5))
+    chevron_degrees = [float(d) for d in cfg.get("chevronDegrees", [40, 55, 70])]
+    chevron_half_w = float(cfg.get("chevronHalfWidthPx", 36.0))
+    chevron_height = float(cfg.get("chevronHeightPx", 28.0))
+    chevron_thickness = float(cfg.get("chevronThicknessPx", 12.0))
+    chevron_stroke = float(cfg.get("chevronStrokePx", 2.8))
 
     s = supersample
     w_hi, h_hi = width * s, height * s
@@ -125,9 +126,12 @@ def generate_pitch_ladder(
                     anchor="lm",
                 )
 
-    # Red V-shaped excessive attitude chevrons beyond +/-30 deg pointing toward horizon
+    # Hollow red-outlined broad V-arrowheads beyond +/-30 deg pointing toward horizon
     cw = chevron_half_w * s
     ch = chevron_height * s
+    ct = min(chevron_thickness * s, ch * 0.85)
+    # Horizontal top-cap width matched to wall slope so inner & outer walls stay parallel
+    arm_w = ct * (cw / max(ch, 1.0))
     clw = max(2, int(round(chevron_stroke * s)))
     for mag in chevron_degrees:
         for sign in (1.0, -1.0):
@@ -136,12 +140,27 @@ def generate_pitch_ladder(
                 continue
             y = cy_zero - deg * px_per_deg * s
             if sign > 0:
-                # Nose too high -> point DOWN toward horizon (larger y)
-                pts = [(cx - cw, y - ch * 0.5), (cx, y + ch * 0.5), (cx + cw, y - ch * 0.5)]
+                # Nose too high -> broad chevron pointing DOWN toward horizon (+y)
+                pts = [
+                    (cx, y + ch * 0.5),
+                    (cx + cw, y - ch * 0.5),
+                    (cx + cw - arm_w, y - ch * 0.5),
+                    (cx, y + ch * 0.5 - ct),
+                    (cx - cw + arm_w, y - ch * 0.5),
+                    (cx - cw, y - ch * 0.5),
+                ]
             else:
-                # Nose too low -> point UP toward horizon (smaller y)
-                pts = [(cx - cw, y + ch * 0.5), (cx, y - ch * 0.5), (cx + cw, y + ch * 0.5)]
-            draw.line(pts, fill=red, width=clw, joint="curve")
+                # Nose too low -> broad chevron pointing UP toward horizon (-y)
+                pts = [
+                    (cx, y - ch * 0.5),
+                    (cx + cw, y + ch * 0.5),
+                    (cx + cw - arm_w, y + ch * 0.5),
+                    (cx, y - ch * 0.5 + ct),
+                    (cx - cw + arm_w, y + ch * 0.5),
+                    (cx - cw, y + ch * 0.5),
+                ]
+            draw.polygon(pts, fill=(0, 0, 0, 0))
+            draw.line(pts + [pts[0]], fill=red, width=clw, joint="curve")
 
     img = finalize_rgba(img_hi, s, bleed_iterations=bleed_iterations)
 

@@ -134,7 +134,7 @@ def _paint_alt_box(
     draw = ImageDraw.Draw(img)
     border = pal[border_key]
     bw = max(2, int(round(3.8 * s)))
-    step_x = 94.0 * s
+    step_x = 104.0 * s
     main_y0 = 10.5 * s
     main_y1 = (h - 10.5) * s
     drum_y0 = 2.0 * s
@@ -225,8 +225,8 @@ SYMBOL_REGISTRY = {
     "sym_slip_trapezoid": ((42, 14), _paint_slip_trapezoid),
     "sym_aircraft_fixed": ((188, 32), _paint_aircraft_fixed),
     "sym_spd_ref_tri": ((24, 34), _paint_spd_ref_tri),
-    "sym_alt_box_yellow": ((150, 64), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "yellow")),
-    "sym_alt_box_cyan": ((150, 64), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "cyan")),
+    "sym_alt_box_yellow": ((160, 64), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "yellow")),
+    "sym_alt_box_cyan": ((160, 64), lambda w, h, s, p: _paint_alt_box(w, h, s, p, "cyan")),
     "sym_ls_loc_bar": ((216, 26), _paint_ls_loc_bar),
     "sym_ls_gs_bar": ((26, 196), _paint_ls_gs_bar),
     "sym_ls_diamond_full": ((28, 28), lambda w, h, s, p: _paint_ls_diamond(w, h, s, p, half=False)),

@@ -292,7 +292,7 @@ def compose_isis_scenario(
     _alpha_composite_into(canvas, tick_img, alt_l["x"], alt_l["y"])
 
     # 500ft labels (e.g. 355, 360, 365) aligned strictly with 500ft dots
-    alt_font = load_font("mono", 30, font_dir=font_dir)
+    alt_font = load_font("mono", 31, font_dir=font_dir)
     white = parse_hex_color(pal["white"])
     alt_center_y = pivot_y
     base_500 = int(math.floor(alt_ft / 500.0)) * 500
@@ -302,7 +302,7 @@ def compose_isis_scenario(
         ly = alt_center_y - (val - alt_ft) * px_per_ft
         if alt_l["y"] + 8 <= ly <= alt_l["y"] + alt_l["h"] - 8:
             lbl = f"{abs(val) // 100:03d}"
-            draw.text((alt_l["x"] + 12, ly), lbl, font=alt_font, fill=white, anchor="lm")
+            draw.text((alt_l["x"] + 8, ly), lbl, font=alt_font, fill=white, anchor="lm")
 
     # 5) Fixed aircraft symbol (drawn underneath LS GS bar / yellow alt box)
     if "sym_aircraft_fixed" in sprites_by_name:
@@ -348,7 +348,7 @@ def compose_isis_scenario(
         big_font = load_font("mono", 38, font_dir=font_dir)
         hi_val = int(math.floor(abs(alt_ft) / 100.0))
         hi_text = str(hi_val)
-        draw.text((bx + 90, alt_center_y), hi_text, font=big_font, fill=green, anchor="rm")
+        draw.text((bx + 100, alt_center_y), hi_text, font=big_font, fill=green, anchor="rm")
 
         drum_phase = (alt_ft % 100.0) / 100.0
         drum_img = _sample_repeat_v_strip(
@@ -360,7 +360,7 @@ def compose_isis_scenario(
             52,
             52,
         )
-        _alpha_composite_into(canvas, drum_img, bx + 96, by + 6)
+        _alpha_composite_into(canvas, drum_img, bx + 106, by + 6)
 
     # 8) Bottom Mach & Baro text
     cyan = parse_hex_color(pal["cyan"])
