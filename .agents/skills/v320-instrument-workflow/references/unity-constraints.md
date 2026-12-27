@@ -41,7 +41,7 @@ Derived from VRChat client benchmarks (`OnDemand Camera` + `C2 Dual-Canvas` + `S
 - Use **only** pre-baked static `B612` / `B612 Mono` fonts from `Aircraft/Scripts/Systems/LegacyInstrument/Font/`.
 
 ## 4. Assembly Separation
-- Runtime scripts: `Aircraft/Scripts/...` (`VAU.V320NeoNext.Runtime.asmdef`).
+- Runtime scripts, prefabs, materials, and textures: `Aircraft/Scripts/Systems/Instruments/<Du>/` (prefab named `<DU>.prefab`, no `_Next` suffix; shared helpers/fonts/shaders under `Aircraft/Scripts/Systems/Instruments/Common/`). Runtime assembly: `VAU.V320NeoNext.Runtime.asmdef`.
 - Editor scripts: `EditorScripts/...` (`VAU.V320NeoNext.Editor.asmdef`). **Never put Editor scripts under `Aircraft/Scripts/`.**
 - Automated UdonSharp authoring in Editor: use `go.AddUdonSharpComponent<T>()` followed by `UdonSharpEditorUtility.CopyProxyToUdon(proxy)`.
 

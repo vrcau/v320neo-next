@@ -54,6 +54,12 @@ Every instrument implementation MUST capture and visually audit both tiers befor
    - Full-scale guidance deflection peg (e.g., LS `±4° LOC`, `±2° G/S` switching to half-diamonds)
    - Individual sensor failure flags (`ATT` / `SPD` / `ALT` / `M` / `LOC` / `G/S`), attitude reset (`ATT 10s`), and `cold_dark` (`!isPowered`)
 
+## Standard Asset Layout
+
+Co-locate each display unit's scripts, generated contracts, prefab, materials, and textures under:
+- `Aircraft/Scripts/Systems/Instruments/Common/` (`DisplayFormatCache.cs`, `Fonts/`, `Shaders/`)
+- `Aircraft/Scripts/Systems/Instruments/<Du>/` (`<DU>.prefab` — no `_Next` suffix, `<Du>DataAdapter.cs`, `<Du>Controller.cs`, `Generated/`, `Materials/`, `Textures/`)
+
 ## RT Atlas Slot Allocation (`2048×2048`, `4×4` Grid, `512×512` per Tile)
 
 Under `ConstantPixelSize` `FlightInsturmentCanvas` (rows ordered top-to-bottom):

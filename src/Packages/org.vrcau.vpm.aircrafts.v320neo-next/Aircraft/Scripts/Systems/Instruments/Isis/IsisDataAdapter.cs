@@ -3,7 +3,7 @@ using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
 
-namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.Isis
+namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 {
     /// <summary>
     /// Reads live ISIS flight data directly from <see cref="AvionicsBus"/> (no legacy provider)

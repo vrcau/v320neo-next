@@ -75,9 +75,10 @@ Strict boundaries:
 - Do NOT write any reference tool name or private local path anywhere in code or comments.
 
 Tasks:
-1. Ensure reusable UGUI shaders (`Aircraft/Shaders/Instruments/`) satisfy all culling, blending, SDF clipping, and Vector4-packing requirements.
+1. Ensure reusable UGUI shaders (`Aircraft/Scripts/Systems/Instruments/Common/Shaders/`) satisfy all culling, blending, SDF clipping, and Vector4-packing requirements.
 2. Implement/reuse `EditorScripts/Instruments/` tooling (manifest postprocessor, prefab builder, RT QA capture tool).
-3. Implement `<Du>DataAdapter.cs` (reading from `AvionicsBus` + local bezel state) and `<Du>Controller.cs` (inheriting `AbstractDisplayUnit`, zero per-frame GC, `VRCShader.PropertyToID`, `DIRTY_EPS` dirty checking).
+3. Keep all instrument scripts, generated contracts, prefabs, materials, and textures co-located under `Aircraft/Scripts/Systems/Instruments/<Du>/` (prefab named `<DU>.prefab`, no `_Next` suffix).
+4. Implement `<Du>DataAdapter.cs` (reading from `AvionicsBus` + local bezel state) and `<Du>Controller.cs` (inheriting `AbstractDisplayUnit`, zero per-frame GC, `VRCShader.PropertyToID`, `DIRTY_EPS` dirty checking).
 4. If the Unity Editor Pipeline is available, recompile, run the prefab builder, and capture RT QA screenshots to `tools/instrument-texgen/.local/qa/unity_<du>/`.
 5. Report all created/edited files, any Editor MenuItems the user should run manually if Editor Pipeline is offline, and note any UdonSharp compatibility checks performed.
 ```

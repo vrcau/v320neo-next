@@ -3,7 +3,7 @@
 // UdonSharp 1.x compliant: contains only public const primitives.
 // </auto-generated>
 
-namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.Isis
+namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 {
     public static class IsisTextureMetrics
     {

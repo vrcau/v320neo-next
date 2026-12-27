@@ -1,4 +1,4 @@
-namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem
+namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Common
 {
     /// <summary>
     /// Pure builder utilities for pre-allocating zero-GC display string tables once during EnsureInit().

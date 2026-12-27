@@ -6,25 +6,26 @@ using UdonSharpEditor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
-using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.Isis;
+using VAU.V320NeoNext.Runtime.Systems.Instruments.Isis;
 
 namespace VAU.V320NeoNext.Editor.Instruments
 {
     /// <summary>
-    /// Builds ISIS materials and A320_ISIS_Next.prefab from generated contracts
+    /// Builds ISIS materials and ISIS.prefab from generated contracts
     /// (IsisTextureMetrics + isis_layout.json + isis_import_manifest.json),
     /// and provides deterministic Editor RenderTexture QA capture.
     /// </summary>
     public static class IsisPrefabBuilder
     {
         private const string PkgRoot = "Packages/org.vrcau.vpm.aircrafts.v320neo-next";
-        private const string IsisRoot = PkgRoot + "/Aircraft/Instruments/ISIS";
+        private const string InstrumentsRoot = PkgRoot + "/Aircraft/Scripts/Systems/Instruments";
+        private const string IsisRoot = InstrumentsRoot + "/Isis";
         private const string TexDir = IsisRoot + "/Textures";
         private const string MatDir = IsisRoot + "/Materials";
-        private const string PrefabPath = IsisRoot + "/A320_ISIS_Next.prefab";
+        private const string PrefabPath = IsisRoot + "/ISIS.prefab";
         private const string SharedRtPath = PkgRoot + "/Aircraft/InstrumentInCamera/FlightInstrument/FlightInstrumentRenderTexture.renderTexture";
         private const string LayoutJsonPath = TexDir + "/isis_layout.json";
-        private const string CommonFontsDir = PkgRoot + "/Aircraft/Instruments/Common/Fonts";
+        private const string CommonFontsDir = InstrumentsRoot + "/Common/Fonts";
         private const string LegacyFontsDir = PkgRoot + "/Aircraft/Scripts/Systems/LegacyInstrument/Font";
         private const string FontGlyphCharset = "0123456789.-+ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz: /";
 
@@ -144,7 +145,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
             TMP_FontAsset monoFont = GetOrBakeStaticFont("B612Mono-Regular");
 
             // 5) Build C2 Dual-Canvas hierarchy
-            GameObject root = new GameObject("A320_ISIS_Next");
+            GameObject root = new GameObject("ISIS");
             try
             {
                 root.layer = InstrumentLayer;
@@ -561,6 +562,26 @@ namespace VAU.V320NeoNext.Editor.Instruments
             finally
             {
                 RenderTexture.active = prevActive;
+                // Restore default active material state so running QA never leaves ext_cold_dark dirtied on disk.
+                if (instance != null)
+                {
+                    IsisController qaCtrl = instance.GetComponent<IsisController>();
+                    LayoutRoot restoreLayout = LoadLayout();
+                    if (qaCtrl != null && restoreLayout != null && restoreLayout.elements != null)
+                    {
+                        if (qaCtrl.adiMaterial != null)
+                            ConfigureAdiMaterial(qaCtrl.adiMaterial, AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/ISIS_PitchLadder.png"), restoreLayout.elements.adi);
+                        if (qaCtrl.speedTapeMaterial != null)
+                            ConfigureSpeedTapeMaterial(qaCtrl.speedTapeMaterial, AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/ISIS_SpeedTape.png"));
+                        if (qaCtrl.altTapeMaterial != null)
+                            ConfigureAltTapeMaterial(qaCtrl.altTapeMaterial, AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/ISIS_AltTape_Drum.png"));
+                        if (qaCtrl.altDrum20Material != null)
+                            ConfigureAltDrum20Material(qaCtrl.altDrum20Material, AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/ISIS_AltTape_Drum.png"));
+                        if (qaCtrl.screenMaterial != null)
+                            ConfigureScreenMaterial(qaCtrl.screenMaterial);
+                        AssetDatabase.SaveAssets();
+                    }
+                }
                 if (readTex != null) UnityEngine.Object.DestroyImmediate(readTex);
                 if (instance != null) UnityEngine.Object.DestroyImmediate(instance);
                 if (wrapperCanvasGo != null) UnityEngine.Object.DestroyImmediate(wrapperCanvasGo);

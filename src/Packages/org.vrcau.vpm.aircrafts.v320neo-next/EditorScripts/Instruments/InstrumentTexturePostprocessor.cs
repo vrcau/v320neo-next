@@ -66,7 +66,7 @@ namespace VAU.V320NeoNext.Editor.Instruments
         [MenuItem("V320neo/Instruments/Reimport All From Manifests")]
         public static void ReimportAllFromManifests()
         {
-            string[] jsonGuids = AssetDatabase.FindAssets("import_manifest", new[] { "Packages/org.vrcau.vpm.aircrafts.v320neo-next/Aircraft/Instruments" });
+            string[] jsonGuids = AssetDatabase.FindAssets("import_manifest", new[] { "Packages/org.vrcau.vpm.aircrafts.v320neo-next/Aircraft/Scripts/Systems/Instruments" });
             int reimported = 0;
 
             for (int i = 0; i < jsonGuids.Length; i++)

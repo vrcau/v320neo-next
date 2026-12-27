@@ -3,8 +3,9 @@ using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
 using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem;
+using VAU.V320NeoNext.Runtime.Systems.Instruments.Common;
 
-namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.Isis
+namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 {
     /// <summary>
     /// Modern ISIS display unit controller driven by <see cref="DisplayRenderScheduler"/>.

@@ -11,10 +11,10 @@ All generated contracts enforce **Unity bottom-left origin** (`x=0..W`, `y=0..H`
   "schemaVersion": 1,
   "instrument": "ISIS",
   "id": "isis",
-  "namespace": "VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.Isis",
+  "namespace": "VAU.V320NeoNext.Runtime.Systems.Instruments.Isis",
   "unityPaths": {
-    "texturesDir": "Aircraft/Instruments/ISIS/Textures",
-    "metricsFile": "Aircraft/Scripts/Systems/IndicatingRecording/Isis/Generated/IsisTextureMetrics.cs"
+    "texturesDir": "Aircraft/Scripts/Systems/Instruments/Isis/Textures",
+    "metricsFile": "Aircraft/Scripts/Systems/Instruments/Isis/Generated/IsisTextureMetrics.cs"
   },
   "canvas": { "width": 512, "height": 512 },
   "supersample": 4,
