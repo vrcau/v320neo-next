@@ -12,6 +12,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
     {
         private const float DIRTY_EPS = 0.001f;
         private const float VEC_DIRTY_EPS_SQ = 1e-6f;
+        private const float INVALID_FLOAT = -1e9f;
 
         private const int ALT_LABEL_COUNT = 5;
         private const float ALT_MIN_FT = -2000.0f;
@@ -242,23 +243,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private void ResetDirtySentinels()
         {
             _hasLastState = false;
-            _lastRollDeg = float.NaN;
-            _lastSlipX = float.NaN;
+            _lastRollDeg = INVALID_FLOAT;
+            _lastSlipX = INVALID_FLOAT;
             _lastAltCenterStep = int.MinValue;
-            _lastLocX = float.NaN;
-            _lastGsY = float.NaN;
+            _lastLocX = INVALID_FLOAT;
+            _lastGsY = INVALID_FLOAT;
             _lastMachIdx = int.MinValue;
             _lastBaroQnhIdx = int.MinValue;
             _lastAltHighIdx = int.MinValue;
             _lastInitSec = int.MinValue;
             _lastAttResetSec = int.MinValue;
-            _lastBrightness = float.NaN;
+            _lastBrightness = INVALID_FLOAT;
 
             if (_lastAltLabelY != null)
             {
                 for (int i = 0; i < _lastAltLabelY.Length; i++)
                 {
-                    _lastAltLabelY[i] = float.NaN;
+                    _lastAltLabelY[i] = INVALID_FLOAT;
                     _lastAltLabelValueIdx[i] = int.MinValue;
                 }
             }
@@ -267,7 +268,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             {
                 for (int i = 0; i < _lastSpdBugY.Length; i++)
                 {
-                    _lastSpdBugY[i] = float.NaN;
+                    _lastSpdBugY[i] = INVALID_FLOAT;
                     _lastBugsSpdValIdx[i] = int.MinValue;
                 }
             }
@@ -276,8 +277,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             {
                 for (int i = 0; i < _lastAltBugDashY.Length; i++)
                 {
-                    _lastAltBugDashY[i] = float.NaN;
-                    _lastAltBugBoxY[i] = float.NaN;
+                    _lastAltBugDashY[i] = INVALID_FLOAT;
+                    _lastAltBugBoxY[i] = INVALID_FLOAT;
                     _lastBugsAltValIdx[i] = int.MinValue;
                 }
             }
