@@ -820,11 +820,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             bool decluttered = _pitchDecluttered || _bankDecluttered;
 
-            float capTopPx = PfdTextureMetrics.AdiCapLimitPx;
-            float capBotPx = (raFt >= 0f && raFt < PfdTextureMetrics.AdiRaRisingStartFt)
-                ? Mathf.Clamp(raFt * PfdTextureMetrics.AdiRaPxPerFt, 0f, PfdTextureMetrics.AdiCapLimitPx)
-                : PfdTextureMetrics.AdiCapLimitPx;
             float horizonPx = PfdPitchToPx(pitchDeg);
+            float capTopPx = PfdTextureMetrics.AdiCapLimitPx;
+            float botY = (raFt >= 0f && raFt < 250f)
+                ? Mathf.Clamp(-horizonPx - raFt * PfdTextureMetrics.AdiRaPxPerFt, -PfdTextureMetrics.AdiCapLimitPx, PfdTextureMetrics.AdiCapLimitPx - 2f)
+                : -PfdTextureMetrics.AdiCapLimitPx;
+            float capBotPx = -botY;
 
             Vector4 p0 = new Vector4(pitchDeg, rollDeg * Mathf.Deg2Rad, 2.0f, attValid ? 0f : 1f);
             Vector4 cap = new Vector4(1.0f, capTopPx, capBotPx, PfdTextureMetrics.AdiCapLinePx);
@@ -887,7 +888,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             if (SetActiveIfChanged(protAltGroup, ref _lastProtAlt, showProt && isAlt, force)) dirty = true;
 
             float protMode = !showProt ? 0f : (isAlt ? (dataAdapter.onGround ? 4f : 3f) : (dataAdapter.onGround ? 2f : 1f));
-            Vector4 ladP = new Vector4(PfdTextureMetrics.PitchTexWidth, PfdTextureMetrics.PitchTexHeight, 60.0f, protMode);
+            Vector4 ladP = new Vector4(PfdTextureMetrics.PitchTexWidth, PfdTextureMetrics.PitchTexHeight, 0.0f, protMode);
             if (adiMaterial != null && (force || (ladP - _lastAdiLadderParams).sqrMagnitude > VEC_DIRTY_EPS_SQ))
             {
                 _lastAdiLadderParams = ladP;

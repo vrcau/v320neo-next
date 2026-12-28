@@ -162,7 +162,7 @@ Shader "V320neo/Instruments/ADI"
                 }
 
                 float topFade = 1.0;
-                if (_LadderParams.z > 0.001)
+                if (!pfdMode && _LadderParams.z > 0.001)
                 {
                     float topClipLimitY = halfH - _LadderParams.z;
                     float inCenterX = 1.0 - smoothstep(90.5, 92.5, abs(p.x));
