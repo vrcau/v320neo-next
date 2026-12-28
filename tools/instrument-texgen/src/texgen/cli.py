@@ -9,6 +9,7 @@ from pathlib import Path
 from texgen.compositor import run_qa_composites
 from texgen.emitters import emit_import_manifest, emit_layout_json, emit_metrics_cs
 from texgen.fonts import resolve_font_dir
+from texgen.primitives.heading_tape import generate_heading_tape
 from texgen.primitives.linear_tape import generate_linear_tape
 from texgen.primitives.pitch_ladder import generate_pitch_ladder
 from texgen.primitives.repeat_drum_strip import generate_alt_tape_drum
@@ -66,6 +67,14 @@ def build_from_spec(
         all_constants["AdiH"] = float(adi["h"])
         all_constants["AdiArcRadius"] = float(adi.get("arcRadius", 0.0))
         all_constants["AdiSagitta"] = float(adi.get("sagitta", 0.0))
+        if "capLimitPx" in adi:
+            all_constants["AdiCapLimitPx"] = float(adi["capLimitPx"])
+        if "capLinePx" in adi:
+            all_constants["AdiCapLinePx"] = float(adi["capLinePx"])
+        if "raRisingStartFt" in adi:
+            all_constants["AdiRaRisingStartFt"] = float(adi["raRisingStartFt"])
+        if "raPxPerFt" in adi:
+            all_constants["AdiRaPxPerFt"] = float(adi["raPxPerFt"])
 
     # 1) Pitch ladder
     if "pitchLadder" in textures_cfg:
@@ -142,11 +151,38 @@ def build_from_spec(
             }
         )
 
-    # 4) Symbol atlas
+    # 4) Horizontal heading tape (Repeat-U)
+    if "headingTape" in textures_cfg:
+        cfg = textures_cfg["headingTape"]
+        fname = cfg.get("file", f"{inst_name}_HeadingTape.png")
+        img, m = generate_heading_tape(cfg, palette, supersample, bleed_iter, font_dir=font_dir)
+        img.save(tex_dir / fname)
+        generated_images["headingTape"] = img
+        seam = m.pop("_seamCheck", None)
+        all_constants.update(m)
+        if seam:
+            print(f"[texgen] HeadingTape Repeat-U seam check: {seam}")
+        textures_meta.append(
+            {
+                "file": fname,
+                "width": img.width,
+                "height": img.height,
+                "textureType": "Default",
+                "format": "RGBA32",
+                "sRGB": True,
+                "mipmap": False,
+                "filterMode": "Bilinear",
+                "wrapU": "Repeat",
+                "wrapV": "Clamp",
+                "sprites": [],
+            }
+        )
+
+    # 5) Symbol atlas
     if "symbolAtlas" in textures_cfg:
         cfg = textures_cfg["symbolAtlas"]
         fname = cfg.get("file", f"{inst_name}_Symbols_Atlas.png")
-        img, sprites = generate_symbol_atlas(cfg, palette, supersample, bleed_iter)
+        img, sprites = generate_symbol_atlas(cfg, palette, supersample, bleed_iter, font_dir=font_dir)
         img.save(tex_dir / fname)
         generated_images["symbolAtlas"] = img
         for sp in sprites:

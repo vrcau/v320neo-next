@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from PIL import Image, ImageDraw
 import numpy as np
 
+from texgen.fonts import load_font
 from texgen.postprocess import alpha_bleed, downsample_premultiplied, parse_hex_color
 
 
@@ -260,6 +262,540 @@ def _paint_bugs_arrow_right(w: int, h: int, s: int, pal: dict[str, tuple[int, in
     return img
 
 
+def _paint_pfd_roll_scale(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    r_inner = 135.0 * s
+    cy = 15.33 * s + r_inner
+
+    for deg in (-30, -20, -10, 10, 20, 30):
+        rad = math.radians(deg)
+        sin_a, cos_a = math.sin(rad), math.cos(rad)
+        tx, ty = cos_a, sin_a
+        half_w = 3.0 * s
+        r0 = r_inner + 0.5 * s
+        r1 = r_inner + 10.5 * s
+        p0 = (cx + sin_a * r0 - tx * half_w, cy - cos_a * r0 - ty * half_w)
+        p1 = (cx + sin_a * r0 + tx * half_w, cy - cos_a * r0 + ty * half_w)
+        p2 = (cx + sin_a * r1 + tx * half_w, cy - cos_a * r1 + ty * half_w)
+        p3 = (cx + sin_a * r1 - tx * half_w, cy - cos_a * r1 - ty * half_w)
+        draw.line([p0, p1, p2, p3, p0], fill=pal["white"], width=max(1, int(round(1.6 * s))), joint="curve")
+
+    for deg in (-45, 45):
+        rad = math.radians(deg)
+        r0 = r_inner + 0.5 * s
+        r1 = r_inner + 15.0 * s
+        draw.line(
+            [(cx + math.sin(rad) * r0, cy - math.cos(rad) * r0), (cx + math.sin(rad) * r1, cy - math.cos(rad) * r1)],
+            fill=pal["white"],
+            width=max(2, int(round(2.0 * s))),
+        )
+
+    tip_y = 15.33 * s
+    tri_h = 12.5 * s
+    tri_hw = 8.2 * s
+    pts = [(cx, tip_y), (cx - tri_hw, tip_y - tri_h), (cx + tri_hw, tip_y - tri_h)]
+    draw.line(pts + [pts[0]], fill=pal["yellow"], width=max(2, int(round(2.2 * s))), joint="curve")
+    return img
+
+
+def _paint_pfd_roll_index(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [(cx, 1.5 * s), (cx - 9.8 * s, (h - 1.5) * s), (cx + 9.8 * s, (h - 1.5) * s)]
+    draw.line(pts + [pts[0]], fill=pal["yellow"], width=max(2, int(round(2.0 * s))), joint="curve")
+    return img
+
+
+def _paint_pfd_trapezoid(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], color_key: str) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [
+        (cx - 11.8 * s, 1.5 * s),
+        (cx + 11.8 * s, 1.5 * s),
+        (cx + 16.2 * s, (h - 1.5) * s),
+        (cx - 16.2 * s, (h - 1.5) * s),
+    ]
+    draw.line(pts + [pts[0]], fill=pal[color_key], width=max(2, int(round(2.0 * s))), joint="curve")
+    return img
+
+
+def _paint_pfd_aircraft_wings(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = 6.5 * s
+    ow = max(2, int(round(2.0 * s)))
+    lw_pts = [
+        (cx - 112.0 * s, cy - 4.0 * s),
+        (cx - 63.0 * s, cy - 4.0 * s),
+        (cx - 63.0 * s, cy + 17.5 * s),
+        (cx - 71.0 * s, cy + 17.5 * s),
+        (cx - 71.0 * s, cy + 4.0 * s),
+        (cx - 112.0 * s, cy + 4.0 * s),
+    ]
+    draw.polygon(lw_pts, fill=pal["black"])
+    draw.line(lw_pts + [lw_pts[0]], fill=pal["yellow"], width=ow, joint="curve")
+    rw_pts = [(w * s - x, y) for (x, y) in lw_pts]
+    draw.polygon(rw_pts, fill=pal["black"])
+    draw.line(rw_pts + [rw_pts[0]], fill=pal["yellow"], width=ow, joint="curve")
+    return img
+
+
+def _paint_pfd_aircraft_center_bg(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx, cy = w * 0.5 * s, h * 0.5 * s
+    sq = 4.6 * s
+    draw.rectangle([cx - sq, cy - sq, cx + sq, cy + sq], fill=pal["black"])
+    return img
+
+
+def _paint_pfd_aircraft_center_frame(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx, cy = w * 0.5 * s, h * 0.5 * s
+    sq = 4.6 * s
+    draw.rectangle([cx - sq, cy - sq, cx + sq, cy + sq], outline=pal["yellow"], width=max(2, int(round(2.0 * s))))
+    return img
+
+
+def _paint_pfd_fd_bar_h(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = h * 0.5 * s
+    shadow = (0, 0, 0, 130)
+    draw.rectangle([1.0 * s, cy - 2.1 * s, (w - 1.0) * s, cy + 2.1 * s], fill=shadow)
+    draw.rectangle([1.8 * s, cy - 1.3 * s, (w - 1.8) * s, cy + 1.3 * s], fill=pal["green"])
+    return img
+
+
+def _paint_pfd_fd_bar_v(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    shadow = (0, 0, 0, 130)
+    draw.rectangle([cx - 2.1 * s, 1.0 * s, cx + 2.1 * s, (h - 1.0) * s], fill=shadow)
+    draw.rectangle([cx - 1.3 * s, 1.8 * s, cx + 1.3 * s, (h - 1.8) * s], fill=pal["green"])
+    return img
+
+
+def _paint_pfd_yaw_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    shadow = (0, 0, 0, 130)
+    draw.rectangle([cx - 2.3 * s, 1.0 * s, cx + 2.3 * s, (h - 1.0) * s], fill=shadow)
+    draw.rectangle([cx - 1.5 * s, 1.8 * s, cx + 1.5 * s, (h - 1.8) * s], fill=pal["green"])
+    return img
+
+
+def _paint_pfd_aircraft_fixed(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], dim: bool = False) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = 6.5 * s
+    ow = max(2, int(round(2.0 * s)))
+    edge = (210, 210, 210, 175) if dim else pal["yellow"]
+    fill = (0, 0, 0, 0) if dim else pal["black"]
+
+    sq = 4.6 * s
+    draw.rectangle([cx - sq, cy - sq, cx + sq, cy + sq], fill=fill, outline=edge, width=ow)
+
+    lw_pts = [
+        (cx - 112.0 * s, cy - 4.0 * s),
+        (cx - 63.0 * s, cy - 4.0 * s),
+        (cx - 63.0 * s, cy + 17.5 * s),
+        (cx - 71.0 * s, cy + 17.5 * s),
+        (cx - 71.0 * s, cy + 4.0 * s),
+        (cx - 112.0 * s, cy + 4.0 * s),
+    ]
+    draw.polygon(lw_pts, fill=fill)
+    draw.line(lw_pts + [lw_pts[0]], fill=edge, width=ow, joint="curve")
+
+    rw_pts = [(w * s - x, y) for (x, y) in lw_pts]
+    draw.polygon(rw_pts, fill=fill)
+    draw.line(rw_pts + [rw_pts[0]], fill=edge, width=ow, joint="curve")
+    return img
+
+
+def _paint_pfd_eq(
+    w: int,
+    h: int,
+    s: int,
+    pal: dict[str, tuple[int, int, int, int]],
+    color_key: str,
+    thickness: float = 1.8,
+    pad_x: float = 1.0,
+) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    half_t = thickness * 0.5 * s
+    px0 = pad_x * s
+    px1 = (w - pad_x) * s
+    y0 = h * 0.24 * s
+    y1 = h * 0.76 * s
+    draw.rectangle([px0, y0 - half_t, px1, y0 + half_t], fill=pal[color_key])
+    draw.rectangle([px0, y1 - half_t, px1, y1 + half_t], fill=pal[color_key])
+    return img
+
+
+def _paint_pfd_x_amber(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    p = 2.5 * s
+    lw = max(2, int(round(2.4 * s)))
+    draw.line([(p, p), (w * s - p, h * s - p)], fill=pal["amber"], width=lw)
+    draw.line([(w * s - p, p), (p, h * s - p)], fill=pal["amber"], width=lw)
+    return img
+
+
+def _paint_pfd_fpv_bird(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = h * 0.62 * s
+    r = 6.8 * s
+    lw_g = max(2, int(round(2.0 * s)))
+    lw_sh = lw_g + max(1, int(round(1.4 * s)))
+    shadow = (0, 0, 0, 130)
+    for col, lw in ((shadow, lw_sh), (pal["green"], lw_g)):
+        draw.line([(cx - r, cy), (cx - 24.0 * s, cy)], fill=col, width=lw)
+        draw.line([(cx + r, cy), (cx + 24.0 * s, cy)], fill=col, width=lw)
+        draw.line([(cx, cy - r), (cx, 2.5 * s)], fill=col, width=lw)
+    draw.ellipse([cx - r - 0.7 * s, cy - r - 0.7 * s, cx + r + 0.7 * s, cy + r + 0.7 * s], outline=shadow, width=lw_sh)
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=pal["green"], width=lw_g)
+    return img
+
+
+def _paint_pfd_fpd_circle(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = h * 0.5 * s
+    r = 3.6 * s
+    lw_g = max(2, int(round(1.9 * s)))
+    lw_sh = lw_g + max(1, int(round(1.4 * s)))
+    shadow = (0, 0, 0, 130)
+    lt = [(cx - 26.0 * s, cy), (cx - 48.0 * s, cy - 5.5 * s), (cx - 48.0 * s, cy + 5.5 * s)]
+    rt = [(cx + 26.0 * s, cy), (cx + 48.0 * s, cy - 5.5 * s), (cx + 48.0 * s, cy + 5.5 * s)]
+    for col, lw in ((shadow, lw_sh), (pal["green"], lw_g)):
+        draw.line([(cx - r, cy), (cx - 26.0 * s, cy)], fill=col, width=lw)
+        draw.line([(cx + r, cy), (cx + 26.0 * s, cy)], fill=col, width=lw)
+        draw.line(lt + [lt[0]], fill=col, width=lw, joint="curve")
+        draw.line(rt + [rt[0]], fill=col, width=lw, joint="curve")
+    draw.ellipse([cx - r - 0.7 * s, cy - r - 0.7 * s, cx + r + 0.7 * s, cy + r + 0.7 * s], outline=shadow, width=lw_sh)
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=pal["green"], width=lw_g)
+    return img
+
+
+def _paint_pfd_sidestick_corner(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    lw = max(2, int(round(2.2 * s)))
+    p = 2.0 * s
+    draw.line([(p, (h - 2.0) * s), (p, p), ((w - 2.0) * s, p)], fill=pal["white"], width=lw, joint="curve")
+    return img
+
+
+def _paint_pfd_sidestick_cross(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = h * 0.5 * s
+    lw = max(1, int(round(1.6 * s)))
+    gap = 3.4 * s
+    outer = 16.0 * s
+    arm = 5.5 * s
+    draw.line([(cx - outer, cy - gap), (cx - arm, cy - gap), (cx - arm, cy - outer)], fill=pal["white"], width=lw)
+    draw.line([(cx + arm, cy - outer), (cx + arm, cy - gap), (cx + outer, cy - gap)], fill=pal["white"], width=lw)
+    draw.line([(cx - outer, cy + gap), (cx - arm, cy + gap), (cx - arm, cy + outer)], fill=pal["white"], width=lw)
+    draw.line([(cx + arm, cy + outer), (cx + arm, cy + gap), (cx + outer, cy + gap)], fill=pal["white"], width=lw)
+    return img
+
+
+def _paint_pfd_spd_ref(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = h * 0.5 * s
+    shadow = (0, 0, 0, 130)
+    sh = 0.8 * s
+    tri_sh = [(61.0 * s - sh, cy), ((w - 0.8) * s + sh, 0.5 * s), ((w - 0.8) * s + sh, (h - 0.5) * s)]
+    tri_fg = [(61.0 * s, cy), ((w - 0.8) * s, 1.0 * s), ((w - 0.8) * s, (h - 1.0) * s)]
+    draw.rectangle([0.0, cy - 0.8 * s - sh, 6.0 * s + sh, cy + 0.8 * s + sh], fill=shadow)
+    draw.rectangle([45.0 * s - sh, cy - 0.8 * s - sh, 65.0 * s, cy + 0.8 * s + sh], fill=shadow)
+    draw.polygon(tri_sh, fill=shadow)
+    draw.rectangle([0.0, cy - 0.8 * s, 6.0 * s, cy + 0.8 * s], fill=pal["yellow"])
+    draw.rectangle([45.0 * s, cy - 0.8 * s, 65.0 * s, cy + 0.8 * s], fill=pal["yellow"])
+    draw.polygon(tri_fg, fill=pal["yellow"])
+    return img
+
+
+def _paint_pfd_spd_target(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], color_key: str) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = h * 0.5 * s
+    pts = [(1.5 * s, cy), ((w - 1.5) * s, 1.5 * s), ((w - 1.5) * s, (h - 1.5) * s)]
+    draw.line(pts + [pts[0]], fill=pal[color_key], width=max(2, int(round(2.4 * s))), joint="curve")
+    return img
+
+
+def _paint_pfd_greendot(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx, cy = w * 0.5 * s, h * 0.5 * s
+    r = 4.2 * s
+    lw_g = max(2, int(round(2.0 * s)))
+    lw_sh = lw_g + max(1, int(round(1.4 * s)))
+    shadow = (0, 0, 0, 130)
+    draw.ellipse([cx - r - 0.7 * s, cy - r - 0.7 * s, cx + r + 0.7 * s, cy + r + 0.7 * s], outline=shadow, width=lw_sh)
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=pal["green"], width=lw_g)
+    return img
+
+
+def _paint_pfd_trend_head(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [(cx, 1.5 * s), (1.5 * s, (h - 1.5) * s), ((w - 1.5) * s, (h - 1.5) * s)]
+    draw.polygon(pts, fill=pal["yellow"])
+    return img
+
+
+def _paint_pfd_alt_box_bg(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    step_x = 42.0 * s
+    main_y0 = 10.0 * s
+    main_y1 = (h - 10.0) * s
+    drum_y0 = 1.0 * s
+    drum_y1 = (h - 1.0) * s
+    x_right = (w - 1.0) * s
+    x_left = 1.0 * s
+    poly = [
+        (x_left, main_y0),
+        (step_x, main_y0),
+        (step_x, drum_y0),
+        (x_right, drum_y0),
+        (x_right, drum_y1),
+        (step_x, drum_y1),
+        (step_x, main_y1),
+        (x_left, main_y1),
+    ]
+    draw.polygon(poly, fill=pal["black"])
+    return img
+
+
+def _paint_pfd_alt_box(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], border_key: str) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    bw = max(2, int(round(2.0 * s)))
+    step_x = 42.0 * s
+    main_y0 = 10.0 * s
+    main_y1 = (h - 10.0) * s
+    drum_y0 = 1.0 * s
+    drum_y1 = (h - 1.0) * s
+    x_right = (w - 1.0) * s
+    x_left = 1.0 * s
+
+    poly = [
+        (x_left, main_y0),
+        (step_x, main_y0),
+        (step_x, drum_y0),
+        (x_right, drum_y0),
+        (x_right, drum_y1),
+        (step_x, drum_y1),
+        (step_x, main_y1),
+        (x_left, main_y1),
+    ]
+    draw.line(poly, fill=pal[border_key], width=bw, joint="curve")
+    return img
+
+
+def _paint_pfd_alt_target(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], color_key: str) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    lw = max(2, int(round(2.4 * s)))
+    p = 2.0 * s
+    pts = [
+        ((w * s - p), p),
+        (p, p),
+        (p, h * s - p),
+        ((w * s - p), h * s - p),
+    ]
+    draw.line(pts, fill=pal[color_key], width=lw, joint="curve")
+    return img
+
+
+def _paint_pfd_alt_ref_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = h * 0.5 * s
+    draw.rectangle([1.0 * s, cy - 2.2 * s, (w - 1.0) * s, cy + 2.2 * s], fill=pal["yellow"])
+    return img
+
+
+def _paint_pfd_alt_500_chevron(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = h * 0.5 * s
+    pts = [(1.2 * s, 1.2 * s), ((w - 1.2) * s, cy), (1.2 * s, (h - 1.2) * s)]
+    draw.line(pts, fill=pal["white"], width=max(2, int(round(1.6 * s))), joint="curve")
+    return img
+
+
+def _paint_pfd_hdg_lubber(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    hw = 2.2 * s
+    draw.rectangle([cx - hw, 1.0 * s, cx + hw, (h - 1.0) * s], fill=pal["yellow"])
+    return img
+
+
+def _paint_pfd_hdg_bug_cyan(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [(2.0 * s, 2.0 * s), ((w - 2.0) * s, 2.0 * s), (cx, (h - 2.0) * s)]
+    draw.line(pts + [pts[0]], fill=pal["cyan"], width=max(2, int(round(2.4 * s))), joint="curve")
+    return img
+
+
+def _paint_pfd_hdg_track_diamond(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx, cy = w * 0.5 * s, h * 0.5 * s
+    hw, hh = (w * 0.5 - 2.2) * s, (h * 0.5 - 2.2) * s
+    pts = [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
+    shadow = (0, 0, 0, 130)
+    draw.line(pts + [pts[0]], fill=shadow, width=max(2, int(round(3.8 * s))), joint="curve")
+    draw.line(pts + [pts[0]], fill=pal["green"], width=max(2, int(round(2.4 * s))), joint="curve")
+    return img
+
+
+def _paint_pfd_hdg_ils_dagger(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(2.6 * s)))
+    draw.line([(cx, 0.0), (cx, h * s)], fill=pal["magenta"], width=lw)
+    cross_y = (h - 9.0) * s
+    draw.line([(1.5 * s, cross_y), ((w - 1.5) * s, cross_y)], fill=pal["magenta"], width=lw)
+    return img
+
+
+def _paint_pfd_vsi_bg(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], font_dir: Path | None = None) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    y_top = 96.67
+    poly = [
+        (0.0 * s, 0.0 * s),
+        (16.67 * s, 0.0 * s),
+        (30.0 * s, 46.0 * s),
+        (30.0 * s, 281.33 * s),
+        (16.67 * s, 327.33 * s),
+        (0.0 * s, 327.33 * s),
+    ]
+    draw.polygon(poly, fill=pal["tapeBg"])
+
+    zero_y = (260.33 - y_top) * s
+    draw.rectangle([0.0, zero_y - 2.2 * s, 17.0 * s, zero_y + 2.2 * s], fill=pal["yellow"])
+
+    ticks_y = [
+        (107.67, "6"),
+        (123.67, None),
+        (140.0, "2"),
+        (156.33, None),
+        (172.67, "1"),
+        (216.33, None),
+        (304.33, None),
+        (348.0, "1"),
+        (364.33, None),
+        (380.67, "2"),
+        (397.0, None),
+        (413.0, "6"),
+    ]
+    font = load_font("regular", int(round(15.5 * s)), font_dir=font_dir)
+    for abs_y, label in ticks_y:
+        ty = (abs_y - y_top) * s
+        if label is not None:
+            draw.rectangle([11.5 * s, ty - 2.6 * s, 16.8 * s, ty + 2.6 * s], fill=pal["white"])
+            draw.text((10.5 * s, ty), label, font=font, fill=pal["white"], anchor="rm")
+        else:
+            draw.line([(11.2 * s, ty), (17.2 * s, ty)], fill=pal["white"], width=max(1, int(round(1.4 * s))))
+    return img
+
+
+def _paint_pfd_ls_loc_scale(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = h * 0.5 * s
+    spacing = 48.68 * s
+    r = 3.8 * s
+    ow = max(2, int(round(1.8 * s)))
+    for idx in (-2, -1, 1, 2):
+        dx = cx + idx * spacing
+        draw.ellipse([dx - r, cy - r, dx + r, cy + r], outline=pal["white"], width=ow)
+    return img
+
+
+def _paint_pfd_ls_gs_scale(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = h * 0.5 * s
+    spacing = 48.75 * s
+    r = 3.8 * s
+    ow = max(2, int(round(1.8 * s)))
+    for idx in (-2, -1, 1, 2):
+        dy = cy + idx * spacing
+        draw.ellipse([cx - r, dy - r, cx + r, dy + r], outline=pal["white"], width=ow)
+    return img
+
+
+def _paint_pfd_ls_loc_center_tick(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    draw.rectangle([cx - 2.3 * s, 1.5 * s, cx + 2.3 * s, (h - 1.5) * s], fill=pal["yellow"])
+    return img
+
+
+def _paint_pfd_ls_gs_center_tick(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = h * 0.5 * s
+    draw.rectangle([1.5 * s, cy - 2.3 * s, (w - 1.5) * s, cy + 2.3 * s], fill=pal["yellow"])
+    return img
+
+
+def _paint_pfd_ls_diamond_hollow(
+    w: int,
+    h: int,
+    s: int,
+    pal: dict[str, tuple[int, int, int, int]],
+    half: bool = False,
+) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    cy = h * 0.5 * s
+    hw = (w * 0.5 - 2.0) * s
+    hh = (h * 0.5 - 2.0) * s
+    lw = max(2, int(round(2.5 * s)))
+    if half:
+        pts = [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh)]
+    else:
+        pts = [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
+    draw.line(pts + [pts[0]], fill=pal["magenta"], width=lw, joint="curve")
+    return img
+
+
 SYMBOL_REGISTRY = {
     "sym_roll_scale_arc": ((300, 128), _paint_roll_scale_arc),
     "sym_roll_index": ((36, 24), _paint_roll_index),
@@ -278,6 +814,52 @@ SYMBOL_REGISTRY = {
     "sym_alt_bug_box_cyan": ((78, 34), lambda w, h, s, p: _paint_hollow_rect(w, h, s, p, "cyan", 2.5)),
     "sym_bugs_arrow_up": ((18, 28), _paint_bugs_arrow_up),
     "sym_bugs_arrow_right": ((22, 18), _paint_bugs_arrow_right),
+    "sym_pfd_roll_scale": ((240, 108), _paint_pfd_roll_scale),
+    "sym_pfd_roll_index": ((24, 16), _paint_pfd_roll_index),
+    "sym_pfd_slip_trapezoid": ((36, 10), lambda w, h, s, p: _paint_pfd_trapezoid(w, h, s, p, "yellow")),
+    "sym_pfd_beta_target": ((36, 10), lambda w, h, s, p: _paint_pfd_trapezoid(w, h, s, p, "cyan")),
+    "sym_pfd_aircraft_fixed": ((236, 28), lambda w, h, s, p: _paint_pfd_aircraft_fixed(w, h, s, p, dim=False)),
+    "sym_pfd_aircraft_fixed_dim": ((236, 28), lambda w, h, s, p: _paint_pfd_aircraft_fixed(w, h, s, p, dim=True)),
+    "sym_pfd_aircraft_wings": ((236, 28), _paint_pfd_aircraft_wings),
+    "sym_pfd_aircraft_center_bg": ((12, 12), _paint_pfd_aircraft_center_bg),
+    "sym_pfd_aircraft_center_frame": ((12, 12), _paint_pfd_aircraft_center_frame),
+    "sym_pfd_fd_bar_h": ((132, 8), _paint_pfd_fd_bar_h),
+    "sym_pfd_fd_bar_v": ((8, 128), _paint_pfd_fd_bar_v),
+    "sym_pfd_yaw_bar": ((8, 36), _paint_pfd_yaw_bar),
+    "sym_pfd_prot_eq_green": ((14, 7), lambda w, h, s, p: _paint_pfd_eq(w, h, s, p, "green", 1.8)),
+    "sym_pfd_prot_x_amber": ((16, 16), _paint_pfd_x_amber),
+    "sym_pfd_fpv_bird": ((54, 26), _paint_pfd_fpv_bird),
+    "sym_pfd_fpd_circle": ((102, 18), _paint_pfd_fpd_circle),
+    "sym_pfd_sidestick_corner": ((24, 24), _paint_pfd_sidestick_corner),
+    "sym_pfd_sidestick_cross": ((34, 34), _paint_pfd_sidestick_cross),
+    "sym_pfd_spd_ref": ((76, 10), _paint_pfd_spd_ref),
+    "sym_pfd_spd_target_cyan": ((20, 22), lambda w, h, s, p: _paint_pfd_spd_target(w, h, s, p, "cyan")),
+    "sym_pfd_spd_target_magenta": ((20, 22), lambda w, h, s, p: _paint_pfd_spd_target(w, h, s, p, "magenta")),
+    "sym_pfd_spd_greendot": ((14, 14), _paint_pfd_greendot),
+    "sym_pfd_spd_vfe_next": ((9, 5), lambda w, h, s, p: _paint_pfd_eq(w, h, s, p, "amber", 1.4, pad_x=0.0)),
+    "sym_pfd_spd_trend_head": ((14, 12), _paint_pfd_trend_head),
+    "sym_pfd_alt_box_bg": ((72, 48), _paint_pfd_alt_box_bg),
+    "sym_pfd_alt_box_yellow": ((72, 48), lambda w, h, s, p: _paint_pfd_alt_box(w, h, s, p, "yellow")),
+    "sym_pfd_alt_box_amber": ((72, 48), lambda w, h, s, p: _paint_pfd_alt_box(w, h, s, p, "amber")),
+    "sym_pfd_alt_ref_bar": ((28, 8), _paint_pfd_alt_ref_bar),
+    "sym_pfd_alt_center_caret": ((8, 10), _paint_pfd_alt_500_chevron),
+    "sym_pfd_alt_target_cyan": ((22, 32), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "cyan")),
+    "sym_pfd_alt_target_white": ((22, 32), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "white")),
+    "sym_pfd_alt_target_magenta": ((22, 32), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "magenta")),
+    "sym_pfd_alt_500_chevron": ((8, 10), _paint_pfd_alt_500_chevron),
+    "sym_pfd_hdg_lubber": ((8, 28), _paint_pfd_hdg_lubber),
+    "sym_pfd_hdg_bug_cyan": ((22, 28), _paint_pfd_hdg_bug_cyan),
+    "sym_pfd_hdg_track_diamond": ((14, 18), _paint_pfd_hdg_track_diamond),
+    "sym_pfd_hdg_ils_dagger": ((18, 36), _paint_pfd_hdg_ils_dagger),
+    "sym_pfd_vsi_bg": ((32, 328), _paint_pfd_vsi_bg),
+    "sym_pfd_ls_loc_scale": ((216, 20), _paint_pfd_ls_loc_scale),
+    "sym_pfd_ls_gs_scale": ((22, 216), _paint_pfd_ls_gs_scale),
+    "sym_pfd_ls_loc_center_tick": ((8, 24), _paint_pfd_ls_loc_center_tick),
+    "sym_pfd_ls_gs_center_tick": ((30, 8), _paint_pfd_ls_gs_center_tick),
+    "sym_pfd_ls_diamond_loc": ((30, 20), lambda w, h, s, p: _paint_pfd_ls_diamond_hollow(w, h, s, p, half=False)),
+    "sym_pfd_ls_diamond_loc_half": ((30, 20), lambda w, h, s, p: _paint_pfd_ls_diamond_hollow(w, h, s, p, half=True)),
+    "sym_pfd_ls_diamond_gs": ((20, 30), lambda w, h, s, p: _paint_pfd_ls_diamond_hollow(w, h, s, p, half=False)),
+    "sym_pfd_ls_diamond_gs_half": ((20, 30), lambda w, h, s, p: _paint_pfd_ls_diamond_hollow(w, h, s, p, half=True)),
 }
 
 
@@ -286,6 +868,7 @@ def generate_symbol_atlas(
     palette: dict[str, str],
     supersample: int,
     bleed_iterations: int,
+    font_dir: Path | None = None,
 ) -> tuple[Image.Image, list[dict]]:
     """Shelf-pack requested vector symbols into a square RGBA32 atlas with padding."""
     width = int(cfg.get("width", 512))
@@ -299,15 +882,21 @@ def generate_symbol_atlas(
         "cyan": parse_hex_color(palette.get("cyan", "#30FFFF")),
         "magenta": parse_hex_color(palette.get("magenta", "#FF00FF")),
         "black": parse_hex_color(palette.get("black", "#000000")),
+        "green": parse_hex_color(palette.get("green", "#00FF00")),
+        "amber": parse_hex_color(palette.get("amber", "#E68000")),
+        "red": parse_hex_color(palette.get("red", "#FF0000")),
+        "tapeBg": parse_hex_color(palette.get("tapeBg", "#787878")),
     }
 
-    # Render each symbol at supersample factor and premultiplied-downsample
     rendered: list[tuple[str, Image.Image]] = []
     for name in names:
         if name not in SYMBOL_REGISTRY:
             raise ValueError(f"Unknown symbol {name!r}. Valid: {sorted(SYMBOL_REGISTRY)}")
         (sw, sh), painter = SYMBOL_REGISTRY[name]
-        hi = painter(sw, sh, supersample, pal_rgba)
+        if name == "sym_pfd_vsi_bg":
+            hi = painter(sw, sh, supersample, pal_rgba, font_dir=font_dir)
+        else:
+            hi = painter(sw, sh, supersample, pal_rgba)
         small = downsample_premultiplied(hi, supersample)
         rendered.append((name, small))
 
