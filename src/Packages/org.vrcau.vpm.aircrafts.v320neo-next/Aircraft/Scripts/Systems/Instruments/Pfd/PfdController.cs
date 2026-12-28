@@ -87,6 +87,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public TextMeshProUGUI fmaCol1Row3;
         public TextMeshProUGUI fmaCol2Row1;
         public TextMeshProUGUI fmaCol2Row1Srs;
+        public TextMeshProUGUI fmaCol2Row1Left;
         public TextMeshProUGUI fmaCol2Row2;
         public TextMeshProUGUI fmaCol3Row1;
         public TextMeshProUGUI fmaCol3Row2;
@@ -166,6 +167,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
         [Header("Altitude Tape Elements")]
         public GameObject altGroup;
+        public GameObject altBordersGroup;
         public Transform[] altLabelTransforms;
         public TextMeshProUGUI[] altLabelTexts;
         public GameObject[] altChevronObjects;
@@ -459,6 +461,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private int _lastFmaBrkRow;
         private bool _lastFmaC1R1White;
         private bool _lastFmaC2R1Srs;
+        private bool _lastFmaC2R1Left;
+        private bool _lastAltBordersAct;
 
         private void EnsureInit()
         {
@@ -701,11 +705,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             dirty |= SetTmpIfChanged(fmaCol1FlexRight, ref _lastFmaFlexR, flxR, force);
             dirty |= SetTmpIfChanged(fmaCol1Row3, ref _lastFmaC1R3, c1r3, force);
             bool isSrs = active && c2r1 == "SRS";
-            dirty |= SetTmpIfChanged(fmaCol2Row1, ref _lastFmaC2R1, isSrs ? "" : c2r1, force);
+            bool isC2Left = active && c2r1 == "ALT CRZ";
+            dirty |= SetTmpIfChanged(fmaCol2Row1, ref _lastFmaC2R1, (isSrs || isC2Left) ? "" : c2r1, force);
             if (fmaCol2Row1Srs != null && (force || isSrs != _lastFmaC2R1Srs))
             {
                 _lastFmaC2R1Srs = isSrs;
                 fmaCol2Row1Srs.gameObject.SetActive(isSrs);
+                dirty = true;
+            }
+            if (fmaCol2Row1Left != null && (force || isC2Left != _lastFmaC2R1Left))
+            {
+                _lastFmaC2R1Left = isC2Left;
+                fmaCol2Row1Left.gameObject.SetActive(isC2Left);
+                if (isC2Left) fmaCol2Row1Left.text = c2r1;
                 dirty = true;
             }
             dirty |= SetTmpIfChanged(fmaCol2Row2, ref _lastFmaC2R2, c2r2, force);
@@ -1124,6 +1136,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         {
             bool dirty = false;
             if (SetActiveIfChanged(altGroup, ref _lastAltGroup, active, force)) dirty = true;
+            if (SetActiveIfChanged(altBordersGroup, ref _lastAltBordersAct, altValid, force)) dirty = true;
 
             float altFt = Mathf.Clamp(dataAdapter.altFt, ALT_MIN_FT, ALT_MAX_FT);
             bool isNeg = altFt < -0.5f;
@@ -1138,7 +1151,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             Vector4 at0 = new Vector4(tapePhaseV, drum20PhaseV, drum100PhaseV, altValid ? 1f : 0f);
             Vector4 ad0 = new Vector4(tapePhaseV, drum20PhaseV, drum100PhaseV, altValid ? 2f : 0f);
             bool belowMda = altValid && dataAdapter.mdaFt >= 0f && altFt <= dataAdapter.mdaFt;
-            Vector4 mda = new Vector4(belowMda ? 1f : 0f, 0.41204f, 0f, 0f);
+            Vector4 mda = new Vector4(belowMda ? 1f : 0f, 0.44942f, 0f, 0f);
 
             if (altTapeMaterial != null)
             {
@@ -1238,8 +1251,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                     {
                         _lastAltGndBarY = gndTopY;
                         _lastAltGndBarH = h;
-                        altGroundRefBar.sizeDelta = new Vector2(8.0f, h);
-                        altGroundRefBar.anchoredPosition = new Vector2(173.33f, botY + h * 0.5f);
+                        altGroundRefBar.sizeDelta = new Vector2(9.0f, h);
+                        altGroundRefBar.anchoredPosition = new Vector2(171.0f, botY + h * 0.5f);
                         dirty = true;
                     }
                 }
@@ -1361,7 +1374,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 int idx = Mathf.Clamp(Mathf.RoundToInt(absVs / 100f), 0, VS_MAX_H);
                 if (force || idx != _lastVsiIdx) { _lastVsiIdx = idx; vsiReadoutText.text = _vs2Table[idx]; dirty = true; }
                 if (force || amber != _lastVsiReadoutAmber) { _lastVsiReadoutAmber = amber; vsiReadoutText.color = amber ? _colAmber : _colGreen; dirty = true; }
-                float ry = Mathf.Clamp(dy + (vs >= 0f ? 10f : -10f), -160f, 160f);
+                float ry = Mathf.Clamp(-4.33f + dy + (vs >= 0f ? 10f : -10f), -160f, 160f);
                 if (force || Mathf.Abs(ry - _lastVsiReadoutY) > DIRTY_EPS)
                 {
                     _lastVsiReadoutY = ry;

@@ -101,7 +101,7 @@ Shader "V320neo/Instruments/PfdSpeedTape"
                 if (spdValid)
                 {
                     float sampleV = _Params0.x + (i.uv.y - 0.5) * _Params0.y;
-                    float inRange = step(_Params0.z, sampleV) * step(sampleV, _Params0.w);
+                    float inRange = step(_Params0.z, sampleV) * step(sampleV, _Params0.w + 0.012);
 
                     if (pxX <= innerW)
                     {
@@ -151,7 +151,8 @@ Shader "V320neo/Instruments/PfdSpeedTape"
 
                         if (vmaxFloor > 0.0 && kt >= vmaxFloor && kt <= 540.0)
                         {
-                            float phase = frac(tapePxY / 12.0);
+                            float vmaxDistPx = (kt - vmaxFloor) * spdUvPerKt * 2048.0;
+                            float phase = frac(vmaxDistPx / 12.0);
                             fixed4 bandCol = phase < (7.0 / 12.0) ? redCol : blackCol;
                             col = CompositeOver(bandCol, col);
                         }
@@ -161,7 +162,8 @@ Shader "V320neo/Instruments/PfdSpeedTape"
                             {
                                 if (vswKt > 0.0 && kt <= vswKt)
                                 {
-                                    float phase = frac(tapePxY / 12.0);
+                                    float vswDistPx = (vswKt - kt) * spdUvPerKt * 2048.0;
+                                    float phase = frac(vswDistPx / 12.0);
                                     fixed4 bandCol = phase < (7.0 / 12.0) ? redCol : blackCol;
                                     col = CompositeOver(bandCol, col);
                                 }
@@ -174,8 +176,9 @@ Shader "V320neo/Instruments/PfdSpeedTape"
                                 }
                                 else if (vAlphaProtKt > 0.0 && kt <= vAlphaProtKt)
                                 {
-                                    float phase = frac(tapePxY / 8.0);
-                                    fixed4 bandCol = phase < (5.0 / 8.0) ? amberCol : blackCol;
+                                    float apDistPx = (vAlphaProtKt - kt) * spdUvPerKt * 2048.0;
+                                    float phase = frac((apDistPx + 3.5) / 8.0);
+                                    fixed4 bandCol = phase < 0.5 ? amberCol : blackCol;
                                     col = CompositeOver(bandCol, col);
                                 }
                                 else if (vlsKt > 0.0 && kt <= vlsKt && pxX >= stripLeft + 2.5 && pxX <= stripLeft + 5.5)
