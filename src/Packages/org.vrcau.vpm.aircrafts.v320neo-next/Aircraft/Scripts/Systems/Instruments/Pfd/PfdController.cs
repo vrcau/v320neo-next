@@ -747,11 +747,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             bool showRoll = attValid;
             if (SetActiveIfChanged(rollScaleGroup, ref _lastRollScale, showRoll, force)) dirty = true;
-            if (rollIndexPivot != null && attValid && (force || Mathf.Abs(rollDeg - _lastRollDeg) > DIRTY_EPS))
+            if (rollIndexPivot != null)
             {
-                _lastRollDeg = rollDeg;
-                rollIndexPivot.localRotation = Quaternion.Euler(0f, 0f, rollDeg);
-                dirty = true;
+                if (rollIndexPivot.gameObject.activeSelf != attValid)
+                {
+                    rollIndexPivot.gameObject.SetActive(attValid);
+                    dirty = true;
+                }
+                if (attValid && (force || Mathf.Abs(rollDeg - _lastRollDeg) > DIRTY_EPS))
+                {
+                    _lastRollDeg = rollDeg;
+                    rollIndexPivot.localRotation = Quaternion.Euler(0f, 0f, rollDeg);
+                    dirty = true;
+                }
             }
 
             if (betaTrapezoid != null && attValid)
@@ -1110,7 +1118,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             float tgtY = (tgtAlt - altFt) * pxPerFt;
             bool showBug = altValid && Mathf.Abs(tgtY) <= ALT_TAPE_HALF_H;
             bool mag = dataAdapter.targetAltManaged;
-            bool inhibitAlert = dataAdapter.gsCaptured || dataAdapter.gearDown;
+            bool inhibitAlert = dataAdapter.gsCaptured || dataAdapter.gearDown || dataAdapter.onGround;
             float altErr = Mathf.Abs(altFt - tgtAlt);
             bool alertSteady = altValid && !inhibitAlert && altErr <= 200f;
             bool alertApproach = altValid && !inhibitAlert && altErr > 200f && altErr <= 750f;
