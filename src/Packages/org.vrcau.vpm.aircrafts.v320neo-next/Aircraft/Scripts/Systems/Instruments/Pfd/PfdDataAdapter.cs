@@ -1,0 +1,760 @@
+using UdonSharp;
+using UnityEngine;
+using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
+using VAU.V320NeoNext.Runtime.Systems.LegacyAutoBrake;
+using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
+using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
+
+namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
+{
+    [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+    public class PfdDataAdapter : AbstractAvionicsBusClient
+    {
+        public bool isRightSide;
+
+        [Header("Local Display State")]
+        public bool isPowered = true;
+        [Range(0.05f, 1.0f)] public float brightness = 1.0f;
+        public float defaultSelfTestSec = 0f;
+
+        [Header("Optional Legacy Glue")]
+        public DependenciesInjector dependenciesInjector;
+
+        [Header("Placeholder Speeds (knots, <= 0 to hide)")]
+        public float fallbackGreenDotKt = 0f;
+        public float fallbackFSpdKt = 0f;
+        public float fallbackSSpdKt = 0f;
+        public float fallbackVfeNextKt = 0f;
+        public float fallbackV1Kt = 0f;
+        public float fallbackMdaFt = -1f;
+        public float fallbackDhFt = -1f;
+
+        [Header("Editor / QA Test Override")]
+        public bool useTestOverride = false;
+        public bool testIsColdDark = false;
+        public bool testSelfTestActive = false;
+        public float testSelfTestRemainingSec = 0f;
+        public bool testAttFail = false;
+        public bool testSpdFail = false;
+        public bool testAltFail = false;
+        public bool testHdgFail = false;
+        public bool testVsFail = false;
+        public bool testLocFail = false;
+        public bool testGsFail = false;
+        public bool testAttReset10s = false;
+        public bool testIsAltLaw = false;
+
+        public float testPitchDeg = 0f;
+        public float testRollDeg = 0f;
+        public float testIasKt = 0f;
+        public float testMach = 0f;
+        public float testSpdTrendKt = 0f;
+        public float testTargetSpdKt = 0f;
+        public bool testTargetSpdManaged = false;
+        public float testV1Kt = 0f;
+        public float testVmaxKt = 350f;
+        public float testVlsKt = 0f;
+        public float testVAlphaProtKt = 0f;
+        public float testVAlphaMaxKt = 0f;
+        public float testVswKt = 0f;
+        public float testVfeNextKt = 0f;
+        public float testGreenDotKt = 0f;
+        public float testFSpdKt = 0f;
+        public float testSSpdKt = 0f;
+
+        public float testAltFt = 0f;
+        public float testTargetAltFt = 0f;
+        public bool testTargetAltManaged = false;
+        public float testMdaFt = -1f;
+        public float testDhFt = -1f;
+        public float testRaFt = 2600f;
+        public float testVsFpm = 0f;
+        public bool testGearDown = false;
+        public bool testSlatsExtended = false;
+        public bool testGsCaptured = false;
+
+        public float testHdgDeg = 0f;
+        public float testTrkDeg = 0f;
+        public float testTargetHdgDeg = -1f;
+        public bool testTargetHdgManaged = false;
+        public float testIlsCrsDeg = -1f;
+
+        public float testLocDevDots = 0f;
+        public float testGsDevDots = 0f;
+        public bool testLsActive = false;
+        public bool testFdActive = false;
+        public float testFdPitchDeg = 0f;
+        public float testFdRollDeg = 0f;
+        public float testYawBarNorm = 0f;
+        public bool testShowYawBar = false;
+        public bool testTrkFpaMode = false;
+        public float testFpvPitchDeg = 0f;
+        public float testFpvDriftDeg = 0f;
+        public float testFpdPitchDeg = 0f;
+        public float testFpdBankDeg = 0f;
+        public float testSidestickX = 0f;
+        public float testSidestickY = 0f;
+        public float testBetaDeg = 0f;
+        public float testBetaTarget = 0f;
+        public bool testOnGround = false;
+
+        public bool testMetricAltOn = false;
+        public int testBaroQnhHpa = 1013;
+        public bool testBaroIsStd = true;
+        public bool testBaroIsInHg = false;
+
+        public string testFmaCol1Row1 = "";
+        public string testFmaCol1Row2 = "";
+        public string testFmaCol1Row3 = "";
+        public string testFmaCol2Row1 = "";
+        public string testFmaCol2Row2 = "";
+        public string testFmaCol3Row1 = "";
+        public string testFmaCol3Row2 = "";
+        public string testFmaCol4Row1 = "";
+        public string testFmaCol4Row2 = "";
+        public string testFmaCol4Row3 = "";
+        public string testFmaCol5Row1 = "";
+        public string testFmaCol5Row2 = "";
+        public string testFmaCol5Row3 = "";
+        public bool testFmaCol1Box = false;
+        public bool testFmaCol2Box = false;
+        public bool testFmaCol3Box = false;
+        public bool testFmaCol1FlexBox = false;
+        public bool testFmaCol4BaroBox = false;
+        public bool testFmaCol5Box = false;
+        public bool testFmaCommonMode = false;
+        public string testFmaCommonText = "";
+        public string testFmaSpecialMsg = "";
+        public string testFmaBrkText = "";
+        public bool testFmaBrkBox = false;
+        public bool testFmaBaroIsMin = false;
+
+        public string testIlsIdent = "";
+        public string testIlsFreq = "";
+        public string testIlsDme = "";
+
+        [HideInInspector] public bool powered;
+        [HideInInspector] public bool selfTestActive;
+        [HideInInspector] public int selfTestSecCeil;
+        [HideInInspector] public bool attValid;
+        [HideInInspector] public bool spdValid;
+        [HideInInspector] public bool altValid;
+        [HideInInspector] public bool hdgValid;
+        [HideInInspector] public bool vsValid;
+        [HideInInspector] public bool locValid;
+        [HideInInspector] public bool gsValid;
+        [HideInInspector] public bool attReset10s;
+        [HideInInspector] public bool checkAtt;
+        [HideInInspector] public bool isAltLaw;
+
+        [HideInInspector] public float pitchDeg;
+        [HideInInspector] public float rollDeg;
+        [HideInInspector] public float iasKt;
+        [HideInInspector] public float mach;
+        [HideInInspector] public float spdTrendKt;
+        [HideInInspector] public float targetSpdKt;
+        [HideInInspector] public bool targetSpdManaged;
+        [HideInInspector] public float v1Kt;
+        [HideInInspector] public float vmaxKt;
+        [HideInInspector] public float vlsKt;
+        [HideInInspector] public float vAlphaProtKt;
+        [HideInInspector] public float vAlphaMaxKt;
+        [HideInInspector] public float vswKt;
+        [HideInInspector] public float vfeNextKt;
+        [HideInInspector] public float greenDotKt;
+        [HideInInspector] public float fSpdKt;
+        [HideInInspector] public float sSpdKt;
+
+        [HideInInspector] public float altFt;
+        [HideInInspector] public float targetAltFt;
+        [HideInInspector] public bool targetAltManaged;
+        [HideInInspector] public float mdaFt;
+        [HideInInspector] public float dhFt;
+        [HideInInspector] public float raFt;
+        [HideInInspector] public float vsFpm;
+        [HideInInspector] public bool gearDown;
+        [HideInInspector] public bool slatsExtended;
+        [HideInInspector] public bool gsCaptured;
+
+        [HideInInspector] public float hdgDeg;
+        [HideInInspector] public float trkDeg;
+        [HideInInspector] public float targetHdgDeg;
+        [HideInInspector] public bool targetHdgManaged;
+        [HideInInspector] public float ilsCrsDeg;
+
+        [HideInInspector] public float locDevDots;
+        [HideInInspector] public float gsDevDots;
+        [HideInInspector] public bool lsActive;
+        [HideInInspector] public bool fdActive;
+        [HideInInspector] public float fdPitchDeg;
+        [HideInInspector] public float fdRollDeg;
+        [HideInInspector] public float yawBarNorm;
+        [HideInInspector] public bool showYawBar;
+        [HideInInspector] public bool trkFpaMode;
+        [HideInInspector] public float fpvPitchDeg;
+        [HideInInspector] public float fpvDriftDeg;
+        [HideInInspector] public float fpdPitchDeg;
+        [HideInInspector] public float fpdBankDeg;
+        [HideInInspector] public float sidestickX;
+        [HideInInspector] public float sidestickY;
+        [HideInInspector] public float betaDeg;
+        [HideInInspector] public float betaTarget;
+        [HideInInspector] public bool onGround;
+
+        [HideInInspector] public bool metricAltOn;
+        [HideInInspector] public int baroQnhHpa;
+        [HideInInspector] public bool baroIsStd;
+        [HideInInspector] public bool baroIsInHg;
+
+        [HideInInspector] public string fmaCol1Row1 = "";
+        [HideInInspector] public string fmaCol1Row2 = "";
+        [HideInInspector] public string fmaCol1Row3 = "";
+        [HideInInspector] public string fmaCol2Row1 = "";
+        [HideInInspector] public string fmaCol2Row2 = "";
+        [HideInInspector] public string fmaCol3Row1 = "";
+        [HideInInspector] public string fmaCol3Row2 = "";
+        [HideInInspector] public string fmaCol4Row1 = "";
+        [HideInInspector] public string fmaCol4Row2 = "";
+        [HideInInspector] public string fmaCol4Row3 = "";
+        [HideInInspector] public string fmaCol5Row1 = "";
+        [HideInInspector] public string fmaCol5Row2 = "";
+        [HideInInspector] public string fmaCol5Row3 = "";
+        [HideInInspector] public bool fmaCol1Box;
+        [HideInInspector] public bool fmaCol2Box;
+        [HideInInspector] public bool fmaCol3Box;
+        [HideInInspector] public bool fmaCol1FlexBox;
+        [HideInInspector] public bool fmaCol4BaroBox;
+        [HideInInspector] public bool fmaCol5Box;
+        [HideInInspector] public bool fmaCommonMode;
+        [HideInInspector] public string fmaCommonText = "";
+        [HideInInspector] public string fmaSpecialMsg = "";
+        [HideInInspector] public string fmaBrkText = "";
+        [HideInInspector] public bool fmaBrkBox;
+        [HideInInspector] public bool fmaBaroIsMin;
+
+        [HideInInspector] public string ilsIdent = "";
+        [HideInInspector] public string ilsFreq = "";
+        [HideInInspector] public string ilsDme = "";
+        [HideInInspector] public int ilsFreqKhz;
+        [HideInInspector] public float ilsDmeNm;
+        [HideInInspector] public bool ilsDmeValid;
+
+        private AircraftSystemData _aircraftSystemData;
+        private AutoBrake _autoBrake;
+        private float _selfTestRemaining;
+        private bool _wasFdOn;
+        private bool _wasLsOn;
+
+        private byte _lastLatMode;
+        private byte _lastVertMode;
+        private byte _lastAthrMode;
+        private float _col1BoxTimer;
+        private float _col2BoxTimer;
+        private float _col3BoxTimer;
+
+        private AvionicsBusBoolDataIds _fdOnId;
+        private AvionicsBusBoolDataIds _lsOnId;
+        private AvionicsBusIntDataIds _baroQnhId;
+        private AvionicsBusBoolDataIds _baroStdId;
+        private AvionicsBusBoolDataIds _baroInHgId;
+        private AvionicsBusBoolDataIds _metricAltId;
+
+        private void EnsureIds()
+        {
+            _fdOnId = isRightSide
+                ? AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn
+                : AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn;
+            _lsOnId = isRightSide
+                ? AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_LandingSystemOn
+                : AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_LandingSystemOn;
+            _baroQnhId = isRightSide
+                ? AvionicsBusIntDataIds.V32NN_Infrequent_EFIS_Right_Sync_BaroQnhHpa
+                : AvionicsBusIntDataIds.V32NN_Infrequent_EFIS_Left_Sync_BaroQnhHpa;
+            _baroStdId = isRightSide
+                ? AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_BaroIsStd
+                : AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_BaroIsStd;
+            _baroInHgId = isRightSide
+                ? AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_BaroIsInHg
+                : AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_BaroIsInHg;
+            _metricAltId = isRightSide
+                ? AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_MetricAltOn
+                : AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_MetricAltOn;
+        }
+
+        private void ResolveLegacyGlue()
+        {
+            if (dependenciesInjector == null)
+            {
+                dependenciesInjector = DependenciesInjector.GetInstance(this);
+            }
+            if (dependenciesInjector != null)
+            {
+                _aircraftSystemData = dependenciesInjector.equipmentData;
+                _autoBrake = dependenciesInjector.autoBrake;
+            }
+        }
+
+        protected override void _OnAvionicsBusStart()
+        {
+            EnsureIds();
+            ResolveLegacyGlue();
+            _selfTestRemaining = defaultSelfTestSec;
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInOwner()
+        {
+            _selfTestRemaining = defaultSelfTestSec;
+            _col1BoxTimer = 0f;
+            _col2BoxTimer = 0f;
+            _col3BoxTimer = 0f;
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInRemote()
+        {
+            _selfTestRemaining = defaultSelfTestSec;
+            _col1BoxTimer = 0f;
+            _col2BoxTimer = 0f;
+            _col3BoxTimer = 0f;
+        }
+
+        public void _Sample(float elapsedSec)
+        {
+            EnsureIds();
+
+            if (elapsedSec > 0f && _selfTestRemaining > 0f)
+            {
+                _selfTestRemaining -= elapsedSec;
+                if (_selfTestRemaining < 0f) _selfTestRemaining = 0f;
+            }
+
+            if (useTestOverride)
+            {
+                SampleTestOverride();
+                return;
+            }
+
+            if (!isPowered || _avionicsBus == null)
+            {
+                ClearSnapshot();
+                return;
+            }
+
+            powered = true;
+            selfTestActive = _selfTestRemaining > 0f;
+            selfTestSecCeil = selfTestActive ? Mathf.CeilToInt(_selfTestRemaining) : 0;
+
+            fdActive = _ReadBool(_fdOnId);
+            lsActive = _ReadBool(_lsOnId);
+            int qnh = _ReadInt(_baroQnhId);
+            baroQnhHpa = qnh > 0 ? qnh : 1013;
+            baroIsStd = _ReadBool(_baroStdId);
+            baroIsInHg = _ReadBool(_baroInHgId);
+            metricAltOn = _ReadBool(_metricAltId);
+
+            onGround = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
+            gearDown = !_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_LandingGear_Sync_GearLeverUp);
+            slatsExtended = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_SlatAngle) > 0.5f;
+
+            pitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
+            rollDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll);
+            betaDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Beta);
+            betaTarget = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_YawLawTargetBeta);
+
+            iasKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed);
+            mach = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_MachNumber);
+            spdTrendKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla) * 10.0f;
+
+            // TODO: replace with baro-corrected altitude once ADIRU publishes QNH/STD altitude separately
+            altFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
+            vsFpm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_VerticalSpeedFeetPerMinute);
+            raFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
+
+            hdgDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
+            trkDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg);
+
+            targetSpdKt = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt);
+            targetSpdManaged = false;
+            targetAltFt = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+            targetAltManaged = false;
+            bool hdgDashed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_HeadingWindowDashed);
+            targetHdgDeg = hdgDashed ? -1f : _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg);
+            targetHdgManaged = false;
+
+            vmaxKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed);
+            vlsKt = _ReadFloat(AvionicsBusFloatDataIds.v32NN_Frequent_FAC_1_LowestSelectableSpeed);
+            vAlphaProtKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_AlphaProtectionSpeed);
+            vAlphaMaxKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxAlphaSpeed);
+            vswKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_Stall_Warning_Speed);
+
+            // TODO: replace hardcoded fallback speeds with FAC/FMGC characteristic speed signals
+            greenDotKt = fallbackGreenDotKt;
+            fSpdKt = fallbackFSpdKt;
+            sSpdKt = fallbackSSpdKt;
+            vfeNextKt = fallbackVfeNextKt;
+            v1Kt = fallbackV1Kt;
+
+            // TODO: replace hardcoded MDA/DH placeholders with FMGC PERF APPR signals
+            mdaFt = fallbackMdaFt;
+            dhFt = fallbackDhFt;
+
+            isAltLaw = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalWeight) < 0.5f;
+
+            byte mmrFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
+            bool backCourse = (mmrFlags & (byte)MmrStatusFlags.BackCourse) != 0;
+            locValid = (mmrFlags & (byte)MmrStatusFlags.LocalizerValid) != 0 && !backCourse;
+            gsValid = (mmrFlags & (byte)MmrStatusFlags.GlideSlopeValid) != 0 && !backCourse;
+            ilsDmeValid = (mmrFlags & (byte)MmrStatusFlags.DmeValid) != 0;
+            ilsCrsDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_MMR_1_LocalizerCourseDeg);
+            locDevDots = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_LocalizerDeviationDeg) / 0.8f;
+            gsDevDots = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_GlideSlopeDeviationDeg) / 0.4f;
+            ilsIdent = _ReadString(AvionicsBusStringDataIds.V32NN_Infrequent_MMR_1_Identity);
+            ilsFreqKhz = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveFrequencyKhz);
+            ilsDmeNm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_DmeDistanceNm);
+            ilsFreq = "";
+            ilsDme = "";
+
+            trkFpaMode = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
+            fpvPitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg);
+            fpvDriftDeg = Mathf.DeltaAngle(hdgDeg, trkDeg);
+            fdPitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg);
+            fdRollDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg);
+            fpdPitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetFpaDeg);
+            fpdBankDeg = fdRollDeg;
+            yawBarNorm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized);
+            byte fdFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags);
+            showYawBar = (fdFlags & FdCommandValidFlags.YawBarValid) != 0;
+
+            Vector3 pilotIn = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_LocalPilotInput);
+            sidestickX = Mathf.Clamp(pilotIn.z, -1f, 1f);
+            sidestickY = Mathf.Clamp(pilotIn.x, -1f, 1f);
+
+            int alignState = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_ADIRS_AlignmentState);
+            bool irOk = alignState >= 2 || true;
+            attValid = !selfTestActive && irOk;
+            spdValid = !selfTestActive;
+            altValid = !selfTestActive;
+            hdgValid = !selfTestActive && irOk;
+            vsValid = !selfTestActive;
+            attReset10s = false;
+            checkAtt = false;
+
+            SampleFma(elapsedSec);
+        }
+
+        private void SampleFma(float elapsedSec)
+        {
+            if (elapsedSec > 0f)
+            {
+                if (_col1BoxTimer > 0f) _col1BoxTimer = Mathf.Max(0f, _col1BoxTimer - elapsedSec);
+                if (_col2BoxTimer > 0f) _col2BoxTimer = Mathf.Max(0f, _col2BoxTimer - elapsedSec);
+                if (_col3BoxTimer > 0f) _col3BoxTimer = Mathf.Max(0f, _col3BoxTimer - elapsedSec);
+            }
+
+            byte latMode = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode);
+            byte latArm = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode);
+            byte vertMode = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
+            byte vertArm = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode);
+            byte athrMode = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode);
+            byte apprCap = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApproachCapability);
+
+            bool athrActive = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise) ||
+                              _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_EngageRequest);
+            bool athrArmed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
+            bool ap1 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
+            bool ap2 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
+
+            if (athrMode != _lastAthrMode) { _lastAthrMode = athrMode; _col1BoxTimer = 10f; }
+            if (vertMode != _lastVertMode) { _lastVertMode = vertMode; _col2BoxTimer = 10f; }
+            if (latMode != _lastLatMode) { _lastLatMode = latMode; _col3BoxTimer = 10f; }
+
+            gsCaptured = vertMode == (byte)AutoFlightVerticalMode.Gs ||
+                         vertMode == (byte)AutoFlightVerticalMode.GsStar ||
+                         vertMode == (byte)AutoFlightVerticalMode.Flare ||
+                         vertMode == (byte)AutoFlightVerticalMode.Land;
+
+            fmaCol1FlexBox = false;
+            fmaCol1Row1 = "";
+            fmaCol1Row2 = "";
+            fmaCol1Row3 = "";
+
+            if (_aircraftSystemData != null)
+            {
+                ThrottleLevelerSlot slot = _aircraftSystemData.throttleLevelerSlot;
+                if (slot == ThrottleLevelerSlot.TOGA)
+                {
+                    fmaCol1Row1 = "MAN";
+                    fmaCol1Row2 = "TOGA";
+                    fmaCol1FlexBox = true;
+                }
+                else if (slot == ThrottleLevelerSlot.FlexMct)
+                {
+                    fmaCol1Row1 = "MAN";
+                    fmaCol1Row2 = "FLX +58";
+                    fmaCol1FlexBox = true;
+                }
+            }
+
+            if (fmaCol1Row1.Length == 0 && athrActive)
+            {
+                if (athrMode == (byte)AutoThrustRequestedMode.ThrustClimb) fmaCol1Row1 = "THR CLB";
+                else if (athrMode == (byte)AutoThrustRequestedMode.ThrustIdle) fmaCol1Row1 = "THR IDLE";
+                else fmaCol1Row1 = "SPEED";
+            }
+
+            fmaCol2Row1 = VerticalModeText(vertMode);
+            fmaCol2Row2 = VerticalModeText(vertArm);
+            fmaCol3Row1 = LateralModeText(latMode);
+            fmaCol3Row2 = LateralModeText(latArm);
+
+            fmaCommonMode = false;
+            fmaCommonText = "";
+            if (vertMode == (byte)AutoFlightVerticalMode.Land && latMode == (byte)AutoFlightLateralMode.Land)
+            {
+                fmaCommonMode = true;
+                fmaCommonText = "LAND";
+            }
+            else if (vertMode == (byte)AutoFlightVerticalMode.Flare)
+            {
+                fmaCommonMode = true;
+                fmaCommonText = "FLARE";
+            }
+
+            if (apprCap == (byte)AutoFlightApproachCapability.Cat3Dual) { fmaCol4Row1 = "CAT 3"; fmaCol4Row2 = "DUAL"; }
+            else if (apprCap == (byte)AutoFlightApproachCapability.Cat3Single) { fmaCol4Row1 = "CAT 3"; fmaCol4Row2 = "SINGLE"; }
+            else if (apprCap == (byte)AutoFlightApproachCapability.Cat2) { fmaCol4Row1 = "CAT 2"; fmaCol4Row2 = ""; }
+            else if (apprCap == (byte)AutoFlightApproachCapability.Cat1) { fmaCol4Row1 = "CAT 1"; fmaCol4Row2 = ""; }
+            else { fmaCol4Row1 = ""; fmaCol4Row2 = ""; }
+
+            fmaCol4Row3 = "";
+            fmaCol4BaroBox = false;
+            fmaBaroIsMin = false;
+
+            if (ap1 && ap2) fmaCol5Row1 = "AP1+2";
+            else if (ap1) fmaCol5Row1 = "AP1";
+            else if (ap2) fmaCol5Row1 = "AP2";
+            else fmaCol5Row1 = "";
+
+            fmaCol5Row2 = fdActive ? (isRightSide ? "2FD-" : "1FD2") : "";
+            fmaCol5Row3 = athrActive ? "A/THR" : (athrArmed ? "A/THR" : "");
+
+            fmaCol1Box = !fmaCol1FlexBox && _col1BoxTimer > 0f && fmaCol1Row1.Length > 0;
+            fmaCol2Box = !fmaCommonMode && _col2BoxTimer > 0f && fmaCol2Row1.Length > 0;
+            fmaCol3Box = !fmaCommonMode && _col3BoxTimer > 0f && fmaCol3Row1.Length > 0;
+            fmaCol5Box = false;
+
+            fmaBrkText = "";
+            fmaBrkBox = false;
+            if (_autoBrake != null)
+            {
+                AutoBrakeMode abMode = _autoBrake.currentAutoBrakeMode;
+                if (abMode == AutoBrakeMode.Max) fmaBrkText = "BRK MAX";
+                else if (abMode == AutoBrakeMode.Med) fmaBrkText = "BRK MED";
+                else if (abMode == AutoBrakeMode.Low) fmaBrkText = "BRK LO";
+                fmaBrkBox = _autoBrake.isAutoBrakeActive && fmaBrkText.Length > 0;
+            }
+            else
+            {
+                int ab = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_AutoBrake_Sync_Mode);
+                if (ab == 3) fmaBrkText = "BRK MAX";
+                else if (ab == 2) fmaBrkText = "BRK MED";
+                else if (ab == 1) fmaBrkText = "BRK LO";
+                fmaBrkBox = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_Active) && fmaBrkText.Length > 0;
+            }
+
+            fmaSpecialMsg = "";
+        }
+
+        private string LateralModeText(byte mode)
+        {
+            switch ((AutoFlightLateralMode)mode)
+            {
+                case AutoFlightLateralMode.Hdg: return "HDG";
+                case AutoFlightLateralMode.Trk: return "TRK";
+                case AutoFlightLateralMode.Nav: return "NAV";
+                case AutoFlightLateralMode.LocStar: return "LOC*";
+                case AutoFlightLateralMode.Loc: return "LOC";
+                case AutoFlightLateralMode.Rwy: return "RWY";
+                case AutoFlightLateralMode.RwyTrk: return "RWY TRK";
+                case AutoFlightLateralMode.GaTrk: return "GA TRK";
+                case AutoFlightLateralMode.Land: return "LAND";
+                case AutoFlightLateralMode.RollOut: return "ROLL OUT";
+                default: return "";
+            }
+        }
+
+        private string VerticalModeText(byte mode)
+        {
+            switch ((AutoFlightVerticalMode)mode)
+            {
+                case AutoFlightVerticalMode.Alt: return "ALT";
+                case AutoFlightVerticalMode.AltStar: return "ALT*";
+                case AutoFlightVerticalMode.Vs: return "V/S";
+                case AutoFlightVerticalMode.Fpa: return "FPA";
+                case AutoFlightVerticalMode.OpClb: return "OP CLB";
+                case AutoFlightVerticalMode.OpDes: return "OP DES";
+                case AutoFlightVerticalMode.Clb: return "CLB";
+                case AutoFlightVerticalMode.Des: return "DES";
+                case AutoFlightVerticalMode.GsStar: return "G/S*";
+                case AutoFlightVerticalMode.Gs: return "G/S";
+                case AutoFlightVerticalMode.Srs: return "SRS";
+                case AutoFlightVerticalMode.Exped: return "EXP CLB";
+                case AutoFlightVerticalMode.Flare: return "FLARE";
+                case AutoFlightVerticalMode.Land: return "LAND";
+                case AutoFlightVerticalMode.AltGs: return "ALT G/S";
+                default: return "";
+            }
+        }
+
+        private void SampleTestOverride()
+        {
+            if (testIsColdDark)
+            {
+                ClearSnapshot();
+                return;
+            }
+
+            powered = true;
+            selfTestActive = testSelfTestActive;
+            selfTestSecCeil = Mathf.CeilToInt(Mathf.Max(0f, testSelfTestRemainingSec));
+            attValid = !selfTestActive && !testAttFail && !testAttReset10s;
+            spdValid = !selfTestActive && !testSpdFail;
+            altValid = !selfTestActive && !testAltFail;
+            hdgValid = !selfTestActive && !testHdgFail;
+            vsValid = !selfTestActive && !testVsFail;
+            locValid = !selfTestActive && !testLocFail;
+            gsValid = !selfTestActive && !testGsFail;
+            attReset10s = testAttReset10s;
+            checkAtt = false;
+            isAltLaw = testIsAltLaw;
+
+            pitchDeg = testPitchDeg;
+            rollDeg = testRollDeg;
+            iasKt = testIasKt;
+            mach = testMach;
+            spdTrendKt = testSpdTrendKt;
+            targetSpdKt = testTargetSpdKt;
+            targetSpdManaged = testTargetSpdManaged;
+            v1Kt = testV1Kt;
+            vmaxKt = testVmaxKt;
+            vlsKt = testVlsKt;
+            vAlphaProtKt = testVAlphaProtKt;
+            vAlphaMaxKt = testVAlphaMaxKt;
+            vswKt = testVswKt;
+            vfeNextKt = testVfeNextKt;
+            greenDotKt = testGreenDotKt;
+            fSpdKt = testFSpdKt;
+            sSpdKt = testSSpdKt;
+
+            altFt = testAltFt;
+            targetAltFt = testTargetAltFt;
+            targetAltManaged = testTargetAltManaged;
+            mdaFt = testMdaFt;
+            dhFt = testDhFt;
+            raFt = testRaFt;
+            vsFpm = testVsFpm;
+            gearDown = testGearDown;
+            slatsExtended = testSlatsExtended;
+            gsCaptured = testGsCaptured;
+
+            hdgDeg = testHdgDeg;
+            trkDeg = testTrkDeg;
+            targetHdgDeg = testTargetHdgDeg;
+            targetHdgManaged = testTargetHdgManaged;
+            ilsCrsDeg = testIlsCrsDeg;
+
+            locDevDots = testLocDevDots;
+            gsDevDots = testGsDevDots;
+            lsActive = testLsActive;
+            fdActive = testFdActive;
+            fdPitchDeg = testFdPitchDeg;
+            fdRollDeg = testFdRollDeg;
+            yawBarNorm = testYawBarNorm;
+            showYawBar = testShowYawBar;
+            trkFpaMode = testTrkFpaMode;
+            fpvPitchDeg = testFpvPitchDeg;
+            fpvDriftDeg = testFpvDriftDeg;
+            fpdPitchDeg = testFpdPitchDeg;
+            fpdBankDeg = testFpdBankDeg;
+            sidestickX = testSidestickX;
+            sidestickY = testSidestickY;
+            betaDeg = testBetaDeg;
+            betaTarget = testBetaTarget;
+            onGround = testOnGround;
+
+            metricAltOn = testMetricAltOn;
+            baroQnhHpa = testBaroQnhHpa;
+            baroIsStd = testBaroIsStd;
+            baroIsInHg = testBaroIsInHg;
+
+            fmaCol1Row1 = testFmaCol1Row1;
+            fmaCol1Row2 = testFmaCol1Row2;
+            fmaCol1Row3 = testFmaCol1Row3;
+            fmaCol2Row1 = testFmaCol2Row1;
+            fmaCol2Row2 = testFmaCol2Row2;
+            fmaCol3Row1 = testFmaCol3Row1;
+            fmaCol3Row2 = testFmaCol3Row2;
+            fmaCol4Row1 = testFmaCol4Row1;
+            fmaCol4Row2 = testFmaCol4Row2;
+            fmaCol4Row3 = testFmaCol4Row3;
+            fmaCol5Row1 = testFmaCol5Row1;
+            fmaCol5Row2 = testFmaCol5Row2;
+            fmaCol5Row3 = testFmaCol5Row3;
+            fmaCol1Box = testFmaCol1Box;
+            fmaCol2Box = testFmaCol2Box;
+            fmaCol3Box = testFmaCol3Box;
+            fmaCol1FlexBox = testFmaCol1FlexBox;
+            fmaCol4BaroBox = testFmaCol4BaroBox;
+            fmaCol5Box = testFmaCol5Box;
+            fmaCommonMode = testFmaCommonMode;
+            fmaCommonText = testFmaCommonText;
+            fmaSpecialMsg = testFmaSpecialMsg;
+            fmaBrkText = testFmaBrkText;
+            fmaBrkBox = testFmaBrkBox;
+            fmaBaroIsMin = testFmaBaroIsMin;
+
+            ilsIdent = testIlsIdent;
+            ilsFreq = testIlsFreq;
+            ilsDme = testIlsDme;
+            ilsFreqKhz = 0;
+            ilsDmeNm = 0f;
+            ilsDmeValid = testIlsDme.Length > 0;
+        }
+
+        private void ClearSnapshot()
+        {
+            powered = false;
+            selfTestActive = false;
+            selfTestSecCeil = 0;
+            attValid = false;
+            spdValid = false;
+            altValid = false;
+            hdgValid = false;
+            vsValid = false;
+            locValid = false;
+            gsValid = false;
+            attReset10s = false;
+            checkAtt = false;
+            fmaCol1Row1 = "";
+            fmaCol1Row2 = "";
+            fmaCol1Row3 = "";
+            fmaCol2Row1 = "";
+            fmaCol2Row2 = "";
+            fmaCol3Row1 = "";
+            fmaCol3Row2 = "";
+            fmaCol4Row1 = "";
+            fmaCol4Row2 = "";
+            fmaCol4Row3 = "";
+            fmaCol5Row1 = "";
+            fmaCol5Row2 = "";
+            fmaCol5Row3 = "";
+            fmaCommonMode = false;
+            fmaCommonText = "";
+            fmaSpecialMsg = "";
+            fmaBrkText = "";
+            ilsIdent = "";
+            ilsFreq = "";
+            ilsDme = "";
+        }
+    }
+}
