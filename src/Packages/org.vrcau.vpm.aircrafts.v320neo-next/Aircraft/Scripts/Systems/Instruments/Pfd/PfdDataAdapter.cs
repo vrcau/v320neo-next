@@ -29,7 +29,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public float fallbackVfeNextKt = 0f;
         public float fallbackV1Kt = 0f;
         public float fallbackMdaFt = -1f;
-        public float fallbackDhFt = -1f;
+        // TODO: replace hardcoded RADIO 200 DH placeholder with FMGC PERF APPR signal
+        public float fallbackDhFt = 200f;
 
         [Header("Editor / QA Test Override")]
         public bool useTestOverride = false;
@@ -111,6 +112,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public string testFmaCol1Row2 = "";
         public string testFmaCol1Row3 = "";
         public string testFmaCol2Row1 = "";
+        public string testFmaCol2Row1Val = "";
         public string testFmaCol2Row2 = "";
         public string testFmaCol3Row1 = "";
         public string testFmaCol3Row2 = "";
@@ -226,6 +228,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public string fmaCol1Row2 = "";
         [HideInInspector] public string fmaCol1Row3 = "";
         [HideInInspector] public string fmaCol2Row1 = "";
+        [HideInInspector] public string fmaCol2Row1Val = "";
         [HideInInspector] public string fmaCol2Row2 = "";
         [HideInInspector] public string fmaCol3Row1 = "";
         [HideInInspector] public string fmaCol3Row2 = "";
@@ -290,8 +293,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private string _cachedIlsDme = "";
         private int _lastSelVsFpm = int.MinValue;
         private int _lastSelFpaTenths = int.MinValue;
-        private string _cachedVsModeText = "";
-        private string _cachedFpaModeText = "";
+        private string _cachedVsValText = "";
+        private string _cachedFpaValText = "";
+        private int _lastMinAltFt = int.MinValue;
+        private string _cachedMinAltText = "";
 
         private AvionicsBusBoolDataIds _fdOnId;
         private AvionicsBusBoolDataIds _lsOnId;
@@ -568,23 +573,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             return timer;
         }
 
-        private string FormatSelectedVsText(int vsFpm)
+        private string FormatSelectedVsVal(int vsFpm)
         {
             if (vsFpm != _lastSelVsFpm)
             {
                 _lastSelVsFpm = vsFpm;
                 int mag = Mathf.Clamp(Mathf.Abs(vsFpm), 0, 9999);
-                string p = mag < 10 ? "000" + mag.ToString()
-                    : (mag < 100 ? "00" + mag.ToString()
-                    : (mag < 1000 ? "0" + mag.ToString() : mag.ToString()));
-                if (vsFpm > 0) _cachedVsModeText = "<size=83%>V/S <color=#00FFFF>+" + p + "</color></size>";
-                else if (vsFpm < 0) _cachedVsModeText = "<size=83%>V/S <color=#00FFFF>-" + p + "</color></size>";
-                else _cachedVsModeText = "<size=83%>V/S <color=#00FFFF>0000</color></size>";
+                if (vsFpm > 0) _cachedVsValText = "+" + mag.ToString();
+                else if (vsFpm < 0) _cachedVsValText = "-" + mag.ToString();
+                else _cachedVsValText = "0";
             }
-            return _cachedVsModeText;
+            return _cachedVsValText;
         }
 
-        private string FormatSelectedFpaText(float fpaDeg)
+        private string FormatSelectedFpaVal(float fpaDeg)
         {
             int tenths = Mathf.Clamp(Mathf.RoundToInt(fpaDeg * 10f), -99, 99);
             if (tenths != _lastSelFpaTenths)
@@ -593,10 +595,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 int mag = Mathf.Abs(tenths);
                 int whole = mag / 10;
                 int frac = mag % 10;
-                string sign = tenths > 0 ? "+" : (tenths < 0 ? "-" : "");
-                _cachedFpaModeText = "<size=83%>FPA <color=#00FFFF>" + sign + whole.ToString() + "." + frac.ToString() + "°</color></size>";
+                string sign = tenths >= 0 ? "+" : "-";
+                _cachedFpaValText = sign + whole.ToString() + "." + frac.ToString() + "°";
             }
-            return _cachedFpaModeText;
+            return _cachedFpaValText;
+        }
+
+        private string FormatMinAlt(float altFtVal)
+        {
+            int iv = Mathf.Max(0, Mathf.RoundToInt(altFtVal));
+            if (iv != _lastMinAltFt)
+            {
+                _lastMinAltFt = iv;
+                _cachedMinAltText = iv.ToString();
+            }
+            return _cachedMinAltText;
         }
 
         private void SampleFma(float elapsedSec)
@@ -608,8 +621,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             byte athrMode = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_AutoThrustRequestedMode);
             byte apprCap = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_ApproachCapability);
 
-            bool athrActive = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise) ||
-                              _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_EngageRequest);
+            bool athrActive = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise);
             bool athrArmed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
             bool ap1 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
             bool ap2 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
@@ -686,17 +698,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 fmaBrkBox = false;
             }
 
+            fmaCol2Row1 = VerticalModeText(vertMode);
             if (vertMode == (byte)AutoFlightVerticalMode.Vs)
             {
-                fmaCol2Row1 = FormatSelectedVsText(_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm));
+                fmaCol2Row1Val = FormatSelectedVsVal(_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm));
             }
             else if (vertMode == (byte)AutoFlightVerticalMode.Fpa)
             {
-                fmaCol2Row1 = FormatSelectedFpaText(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg));
+                fmaCol2Row1Val = FormatSelectedFpaVal(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg));
             }
             else
             {
-                fmaCol2Row1 = VerticalModeText(vertMode);
+                fmaCol2Row1Val = "";
             }
             fmaCol2Row2 = VerticalModeText(vertArm);
             fmaCol3Row1 = LateralModeText(latMode);
@@ -726,9 +739,22 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             else if (apprCap == (byte)AutoFlightApproachCapability.Cat1) { fmaCol4Row1 = "CAT 1"; fmaCol4Row2 = ""; }
             else { fmaCol4Row1 = ""; fmaCol4Row2 = ""; }
 
-            fmaCol4Row3 = "";
+            if (dhFt >= 0f)
+            {
+                fmaBaroIsMin = false;
+                fmaCol4Row3 = FormatMinAlt(dhFt);
+            }
+            else if (mdaFt >= 0f)
+            {
+                fmaBaroIsMin = true;
+                fmaCol4Row3 = FormatMinAlt(mdaFt);
+            }
+            else
+            {
+                fmaBaroIsMin = false;
+                fmaCol4Row3 = "";
+            }
             fmaCol4BaroBox = false;
-            fmaBaroIsMin = false;
 
             if (ap1 && ap2) fmaCol5Row1 = "AP1+2";
             else if (ap1) fmaCol5Row1 = "AP1";
@@ -755,7 +781,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaCol1Box = !fmaCol1FlexBox && c1T > 0f && fmaCol1Row1.Length > 0;
             fmaCol2Box = !fmaCommonMode && c2T > 0f && fmaCol2Row1.Length > 0;
             fmaCol3Box = !fmaCommonMode && c3T > 0f && fmaCol3Row1.Length > 0;
-            fmaCol4BaroBox = c4T > 0f && fmaCol4Row1.Length > 0 && fmaCol4Row3.Length > 0;
+            fmaCol4BaroBox = false;
             fmaCol5Row1Box = c5R1T > 0f && fmaCol5Row1.Length > 0;
             fmaCol5Row2Box = c5R2T > 0f && fmaCol5Row2.Length > 0;
             fmaCol5Row3Box = c5R3T > 0f && fmaCol5Row3.Length > 0;
@@ -896,6 +922,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaCol1Row2 = testFmaCol1Row2;
             fmaCol1Row3 = testFmaCol1Row3;
             fmaCol2Row1 = testFmaCol2Row1;
+            fmaCol2Row1Val = testFmaCol2Row1Val;
             fmaCol2Row2 = testFmaCol2Row2;
             fmaCol3Row1 = testFmaCol3Row1;
             fmaCol3Row2 = testFmaCol3Row2;
@@ -955,6 +982,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaCol1Row2 = "";
             fmaCol1Row3 = "";
             fmaCol2Row1 = "";
+            fmaCol2Row1Val = "";
             fmaCol2Row2 = "";
             fmaCol3Row1 = "";
             fmaCol3Row2 = "";

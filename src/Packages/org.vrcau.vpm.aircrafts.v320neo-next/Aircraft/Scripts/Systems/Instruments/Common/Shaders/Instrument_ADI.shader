@@ -9,7 +9,7 @@ Shader "V320neo/Instruments/ADI"
         _Params0 ("Params0 (pitchDeg, rollRad, horizonThicknessPx, flags)", Vector) = (0, 0, 2.0, 0)
         _PitchUv ("PitchUv (uvAtZero, uvPerDeg, pivotOffsetNormX, pivotOffsetNormY)", Vector) = (0.5, 0.00359717, 0, 0)
         _ClipParams ("ClipParams (halfW, halfH, arcRadius, edgeAA)", Vector) = (149.5, 166.5, 583.0, 1.25)
-        _LadderParams ("LadderParams (ladderTexW, ladderTexH, ladderTopClipPx, unused)", Vector) = (512, 2048, 60.0, 0)
+        _LadderParams ("LadderParams (ladderTexW, ladderTexH, ladderTopClipPx, protMode)", Vector) = (512, 2048, 60.0, 0)
         _CapParams ("CapParams (enableMode, capTopPx, capBottomPx, capLinePx)", Vector) = (0, 1000.0, 1000.0, 1.3)
         _HdgTickParams ("HdgTickParams (hdgPhase10Deg, hdgPxPerDeg, tickHeightPx, tickWidthPx)", Vector) = (0, 4.8667, 6.0, 1.5)
     }
@@ -185,6 +185,51 @@ Shader "V320neo/Instruments/ADI"
 
                 if (pfdMode)
                 {
+                    float protMode = _LadderParams.w;
+                    if (protMode > 0.5)
+                    {
+                        bool isAltProt = protMode > 2.5;
+                        bool showDnProt = (protMode < 1.5) || (protMode > 2.5 && protMode < 3.5);
+                        float3 protCol = isAltProt ? float3(0.9019608, 0.5019608, 0.0) : float3(0.0, 1.0, 0.0);
+                        float ax = abs(h.x);
+
+                        float pMask = 0.0;
+                        float dxUp = ax - 49.7;
+                        float dyUp = h.y - (160.67 - horizonPx);
+                        if (isAltProt)
+                        {
+                            float bUp = 1.0 - smoothstep(5.25, 5.75, max(abs(dxUp), abs(dyUp)));
+                            float dUp = min(abs(dxUp - dyUp), abs(dxUp + dyUp)) * 0.70710678;
+                            pMask = max(pMask, bUp * (1.0 - smoothstep(0.95, 1.45, dUp)));
+                        }
+                        else
+                        {
+                            float mxUp = 1.0 - smoothstep(5.75, 6.25, abs(dxUp));
+                            float myUp = 1.0 - smoothstep(0.65, 1.15, abs(abs(dyUp) - 1.82));
+                            pMask = max(pMask, mxUp * myUp);
+                        }
+
+                        if (showDnProt)
+                        {
+                            float dxDn = ax - 22.5;
+                            float dyDn = h.y - (-74.00 - horizonPx);
+                            if (isAltProt)
+                            {
+                                float bDn = 1.0 - smoothstep(5.25, 5.75, max(abs(dxDn), abs(dyDn)));
+                                float dDn = min(abs(dxDn - dyDn), abs(dxDn + dyDn)) * 0.70710678;
+                                pMask = max(pMask, bDn * (1.0 - smoothstep(0.95, 1.45, dDn)));
+                            }
+                            else
+                            {
+                                float mxDn = 1.0 - smoothstep(5.75, 6.25, abs(dxDn));
+                                float myDn = 1.0 - smoothstep(0.65, 1.15, abs(abs(dyDn) - 1.82));
+                                pMask = max(pMask, mxDn * myDn);
+                            }
+                        }
+
+                        col.rgb = lerp(col.rgb, protCol, pMask);
+                    }
+
                     float capLineHalf = max(_CapParams.w, 0.5) * 0.5;
                     float capTopPx = _CapParams.y;
                     float capBotPx = _CapParams.z;
