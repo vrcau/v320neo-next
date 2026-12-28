@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
 
+from texgen.compare import run_compare_batch, run_compare_single
 from texgen.compositor import run_qa_composites
 from texgen.emitters import emit_import_manifest, emit_layout_json, emit_metrics_cs
 from texgen.fonts import resolve_font_dir
@@ -209,7 +211,7 @@ def build_from_spec(
     class_name = f"{spec.get('metricsClassPrefix', inst_name.title())}TextureMetrics"
 
     emit_import_manifest(inst_name, textures_meta, manifest_path)
-    emit_layout_json(inst_name, canvas_w, canvas_h, spec.get("layout", {}), layout_path)
+    emit_layout_json(inst_name, canvas_w, canvas_h, spec.get("layout", {}), layout_path, palette=palette)
     emit_metrics_cs(namespace, class_name, all_constants, metrics_path)
 
     print(f"[texgen] Wrote {len(textures_meta)} textures to {tex_dir}")
@@ -243,6 +245,24 @@ def main(argv: list[str] | None = None) -> None:
     p_build.add_argument("--ref-dir", type=Path, default=None, help="Optional local reference PNG directory for side-by-side QA sheets")
     p_build.add_argument("--qa-out", type=Path, default=None, help="Optional output directory for offline QA preview/comparison PNGs")
 
+    p_cmp = sub.add_parser("compare", help="Compare reference and rendered PNGs (MAE, amplified diff, 2x ROI contact sheet, color probes)")
+    p_cmp.add_argument("--ref", type=Path, default=None, help="Single reference PNG path")
+    p_cmp.add_argument("--cand", type=Path, default=None, help="Single candidate PNG path")
+    p_cmp.add_argument("--out", type=Path, default=None, help="Output 3-panel compare PNG path (single mode)")
+    p_cmp.add_argument("--roi-out", type=Path, default=None, help="Output zoomed ROI contact sheet PNG path (single mode)")
+    p_cmp.add_argument("--rois-json", type=Path, default=None, help="Optional JSON file containing list of {name,x,y,w,h} ROIs (single mode)")
+    p_cmp.add_argument("--spec", type=Path, default=None, help="Spec JSON path (batch mode)")
+    p_cmp.add_argument("--ref-dir", type=Path, default=None, help="Reference PNG directory (batch mode)")
+    p_cmp.add_argument("--cand-dir", type=Path, default=None, help="Candidate PNG directory (batch mode)")
+    p_cmp.add_argument("--cand-pattern", type=str, default="{name}.png", help="Candidate filename pattern (batch mode)")
+    p_cmp.add_argument("--ref-pattern", type=str, default=None, help="Optional reference filename pattern overriding spec refFile (batch mode)")
+    p_cmp.add_argument("--out-dir", type=Path, default=None, help="Output directory for compare PNGs and qa_report.json (batch mode)")
+    p_cmp.add_argument("--mae-threshold", type=float, default=5.0, help="Max allowed MAE per scenario")
+    p_cmp.add_argument("--diff-gain", type=int, default=4, help="Amplification factor for diff panel")
+    p_cmp.add_argument("--roi-zoom", type=int, default=2, help="Nearest-neighbor zoom factor for ROI contact sheets")
+    p_cmp.add_argument("--diff-threshold", type=int, default=12, help="Channel error threshold for percent-over-threshold metric")
+    p_cmp.add_argument("--fail-on-threshold", action="store_true", help="Exit non-zero if any scenario exceeds MAE threshold or fails a color probe")
+
     args = parser.parse_args(argv)
     if args.command == "build":
         build_from_spec(
@@ -253,6 +273,38 @@ def main(argv: list[str] | None = None) -> None:
             out_dir=args.out_dir,
             contracts_out=args.contracts_out,
         )
+    elif args.command == "compare":
+        if args.spec is not None and args.ref_dir is not None and args.cand_dir is not None:
+            report = run_compare_batch(
+                spec_path=args.spec,
+                ref_dir=args.ref_dir,
+                cand_dir=args.cand_dir,
+                cand_pattern=args.cand_pattern,
+                ref_pattern=args.ref_pattern,
+                out_dir=args.out_dir,
+                mae_threshold=args.mae_threshold,
+                diff_gain=args.diff_gain,
+                roi_zoom=args.roi_zoom,
+                diff_threshold=args.diff_threshold,
+            )
+            if args.fail_on_threshold and not report["passed"]:
+                sys.exit(1)
+        elif args.ref is not None and args.cand is not None:
+            report = run_compare_single(
+                ref_path=args.ref,
+                cand_path=args.cand,
+                out_path=args.out,
+                roi_out=args.roi_out,
+                rois_json=args.rois_json,
+                diff_gain=args.diff_gain,
+                roi_zoom=args.roi_zoom,
+                diff_threshold=args.diff_threshold,
+                mae_threshold=args.mae_threshold if args.fail_on_threshold else None,
+            )
+            if args.fail_on_threshold and not report["passed"]:
+                sys.exit(1)
+        else:
+            parser.error("compare requires either (--ref and --cand) or (--spec, --ref-dir, and --cand-dir)")
 
 
 if __name__ == "__main__":
