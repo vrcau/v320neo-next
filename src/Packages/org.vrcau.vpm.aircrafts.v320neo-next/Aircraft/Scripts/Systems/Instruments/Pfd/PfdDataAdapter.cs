@@ -2,6 +2,7 @@ using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
+using VAU.V320NeoNext.Runtime.Systems.LegacFmgc;
 using VAU.V320NeoNext.Runtime.Systems.LegacyAutoBrake;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
 using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
@@ -128,6 +129,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public bool testFmaCol5Row2Box = false;
         public bool testFmaCol5Row3Box = false;
         public bool testFmaCommonMode = false;
+        public bool testFmaCommonBox = false;
         public string testFmaCommonText = "";
         public string testFmaSpecialMsg = "";
         public string testFmaBrkText = "";
@@ -152,6 +154,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public bool vsValid;
         [HideInInspector] public bool locValid;
         [HideInInspector] public bool gsValid;
+        [HideInInspector] public bool locReceiverFail;
+        [HideInInspector] public bool gsReceiverFail;
         [HideInInspector] public bool attReset10s;
         [HideInInspector] public bool checkAtt;
         [HideInInspector] public bool isAltLaw;
@@ -210,6 +214,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public float betaDeg;
         [HideInInspector] public float betaTarget;
         [HideInInspector] public bool onGround;
+        [HideInInspector] public bool showSidestick;
 
         [HideInInspector] public bool metricAltOn;
         [HideInInspector] public bool baroHide;
@@ -239,6 +244,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public bool fmaCol5Row2Box;
         [HideInInspector] public bool fmaCol5Row3Box;
         [HideInInspector] public bool fmaCommonMode;
+        [HideInInspector] public bool fmaCommonBox;
         [HideInInspector] public string fmaCommonText = "";
         [HideInInspector] public string fmaSpecialMsg = "";
         [HideInInspector] public string fmaBrkText = "";
@@ -258,20 +264,34 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
         private AircraftSystemData _aircraftSystemData;
         private AutoBrake _autoBrake;
+        private FMGC _fmgc;
         private float _selfTestRemaining;
-        private bool _wasFdOn;
-        private bool _wasLsOn;
+        private float _filteredSpdTrend;
 
-        private byte _lastLatMode;
-        private byte _lastVertMode;
-        private byte _lastAthrMode;
+        private string _prevCol1Text = "";
+        private string _prevCol2Text = "";
+        private string _prevCol3Text = "";
+        private string _prevCol4Text = "";
+        private string _prevCol5R1Text = "";
+        private string _prevCol5R2Text = "";
+        private string _prevCol5R3Text = "";
+        private string _prevCommonText = "";
         private float _col1BoxTimer;
         private float _col2BoxTimer;
         private float _col3BoxTimer;
+        private float _col4BoxTimer;
+        private float _col5R1BoxTimer;
+        private float _col5R2BoxTimer;
+        private float _col5R3BoxTimer;
+        private float _commonBoxTimer;
         private int _lastIlsFreqKhz = int.MinValue;
         private int _lastIlsDmeTenths = int.MinValue;
         private string _cachedIlsFreq = "";
         private string _cachedIlsDme = "";
+        private int _lastSelVsFpm = int.MinValue;
+        private int _lastSelFpaTenths = int.MinValue;
+        private string _cachedVsModeText = "";
+        private string _cachedFpaModeText = "";
 
         private AvionicsBusBoolDataIds _fdOnId;
         private AvionicsBusBoolDataIds _lsOnId;
@@ -312,7 +332,28 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             {
                 _aircraftSystemData = dependenciesInjector.equipmentData;
                 _autoBrake = dependenciesInjector.autoBrake;
+                _fmgc = dependenciesInjector.fmgc;
             }
+        }
+
+        private void ResetFmaTimers()
+        {
+            _prevCol1Text = "";
+            _prevCol2Text = "";
+            _prevCol3Text = "";
+            _prevCol4Text = "";
+            _prevCol5R1Text = "";
+            _prevCol5R2Text = "";
+            _prevCol5R3Text = "";
+            _prevCommonText = "";
+            _col1BoxTimer = 0f;
+            _col2BoxTimer = 0f;
+            _col3BoxTimer = 0f;
+            _col4BoxTimer = 0f;
+            _col5R1BoxTimer = 0f;
+            _col5R2BoxTimer = 0f;
+            _col5R3BoxTimer = 0f;
+            _commonBoxTimer = 0f;
         }
 
         protected override void _OnAvionicsBusStart()
@@ -320,22 +361,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             EnsureIds();
             ResolveLegacyGlue();
             _selfTestRemaining = defaultSelfTestSec;
+            ResetFmaTimers();
         }
 
         protected override void _OnAvionicsBusRespawn_RunInOwner()
         {
             _selfTestRemaining = defaultSelfTestSec;
-            _col1BoxTimer = 0f;
-            _col2BoxTimer = 0f;
-            _col3BoxTimer = 0f;
+            _filteredSpdTrend = 0f;
+            ResetFmaTimers();
         }
 
         protected override void _OnAvionicsBusRespawn_RunInRemote()
         {
             _selfTestRemaining = defaultSelfTestSec;
-            _col1BoxTimer = 0f;
-            _col2BoxTimer = 0f;
-            _col3BoxTimer = 0f;
+            _filteredSpdTrend = 0f;
+            ResetFmaTimers();
         }
 
         public void _Sample(float elapsedSec)
@@ -384,7 +424,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             iasKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed);
             mach = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_MachNumber);
-            spdTrendKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla) * 10.0f;
+            float rawTrend = Mathf.Clamp(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla), -60f, 60f);
+            if (elapsedSec > 0f)
+            {
+                float alpha = 1f - Mathf.Exp(-elapsedSec / 0.5f);
+                _filteredSpdTrend = Mathf.Lerp(_filteredSpdTrend, rawTrend, alpha);
+            }
+            spdTrendKt = _filteredSpdTrend;
 
             // TODO: replace with baro-corrected altitude once ADIRU publishes QNH/STD altitude separately
             altFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
@@ -413,18 +459,33 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fSpdKt = fallbackFSpdKt;
             sSpdKt = fallbackSSpdKt;
             vfeNextKt = fallbackVfeNextKt;
-            v1Kt = fallbackV1Kt;
+            if ((onGround || raFt < 50f) && _fmgc != null && _fmgc.performance != null && _fmgc.performance.v1 > 0)
+            {
+                v1Kt = _fmgc.performance.v1;
+            }
+            else if (onGround || raFt < 50f)
+            {
+                v1Kt = fallbackV1Kt;
+            }
+            else
+            {
+                v1Kt = 0f;
+            }
 
             // TODO: replace hardcoded MDA/DH placeholders with FMGC PERF APPR signals
             mdaFt = fallbackMdaFt;
             dhFt = fallbackDhFt;
 
-            isAltLaw = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalWeight) < 0.5f;
+            // TODO: wire alternate/direct law signal when available on bus
+            isAltLaw = false;
 
             byte mmrFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
             bool backCourse = (mmrFlags & (byte)MmrStatusFlags.BackCourse) != 0;
             locValid = (mmrFlags & (byte)MmrStatusFlags.LocalizerValid) != 0 && !backCourse;
             gsValid = (mmrFlags & (byte)MmrStatusFlags.GlideSlopeValid) != 0 && !backCourse;
+            // TODO: wire ILS receiver fail signal when available on bus
+            locReceiverFail = false;
+            gsReceiverFail = false;
             ilsDmeValid = (mmrFlags & (byte)MmrStatusFlags.DmeValid) != 0;
             ilsCrsDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_MMR_1_LocalizerCourseDeg);
             locDevDots = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_LocalizerDeviationDeg) / 0.8f;
@@ -455,7 +516,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 {
                     int whole = dmeTenths / 10;
                     int frac = dmeTenths % 10;
-                    _cachedIlsDme = whole.ToString() + "." + frac.ToString() + " NM";
+                    _cachedIlsDme = whole.ToString() + "<size=74%>." + frac.ToString() + "</size> <color=#00FFFF><size=74%>NM</size></color>";
                 }
                 else _cachedIlsDme = "";
             }
@@ -474,8 +535,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             showYawBar = (fdFlags & FdCommandValidFlags.YawBarValid) != 0;
 
             Vector3 pilotIn = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_LocalPilotInput);
-            sidestickX = Mathf.Clamp(pilotIn.z, -1f, 1f);
+            sidestickX = -Mathf.Clamp(pilotIn.z, -1f, 1f);
             sidestickY = Mathf.Clamp(pilotIn.x, -1f, 1f);
+            showSidestick = onGround && (_aircraftSystemData == null || _aircraftSystemData.isEngine1Avail || _aircraftSystemData.isEngine2Avail);
 
             int alignState = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_ADIRS_AlignmentState);
             // TODO: remove || true once ADIRU alignment publisher is wired
@@ -491,15 +553,54 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             SampleFma(elapsedSec);
         }
 
+        private static float StepBoxTimer(string current, ref string prev, ref float timer, float dt)
+        {
+            if (current != prev)
+            {
+                prev = current;
+                timer = current.Length > 0 ? 10f : 0f;
+            }
+            else if (dt > 0f && timer > 0f)
+            {
+                timer -= dt;
+                if (timer < 0f) timer = 0f;
+            }
+            return timer;
+        }
+
+        private string FormatSelectedVsText(int vsFpm)
+        {
+            if (vsFpm != _lastSelVsFpm)
+            {
+                _lastSelVsFpm = vsFpm;
+                int mag = Mathf.Clamp(Mathf.Abs(vsFpm), 0, 9999);
+                string p = mag < 10 ? "000" + mag.ToString()
+                    : (mag < 100 ? "00" + mag.ToString()
+                    : (mag < 1000 ? "0" + mag.ToString() : mag.ToString()));
+                if (vsFpm > 0) _cachedVsModeText = "<size=83%>V/S <color=#00FFFF>+" + p + "</color></size>";
+                else if (vsFpm < 0) _cachedVsModeText = "<size=83%>V/S <color=#00FFFF>-" + p + "</color></size>";
+                else _cachedVsModeText = "<size=83%>V/S <color=#00FFFF>0000</color></size>";
+            }
+            return _cachedVsModeText;
+        }
+
+        private string FormatSelectedFpaText(float fpaDeg)
+        {
+            int tenths = Mathf.Clamp(Mathf.RoundToInt(fpaDeg * 10f), -99, 99);
+            if (tenths != _lastSelFpaTenths)
+            {
+                _lastSelFpaTenths = tenths;
+                int mag = Mathf.Abs(tenths);
+                int whole = mag / 10;
+                int frac = mag % 10;
+                string sign = tenths > 0 ? "+" : (tenths < 0 ? "-" : "");
+                _cachedFpaModeText = "<size=83%>FPA <color=#00FFFF>" + sign + whole.ToString() + "." + frac.ToString() + "°</color></size>";
+            }
+            return _cachedFpaModeText;
+        }
+
         private void SampleFma(float elapsedSec)
         {
-            if (elapsedSec > 0f)
-            {
-                if (_col1BoxTimer > 0f) _col1BoxTimer = Mathf.Max(0f, _col1BoxTimer - elapsedSec);
-                if (_col2BoxTimer > 0f) _col2BoxTimer = Mathf.Max(0f, _col2BoxTimer - elapsedSec);
-                if (_col3BoxTimer > 0f) _col3BoxTimer = Mathf.Max(0f, _col3BoxTimer - elapsedSec);
-            }
-
             byte latMode = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode);
             byte latArm = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode);
             byte vertMode = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode);
@@ -512,10 +613,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             bool athrArmed = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
             bool ap1 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap1Active);
             bool ap2 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoFlight_Sync_Ap2Active);
-
-            if (athrMode != _lastAthrMode) { _lastAthrMode = athrMode; _col1BoxTimer = 10f; }
-            if (vertMode != _lastVertMode) { _lastVertMode = vertMode; _col2BoxTimer = 10f; }
-            if (latMode != _lastLatMode) { _lastLatMode = latMode; _col3BoxTimer = 10f; }
+            bool fd1 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn);
+            bool fd2 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn);
 
             gsCaptured = vertMode == (byte)AutoFlightVerticalMode.Gs ||
                          vertMode == (byte)AutoFlightVerticalMode.GsStar ||
@@ -529,33 +628,76 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaCol1Row2 = "";
             fmaCol1Row3 = "";
 
-            if (_aircraftSystemData != null)
+            string abText = "";
+            bool abActive = false;
+            if (_autoBrake != null)
             {
-                ThrottleLevelerSlot slot = _aircraftSystemData.throttleLevelerSlot;
-                if (slot == ThrottleLevelerSlot.TOGA)
-                {
-                    fmaCol1Row1 = "MAN";
-                    fmaCol1Row2 = "TOGA";
-                    fmaCol1FlexBox = true;
-                }
-                else if (slot == ThrottleLevelerSlot.FlexMct)
-                {
-                    fmaCol1Row1 = "MAN";
-                    // TODO: replace hardcoded FLEX temp +58 with MCDU/PERF TO value
-                    fmaFlexLeft = "FLX";
-                    fmaFlexRight = "+58";
-                    fmaCol1FlexBox = true;
-                }
+                AutoBrakeMode abMode = _autoBrake.currentAutoBrakeMode;
+                if (abMode == AutoBrakeMode.Max) abText = "BRK MAX";
+                else if (abMode == AutoBrakeMode.Med) abText = "BRK MED";
+                else if (abMode == AutoBrakeMode.Low) abText = "BRK LO";
+                abActive = _autoBrake.isAutoBrakeActive && abText.Length > 0;
+            }
+            else
+            {
+                int ab = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_AutoBrake_Sync_Mode);
+                if (ab == 3) abText = "BRK MAX";
+                else if (ab == 2) abText = "BRK MED";
+                else if (ab == 1) abText = "BRK LO";
+                abActive = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_Active) && abText.Length > 0;
             }
 
-            if (fmaCol1Row1.Length == 0 && athrActive)
+            if (abActive)
             {
-                if (athrMode == (byte)AutoThrustRequestedMode.ThrustClimb) fmaCol1Row1 = "THR CLB";
-                else if (athrMode == (byte)AutoThrustRequestedMode.ThrustIdle) fmaCol1Row1 = "THR IDLE";
-                else fmaCol1Row1 = "SPEED";
+                fmaCol1Row1 = abText;
+                fmaCol1FlexBox = false;
+                fmaBrkText = "";
+                fmaBrkBox = false;
+            }
+            else
+            {
+                if (_aircraftSystemData != null)
+                {
+                    ThrottleLevelerSlot slot = _aircraftSystemData.throttleLevelerSlot;
+                    if (slot == ThrottleLevelerSlot.TOGA)
+                    {
+                        fmaCol1Row1 = "MAN";
+                        fmaCol1Row2 = "TOGA";
+                        fmaCol1FlexBox = true;
+                    }
+                    else if (slot == ThrottleLevelerSlot.FlexMct)
+                    {
+                        fmaCol1Row1 = "MAN";
+                        // TODO: replace hardcoded FLEX temp +58 with MCDU/PERF TO value
+                        fmaFlexLeft = "FLX";
+                        fmaFlexRight = "+58";
+                        fmaCol1FlexBox = true;
+                    }
+                }
+
+                if (fmaCol1Row1.Length == 0 && athrActive)
+                {
+                    if (athrMode == (byte)AutoThrustRequestedMode.ThrustClimb) fmaCol1Row1 = "THR CLB";
+                    else if (athrMode == (byte)AutoThrustRequestedMode.ThrustIdle) fmaCol1Row1 = "THR IDLE";
+                    else fmaCol1Row1 = "SPEED";
+                }
+
+                fmaBrkText = abText;
+                fmaBrkBox = false;
             }
 
-            fmaCol2Row1 = VerticalModeText(vertMode);
+            if (vertMode == (byte)AutoFlightVerticalMode.Vs)
+            {
+                fmaCol2Row1 = FormatSelectedVsText(_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm));
+            }
+            else if (vertMode == (byte)AutoFlightVerticalMode.Fpa)
+            {
+                fmaCol2Row1 = FormatSelectedFpaText(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg));
+            }
+            else
+            {
+                fmaCol2Row1 = VerticalModeText(vertMode);
+            }
             fmaCol2Row2 = VerticalModeText(vertArm);
             fmaCol3Row1 = LateralModeText(latMode);
             fmaCol3Row2 = LateralModeText(latArm);
@@ -571,6 +713,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             {
                 fmaCommonMode = true;
                 fmaCommonText = "FLARE";
+            }
+            else if (latMode == (byte)AutoFlightLateralMode.RollOut)
+            {
+                fmaCommonMode = true;
+                fmaCommonText = "ROLL OUT";
             }
 
             if (apprCap == (byte)AutoFlightApproachCapability.Cat3Dual) { fmaCol4Row1 = "CAT 3"; fmaCol4Row2 = "DUAL"; }
@@ -588,36 +735,32 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             else if (ap2) fmaCol5Row1 = "AP2";
             else fmaCol5Row1 = "";
 
-            fmaCol5Row2 = fdActive ? (isRightSide ? "2 FD -" : "1 FD 2") : "";
+            if (fd1 && fd2) fmaCol5Row2 = "1 FD 2";
+            else if (fd1) fmaCol5Row2 = "1 FD -";
+            else if (fd2) fmaCol5Row2 = "- FD 2";
+            else fmaCol5Row2 = "";
+
             fmaCol5Row3 = (athrActive || athrArmed) ? "A/THR" : "";
             fmaAthrActive = athrActive;
 
-            fmaCol1Box = !fmaCol1FlexBox && _col1BoxTimer > 0f && fmaCol1Row1.Length > 0;
-            fmaCol2Box = !fmaCommonMode && _col2BoxTimer > 0f && fmaCol2Row1.Length > 0;
-            fmaCol3Box = !fmaCommonMode && _col3BoxTimer > 0f && fmaCol3Row1.Length > 0;
-            fmaCol5Row1Box = fmaCol5Row1.Length > 0;
-            fmaCol5Row2Box = fmaCol5Row2.Length > 0;
-            fmaCol5Row3Box = fmaCol5Row3.Length > 0;
-            fmaBrkRow = (fmaCol1Row2.Length == 0 && fmaFlexLeft.Length == 0 && fmaCol1Row1.Length > 0) ? 2 : 3;
+            float c1T = StepBoxTimer(fmaCol1Row1, ref _prevCol1Text, ref _col1BoxTimer, elapsedSec);
+            float c2T = StepBoxTimer(fmaCommonMode ? "" : fmaCol2Row1, ref _prevCol2Text, ref _col2BoxTimer, elapsedSec);
+            float c3T = StepBoxTimer(fmaCommonMode ? "" : fmaCol3Row1, ref _prevCol3Text, ref _col3BoxTimer, elapsedSec);
+            float c4T = StepBoxTimer(fmaCol4Row1, ref _prevCol4Text, ref _col4BoxTimer, elapsedSec);
+            float c5R1T = StepBoxTimer(fmaCol5Row1, ref _prevCol5R1Text, ref _col5R1BoxTimer, elapsedSec);
+            float c5R2T = StepBoxTimer(fmaCol5Row2, ref _prevCol5R2Text, ref _col5R2BoxTimer, elapsedSec);
+            float c5R3T = StepBoxTimer(fmaCol5Row3, ref _prevCol5R3Text, ref _col5R3BoxTimer, elapsedSec);
+            float comT = StepBoxTimer(fmaCommonMode ? fmaCommonText : "", ref _prevCommonText, ref _commonBoxTimer, elapsedSec);
 
-            fmaBrkText = "";
-            fmaBrkBox = false;
-            if (_autoBrake != null)
-            {
-                AutoBrakeMode abMode = _autoBrake.currentAutoBrakeMode;
-                if (abMode == AutoBrakeMode.Max) fmaBrkText = "BRK MAX";
-                else if (abMode == AutoBrakeMode.Med) fmaBrkText = "BRK MED";
-                else if (abMode == AutoBrakeMode.Low) fmaBrkText = "BRK LO";
-                fmaBrkBox = _autoBrake.isAutoBrakeActive && fmaBrkText.Length > 0;
-            }
-            else
-            {
-                int ab = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_AutoBrake_Sync_Mode);
-                if (ab == 3) fmaBrkText = "BRK MAX";
-                else if (ab == 2) fmaBrkText = "BRK MED";
-                else if (ab == 1) fmaBrkText = "BRK LO";
-                fmaBrkBox = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_Active) && fmaBrkText.Length > 0;
-            }
+            fmaCol1Box = abActive || (!fmaCol1FlexBox && c1T > 0f && fmaCol1Row1.Length > 0);
+            fmaCol2Box = !fmaCommonMode && c2T > 0f && fmaCol2Row1.Length > 0;
+            fmaCol3Box = !fmaCommonMode && c3T > 0f && fmaCol3Row1.Length > 0;
+            fmaCol4BaroBox = c4T > 0f && fmaCol4Row1.Length > 0 && fmaCol4Row3.Length > 0;
+            fmaCol5Row1Box = c5R1T > 0f && fmaCol5Row1.Length > 0;
+            fmaCol5Row2Box = c5R2T > 0f && fmaCol5Row2.Length > 0;
+            fmaCol5Row3Box = c5R3T > 0f && fmaCol5Row3.Length > 0;
+            fmaCommonBox = fmaCommonMode && comT > 0f && fmaCommonText.Length > 0;
+            fmaBrkRow = (fmaCol1Row2.Length == 0 && fmaFlexLeft.Length == 0 && fmaCol1Row1.Length > 0) ? 2 : 3;
 
             fmaSpecialMsg = "";
         }
@@ -681,6 +824,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             vsValid = !selfTestActive && !testVsFail;
             locValid = !selfTestActive && !testLocFail;
             gsValid = !selfTestActive && !testGsFail;
+            locReceiverFail = testLocFail;
+            gsReceiverFail = testGsFail;
             attReset10s = testAttReset10s;
             checkAtt = false;
             isAltLaw = testIsAltLaw;
@@ -739,6 +884,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             betaDeg = testBetaDeg;
             betaTarget = testBetaTarget;
             onGround = testOnGround;
+            showSidestick = testOnGround;
 
             metricAltOn = testMetricAltOn;
             baroHide = testBaroHide;
@@ -768,6 +914,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaCol5Row2Box = testFmaCol5Row2Box;
             fmaCol5Row3Box = testFmaCol5Row3Box;
             fmaCommonMode = testFmaCommonMode;
+            fmaCommonBox = testFmaCommonBox;
             fmaCommonText = testFmaCommonText;
             fmaSpecialMsg = testFmaSpecialMsg;
             fmaBrkText = testFmaBrkText;
@@ -798,6 +945,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             vsValid = false;
             locValid = false;
             gsValid = false;
+            locReceiverFail = false;
+            gsReceiverFail = false;
+            showSidestick = false;
+            _filteredSpdTrend = 0f;
             attReset10s = false;
             checkAtt = false;
             fmaCol1Row1 = "";

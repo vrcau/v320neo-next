@@ -54,8 +54,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private const float SPD_TAPE_HALF_H = 137.66f;
         private const float HDG_TAPE_HALF_W = 119.66f;
         private const float ROLL_ARC_R = 112.5f;
-        private const float SIDESTICK_MAX_X = 82.0f;
-        private const float SIDESTICK_MAX_Y = 62.0f;
+        private const float SIDESTICK_MAX_X = 93.67f;
+        private const float SIDESTICK_MAX_Y = 72.67f;
         private const float SLIP_MAX_PX = 28.0f;
 
         private const float VSI_PIVOT_X = 528.72f;
@@ -109,6 +109,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public GameObject fmaCol5Row1Box;
         public GameObject fmaCol5Row2Box;
         public GameObject fmaCol5Row3Box;
+        public GameObject fmaCommonBox;
+        public GameObject fmaDiv1;
         public GameObject fmaBrkBox;
 
         [Header("ADI Elements")]
@@ -174,14 +176,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public Transform altTargetBugCyan;
         public Transform altTargetBugMagenta;
         public Transform altTargetBugWhite;
+        public GameObject altTargetOnScaleBg;
+        public TextMeshProUGUI altTargetOnScaleText;
         public RectTransform altGroundRefBar;
         public GameObject altBoxBg;
         public RawImage altDrum20RawImage;
         public GameObject altBoxBorderYellow;
+        public Image altBoxBorderYellowImg;
         public GameObject altBoxBorderAmber;
         public TextMeshProUGUI altHighDigitsText;
         public GameObject altNegBadge;
         public TextMeshProUGUI altTargetTopText;
+        public TextMeshProUGUI altTargetBottomText;
         public GameObject metricAltTopGroup;
         public TextMeshProUGUI metricAltTopText;
         public GameObject metricAltBottomBox;
@@ -363,18 +369,27 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private bool _lastAltBugCyan;
         private bool _lastAltBugMag;
         private bool _lastAltBugWhite;
+        private bool _lastAltTgtOnBg;
+        private int _lastAltTgtOnIdx;
+        private int _lastAltTgtOnColor;
+        private float _lastAltTgtOnBgY;
         private float _lastAltBugY;
         private bool _lastAltGndBar;
         private float _lastAltGndBarY;
         private float _lastAltGndBarH;
         private bool _lastAltBoxYellow;
         private bool _lastAltBoxAmber;
+        private float _lastAltBoxYellowAlpha;
+        private int _altAlertState;
+        private float _lastAlertTargetAlt;
+        private float _prevAltErr;
         private bool _lastAltHighAct;
         private bool _lastAltHighAmber;
         private bool _lastAltDrumAmber;
         private int _lastAltHighIdx;
         private bool _lastAltNeg;
         private bool _lastAltTargetTopAct;
+        private bool _lastAltTargetBotAct;
         private bool _lastAltTargetStd;
         private bool _lastAltTargetGs;
         private bool _lastAltTargetMag;
@@ -457,11 +472,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private bool _lastFmaC5R1Box;
         private bool _lastFmaC5R2Box;
         private bool _lastFmaC5R3Box;
+        private bool _lastFmaCommonBox;
+        private bool _lastFmaDiv1;
         private bool _lastFmaBrkBox;
         private int _lastFmaBrkRow;
         private bool _lastFmaC1R1White;
         private bool _lastFmaC2R1Srs;
         private bool _lastFmaC2R1Left;
+        private string _lastFmaC2R1LeftText;
         private bool _lastAltBordersAct;
 
         private void EnsureInit()
@@ -562,6 +580,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _lastAltHighIdx = int.MinValue;
             _lastAltTargetIdx = int.MinValue;
             _lastMetricIdx = int.MinValue;
+            _lastAltTgtOnIdx = int.MinValue;
+            _lastAltTgtOnColor = -1;
+            _lastAltTgtOnBgY = INVALID_FLOAT;
+            _lastAltBoxYellowAlpha = INVALID_FLOAT;
+            _lastAlertTargetAlt = INVALID_FLOAT;
+            _altAlertState = 0;
+            _prevAltErr = INVALID_FLOAT;
             _lastBaroQnhIdx = int.MinValue;
             _lastVsiIdx = int.MinValue;
             _lastHdgOvfVal = int.MinValue;
@@ -587,6 +612,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _lastFmaC5R2 = null;
             _lastFmaC5R3 = null;
             _lastFmaCommon = null;
+            _lastFmaC2R1LeftText = null;
             _lastFmaSpecial = null;
             _lastFmaBrk = null;
 
@@ -662,8 +688,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             if (SetActiveIfChanged(flagAlt, ref _lastFlagAlt, active && !dataAdapter.altValid, force)) dirty = true;
             if (SetActiveIfChanged(flagHdg, ref _lastFlagHdg, active && !dataAdapter.hdgValid, force)) dirty = true;
             if (SetActiveIfChanged(flagVs, ref _lastFlagVs, active && !dataAdapter.vsValid, force)) dirty = true;
-            if (SetActiveIfChanged(flagLoc, ref _lastFlagLoc, lsOn && !dataAdapter.locValid, force)) dirty = true;
-            if (SetActiveIfChanged(flagGs, ref _lastFlagGs, lsOn && !dataAdapter.gsValid, force)) dirty = true;
+            if (SetActiveIfChanged(flagLoc, ref _lastFlagLoc, lsOn && dataAdapter.locReceiverFail, force)) dirty = true;
+            if (SetActiveIfChanged(flagGs, ref _lastFlagGs, lsOn && dataAdapter.gsReceiverFail, force)) dirty = true;
 
             _hasLast = true;
             return dirty;
@@ -705,7 +731,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             dirty |= SetTmpIfChanged(fmaCol1FlexRight, ref _lastFmaFlexR, flxR, force);
             dirty |= SetTmpIfChanged(fmaCol1Row3, ref _lastFmaC1R3, c1r3, force);
             bool isSrs = active && c2r1 == "SRS";
-            bool isC2Left = active && c2r1 == "ALT CRZ";
+            bool isC2Left = active && (c2r1 == "ALT CRZ" || c2r1.StartsWith("V/S ") || c2r1.StartsWith("FPA ") || c2r1.StartsWith("<size=83%>"));
             dirty |= SetTmpIfChanged(fmaCol2Row1, ref _lastFmaC2R1, (isSrs || isC2Left) ? "" : c2r1, force);
             if (fmaCol2Row1Srs != null && (force || isSrs != _lastFmaC2R1Srs))
             {
@@ -713,12 +739,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 fmaCol2Row1Srs.gameObject.SetActive(isSrs);
                 dirty = true;
             }
-            if (fmaCol2Row1Left != null && (force || isC2Left != _lastFmaC2R1Left))
+            if (fmaCol2Row1Left != null)
             {
-                _lastFmaC2R1Left = isC2Left;
-                fmaCol2Row1Left.gameObject.SetActive(isC2Left);
-                if (isC2Left) fmaCol2Row1Left.text = c2r1;
-                dirty = true;
+                if (SetActiveIfChanged(fmaCol2Row1Left.gameObject, ref _lastFmaC2R1Left, isC2Left, force)) dirty = true;
+                if (isC2Left) dirty |= SetTmpIfChanged(fmaCol2Row1Left, ref _lastFmaC2R1LeftText, c2r1, force);
             }
             dirty |= SetTmpIfChanged(fmaCol2Row2, ref _lastFmaC2R2, c2r2, force);
             dirty |= SetTmpIfChanged(fmaCol3Row1, ref _lastFmaC3R1, c3r1, force);
@@ -757,6 +781,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             dirty |= SetActiveIfChanged(fmaCol5Row1Box, ref _lastFmaC5R1Box, active && dataAdapter.fmaCol5Row1Box, force);
             dirty |= SetActiveIfChanged(fmaCol5Row2Box, ref _lastFmaC5R2Box, active && dataAdapter.fmaCol5Row2Box, force);
             dirty |= SetActiveIfChanged(fmaCol5Row3Box, ref _lastFmaC5R3Box, active && dataAdapter.fmaCol5Row3Box, force);
+            dirty |= SetActiveIfChanged(fmaCommonBox, ref _lastFmaCommonBox, active && dataAdapter.fmaCommonBox, force);
+            dirty |= SetActiveIfChanged(fmaDiv1, ref _lastFmaDiv1, active && !dataAdapter.fmaCommonMode, force);
             dirty |= SetActiveIfChanged(fmaBrkBox, ref _lastFmaBrkBox, active && dataAdapter.fmaBrkBox, force);
             return dirty;
         }
@@ -786,7 +812,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 : PfdTextureMetrics.AdiCapLimitPx;
             float horizonPx = PfdPitchToPx(pitchDeg);
 
-            Vector4 p0 = new Vector4(pitchDeg, -rollDeg * Mathf.Deg2Rad, 2.0f, attValid ? 0f : 1f);
+            Vector4 p0 = new Vector4(pitchDeg, rollDeg * Mathf.Deg2Rad, 2.0f, attValid ? 0f : 1f);
             Vector4 cap = new Vector4(1.0f, capTopPx, capBotPx, PfdTextureMetrics.AdiCapLinePx);
             float hdgPhase10 = hdgDeg - Mathf.Floor(hdgDeg / 10f) * 10f;
             Vector4 htick = new Vector4(hdgPhase10, PfdTextureMetrics.HdgPxPerDeg, 6.0f, 1.5f);
@@ -868,7 +894,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 dirty = true;
             }
 
-            bool showStick = attValid && dataAdapter.onGround && !decluttered;
+            bool showStick = attValid && dataAdapter.showSidestick && !decluttered;
             if (SetActiveIfChanged(sidestickGroup, ref _lastSidestick, showStick, force)) dirty = true;
             if (showStick && sidestickCross != null)
             {
@@ -1211,17 +1237,66 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             float tgtAlt = dataAdapter.targetAltFt;
             float tgtY = (tgtAlt - altFt) * pxPerFt;
             float altErrRaw = Mathf.Abs(altFt - tgtAlt);
-            bool showBug = altValid && altErrRaw >= 100f && Mathf.Abs(tgtY) <= ALT_TAPE_HALF_H;
+            bool onScale = altValid && Mathf.Abs(tgtY) <= ALT_TAPE_HALF_H;
+            bool showBug = onScale && altErrRaw >= 100f;
+            bool showOnScaleText = onScale && Mathf.Abs(tgtY) >= 24f;
             bool mag = dataAdapter.targetAltManaged;
-            bool inhibitAlert = dataAdapter.gsCaptured || dataAdapter.gearDown || dataAdapter.onGround;
-            float altErr = altErrRaw;
-            bool alertSteady = altValid && !inhibitAlert && altErr <= 200f;
-            bool alertApproach = altValid && !inhibitAlert && altErr > 200f && altErr <= 750f;
-            bool alertDev = altValid && !inhibitAlert && altErr > 750f && dataAdapter.altFt > 0f;
+            bool gsCap = dataAdapter.gsCaptured;
+            bool inhibitAlert = !altValid || dataAdapter.onGround || dataAdapter.gearDown || gsCap || (dataAdapter.slatsExtended && dataAdapter.gearDown);
+            bool alertSteady = false;
+            bool alertApproach = false;
+            bool alertDev = false;
+
+            if (dataAdapter.useTestOverride)
+            {
+                alertSteady = !inhibitAlert && altErrRaw <= 200f;
+                alertApproach = !inhibitAlert && altErrRaw > 200f && altErrRaw <= 750f;
+                alertDev = !inhibitAlert && altErrRaw > 750f && dataAdapter.altFt > 0f;
+            }
+            else
+            {
+                if (Mathf.Abs(tgtAlt - _lastAlertTargetAlt) > 10f)
+                {
+                    _lastAlertTargetAlt = tgtAlt;
+                    _altAlertState = 0;
+                    _prevAltErr = altErrRaw;
+                }
+
+                if (inhibitAlert)
+                {
+                    _altAlertState = 0;
+                }
+                else
+                {
+                    if (_altAlertState == 0)
+                    {
+                        if (altErrRaw <= 200f) _altAlertState = 2;
+                        else if (altErrRaw <= 750f && _prevAltErr > altErrRaw) _altAlertState = 1;
+                    }
+                    else if (_altAlertState == 1)
+                    {
+                        if (altErrRaw <= 200f) _altAlertState = 2;
+                        else if (altErrRaw > 750f) _altAlertState = 3;
+                    }
+                    else if (_altAlertState == 2)
+                    {
+                        if (altErrRaw > 200f) _altAlertState = 3;
+                    }
+                    else if (_altAlertState == 3)
+                    {
+                        if (altErrRaw <= 200f) _altAlertState = 2;
+                    }
+                }
+                _prevAltErr = altErrRaw;
+
+                alertApproach = _altAlertState == 1;
+                alertSteady = _altAlertState == 2;
+                alertDev = _altAlertState == 3;
+            }
 
             if (altTargetBugCyan != null)
             {
-                bool s = showBug && !mag && !alertSteady;
+                bool s = showBug && !mag && !gsCap && !alertSteady;
                 if (SetActiveIfChanged(altTargetBugCyan.gameObject, ref _lastAltBugCyan, s, force)) dirty = true;
                 if (s && (force || Mathf.Abs(tgtY - _lastAltBugY) > DIRTY_EPS)) { _lastAltBugY = tgtY; SetLocalY(altTargetBugCyan, tgtY); dirty = true; }
             }
@@ -1233,9 +1308,34 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             }
             if (altTargetBugWhite != null)
             {
-                bool s = showBug && !mag && alertSteady;
+                bool s = showBug && !mag && (gsCap || alertSteady);
                 if (SetActiveIfChanged(altTargetBugWhite.gameObject, ref _lastAltBugWhite, s, force)) dirty = true;
                 if (s && (force || Mathf.Abs(tgtY - _lastAltBugY) > DIRTY_EPS)) { _lastAltBugY = tgtY; SetLocalY(altTargetBugWhite, tgtY); dirty = true; }
+            }
+            if (altTargetOnScaleBg != null)
+            {
+                if (SetActiveIfChanged(altTargetOnScaleBg, ref _lastAltTgtOnBg, showOnScaleText, force)) dirty = true;
+                if (showOnScaleText)
+                {
+                    if (force || Mathf.Abs(tgtY - _lastAltTgtOnBgY) > DIRTY_EPS) { _lastAltTgtOnBgY = tgtY; SetLocalY(altTargetOnScaleBg.transform, tgtY); dirty = true; }
+                    if (altTargetOnScaleText != null)
+                    {
+                        int tIdx = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(tgtAlt) / 100f), 0, 500);
+                        if (force || tIdx != _lastAltTgtOnIdx)
+                        {
+                            _lastAltTgtOnIdx = tIdx;
+                            altTargetOnScaleText.text = _altPadded3Table[tIdx];
+                            dirty = true;
+                        }
+                        int colKey = mag ? 2 : ((gsCap || alertSteady) ? 1 : 0);
+                        if (force || colKey != _lastAltTgtOnColor)
+                        {
+                            _lastAltTgtOnColor = colKey;
+                            altTargetOnScaleText.color = colKey == 2 ? _colMagenta : (colKey == 1 ? _colWhite : _colCyan);
+                            dirty = true;
+                        }
+                    }
+                }
             }
 
             if (altGroundRefBar != null)
@@ -1259,9 +1359,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             }
 
             bool showAmberBox = alertDev && blinkOn;
-            bool showYellowBox = altValid && !showAmberBox && (!alertApproach || blinkOn);
+            bool showYellowBox = altValid && !alertDev;
             if (SetActiveIfChanged(altBoxBorderYellow, ref _lastAltBoxYellow, showYellowBox, force)) dirty = true;
             if (SetActiveIfChanged(altBoxBorderAmber, ref _lastAltBoxAmber, showAmberBox, force)) dirty = true;
+            if (showYellowBox && altBoxBorderYellowImg != null)
+            {
+                float targetAlpha = alertApproach ? (0.825f + 0.175f * Mathf.Cos(_blinkAccum * Mathf.PI * 2f)) : 1f;
+                if (force || Mathf.Abs(targetAlpha - _lastAltBoxYellowAlpha) > 0.01f)
+                {
+                    _lastAltBoxYellowAlpha = targetAlpha;
+                    altBoxBorderYellowImg.color = new Color(1f, 1f, 1f, targetAlpha);
+                    dirty = true;
+                }
+            }
 
             if (altHighDigitsText != null)
             {
@@ -1281,24 +1391,31 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             }
             if (SetActiveIfChanged(altNegBadge, ref _lastAltNeg, altValid && isNeg, force)) dirty = true;
 
+            bool showTgtTop = altValid && tgtY > ALT_TAPE_HALF_H;
+            bool showTgtBot = altValid && tgtY < -ALT_TAPE_HALF_H;
             if (altTargetTopText != null)
             {
-                if (SetActiveIfChanged(altTargetTopText.gameObject, ref _lastAltTargetTopAct, altValid, force)) dirty = true;
-                if (altValid)
+                if (SetActiveIfChanged(altTargetTopText.gameObject, ref _lastAltTargetTopAct, showTgtTop, force)) dirty = true;
+            }
+            if (altTargetBottomText != null)
+            {
+                if (SetActiveIfChanged(altTargetBottomText.gameObject, ref _lastAltTargetBotAct, showTgtBot, force)) dirty = true;
+            }
+            if (showTgtTop || showTgtBot)
+            {
+                bool isStd = dataAdapter.baroIsStd;
+                int idx = Mathf.Clamp(Mathf.RoundToInt(tgtAlt / 100f), 0, ALT_HIGH_MAX_HUNDREDS);
+                if (force || isStd != _lastAltTargetStd || idx != _lastAltTargetIdx || gsCap != _lastAltTargetGs || mag != _lastAltTargetMag)
                 {
-                    bool isStd = dataAdapter.baroIsStd;
-                    bool gsCap = dataAdapter.gsCaptured;
-                    int idx = Mathf.Clamp(Mathf.RoundToInt(tgtAlt / 100f), 0, ALT_HIGH_MAX_HUNDREDS);
-                    if (force || isStd != _lastAltTargetStd || idx != _lastAltTargetIdx || gsCap != _lastAltTargetGs || mag != _lastAltTargetMag)
-                    {
-                        _lastAltTargetStd = isStd;
-                        _lastAltTargetIdx = idx;
-                        _lastAltTargetGs = gsCap;
-                        _lastAltTargetMag = mag;
-                        altTargetTopText.text = isStd ? _flTable[idx] : _altTargetTable[idx];
-                        altTargetTopText.color = gsCap ? _colWhite : (mag ? _colMagenta : _colCyan);
-                        dirty = true;
-                    }
+                    _lastAltTargetStd = isStd;
+                    _lastAltTargetIdx = idx;
+                    _lastAltTargetGs = gsCap;
+                    _lastAltTargetMag = mag;
+                    string txt = isStd ? _flTable[idx] : _altTargetTable[idx];
+                    Color col = gsCap ? _colWhite : (mag ? _colMagenta : _colCyan);
+                    if (altTargetTopText != null) { altTargetTopText.text = txt; altTargetTopText.color = col; }
+                    if (altTargetBottomText != null) { altTargetBottomText.text = txt; altTargetBottomText.color = col; }
+                    dirty = true;
                 }
             }
 
