@@ -1187,7 +1187,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             Vector4 at0 = new Vector4(tapePhaseV, drum20PhaseV, drum100PhaseV, altValid ? 1f : 0f);
             Vector4 ad0 = new Vector4(tapePhaseV, drum20PhaseV, drum100PhaseV, altValid ? 2f : 0f);
-            bool belowMda = altValid && dataAdapter.mdaFt >= 0f && altFt <= dataAdapter.mdaFt;
+            bool belowMda = altValid && !dataAdapter.onGround && (
+                (dataAdapter.mdaFt >= 0f && altFt <= dataAdapter.mdaFt) ||
+                (dataAdapter.dhFt >= 0f && dataAdapter.raFt >= 0f && dataAdapter.raFt <= dataAdapter.dhFt));
             Vector4 mda = new Vector4(belowMda ? 1f : 0f, 0.44942f, 0f, 0f);
 
             if (altTapeMaterial != null)
