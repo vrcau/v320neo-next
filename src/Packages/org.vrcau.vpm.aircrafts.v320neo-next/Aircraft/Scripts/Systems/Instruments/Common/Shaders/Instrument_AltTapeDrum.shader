@@ -5,11 +5,13 @@ Shader "V320neo/Instruments/AltTapeDrum"
         [PerRendererData] _MainTex ("Alt Tape & Drum Atlas", 2D) = "black" {}
         _BgColor ("Background Color", Color) = (0.0, 0.0, 0.0, 0.0)
         _WindowBgColor ("Window Background Color", Color) = (0.0, 0.0, 0.0, 1.0)
+        _MdaBgColor ("Below MDA Background Color", Color) = (0.6117647, 0.2823529, 0.0470588, 1.0)
         _Params0 ("Params0 (tapePhaseV, drum20PhaseV, drum100PhaseV, flags)", Vector) = (0, 0, 0, 1)
         _StripBoundsU ("StripBoundsU (s0MinU, s0MaxU, s1MinU, s1MaxU)", Vector) = (0.0, 0.265625, 0.328125, 0.65625)
         _Strip2BoundsU ("Strip2BoundsU (s2MinU, s2MaxU, texInvW, visibleRepeatSpan)", Vector) = (0.71875, 1.0, 0.00390625, 2.71186441)
         _Drum20Rect ("Drum20Rect (minU, maxU, minV, maxV)", Vector) = (2.0, 3.0, 2.0, 3.0)
         _Drum100Rect ("Drum100Rect (minU, maxU, minV, maxV)", Vector) = (2.0, 3.0, 2.0, 3.0)
+        _MdaBgParams ("MdaBgParams (enable, topV, unused0, unused1)", Vector) = (0, 0.412, 0, 0)
     }
 
     SubShader
@@ -55,11 +57,13 @@ Shader "V320neo/Instruments/AltTapeDrum"
             sampler2D _MainTex;
             fixed4 _BgColor;
             fixed4 _WindowBgColor;
+            fixed4 _MdaBgColor;
             float4 _Params0;
             float4 _StripBoundsU;
             float4 _Strip2BoundsU;
             float4 _Drum20Rect;
             float4 _Drum100Rect;
+            float4 _MdaBgParams;
 
             v2f vert(appdata_t v)
             {
@@ -136,8 +140,13 @@ Shader "V320neo/Instruments/AltTapeDrum"
 
                 if ((mode & 1) != 0)
                 {
+                    fixed4 bgCol = _BgColor;
+                    if (_MdaBgParams.x > 0.5 && i.uv.y < _MdaBgParams.y)
+                    {
+                        bgCol = _MdaBgColor;
+                    }
                     fixed4 fg = SampleStrip(i.uv.x, i.uv.y, _StripBoundsU.x, _StripBoundsU.y, _Params0.x, spanV, halfTexelU);
-                    return CompositeOver(fg, _BgColor) * i.color;
+                    return CompositeOver(fg, bgCol) * i.color;
                 }
 
                 return _BgColor * i.color;

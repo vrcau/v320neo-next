@@ -10,6 +10,8 @@ Shader "V320neo/Instruments/ADI"
         _PitchUv ("PitchUv (uvAtZero, uvPerDeg, pivotOffsetNormX, pivotOffsetNormY)", Vector) = (0.5, 0.00359717, 0, 0)
         _ClipParams ("ClipParams (halfW, halfH, arcRadius, edgeAA)", Vector) = (149.5, 166.5, 583.0, 1.25)
         _LadderParams ("LadderParams (ladderTexW, ladderTexH, ladderTopClipPx, unused)", Vector) = (512, 2048, 60.0, 0)
+        _CapParams ("CapParams (enableMode, capTopPx, capBottomPx, capLinePx)", Vector) = (0, 1000.0, 1000.0, 1.3)
+        _HdgTickParams ("HdgTickParams (hdgPhase10Deg, hdgPxPerDeg, tickHeightPx, tickWidthPx)", Vector) = (0, 4.8667, 6.0, 1.5)
     }
 
     SubShader
@@ -60,6 +62,27 @@ Shader "V320neo/Instruments/ADI"
             float4 _PitchUv;
             float4 _ClipParams;
             float4 _LadderParams;
+            float4 _CapParams;
+            float4 _HdgTickParams;
+
+            float PfdPitchToPx(float deg)
+            {
+                if (deg >= 0.0)
+                {
+                    if (deg <= 20.0) return deg * (115.33 / 20.0);
+                    if (deg <= 25.0) return 115.33 + (deg - 20.0) * ((141.33 - 115.33) / 5.0);
+                    if (deg <= 30.0) return 141.33 + (deg - 25.0) * ((160.67 - 141.33) / 5.0);
+                    return 160.67 + (deg - 30.0) * ((354.67 - 160.67) / 60.0);
+                }
+                else
+                {
+                    if (deg >= -7.5) return deg * (-42.67 / -7.5);
+                    if (deg >= -10.0) return -42.67 + (deg + 7.5) * ((-54.67 + 42.67) / -2.5);
+                    if (deg >= -15.0) return -54.67 + (deg + 10.0) * ((-74.00 + 54.67) / -5.0);
+                    if (deg >= -20.0) return -74.00 + (deg + 15.0) * ((-90.33 + 74.00) / -5.0);
+                    return -90.33 + (deg + 20.0) * ((-316.67 + 90.33) / -70.0);
+                }
+            }
 
             v2f vert(appdata_t v)
             {
@@ -111,7 +134,9 @@ Shader "V320neo/Instruments/ADI"
                 float pxPerDeg = uvPerDeg * ladderH;
 
                 float pitchDeg = _Params0.x;
-                float signedHorizonPx = h.y + pitchDeg * pxPerDeg;
+                bool pfdMode = _CapParams.x > 0.5;
+                float horizonPx = pfdMode ? PfdPitchToPx(pitchDeg) : (pitchDeg * pxPerDeg);
+                float signedHorizonPx = h.y + horizonPx;
 
                 float skyMask = smoothstep(-0.75, 0.75, signedHorizonPx);
                 fixed4 col = lerp(_GroundColor, _SkyColor, skyMask);
@@ -120,21 +145,76 @@ Shader "V320neo/Instruments/ADI"
                 float horizMask = 1.0 - smoothstep(halfHoriz - 0.5, halfHoriz + 0.5, abs(signedHorizonPx));
                 col.rgb = lerp(col.rgb, _HorizonColor.rgb, horizMask);
 
-                // Clip pitch ladder only inside the upper-center roll-index/slip zone so rotated ladders at extreme bank stay intact.
-                float topClipLimitY = halfH - _LadderParams.z;
-                float inCenterX = 1.0 - smoothstep(90.5, 92.5, abs(p.x));
-                float aboveTopClip = smoothstep(topClipLimitY - 1.5, topClipLimitY + 0.5, p.y);
-                float topFade = 1.0 - inCenterX * aboveTopClip;
+                if (pfdMode)
+                {
+                    float tickH = max(_HdgTickParams.z, 1.0);
+                    float tickHalfW = max(_HdgTickParams.w, 0.5) * 0.5;
+                    if (signedHorizonPx <= 0.5 && signedHorizonPx >= -tickH - 0.5)
+                    {
+                        float hdgPxPerDeg = max(_HdgTickParams.y, 0.1);
+                        float spacing = 10.0 * hdgPxPerDeg;
+                        float xShifted = h.x + _HdgTickParams.x * hdgPxPerDeg;
+                        float modX = xShifted - floor(xShifted / spacing + 0.5) * spacing;
+                        float tickXMask = 1.0 - smoothstep(tickHalfW - 0.5, tickHalfW + 0.5, abs(modX));
+                        float tickYMask = smoothstep(-tickH - 0.5, -tickH + 0.5, signedHorizonPx) * (1.0 - smoothstep(-0.5, 0.5, signedHorizonPx));
+                        col.rgb = lerp(col.rgb, _HorizonColor.rgb, tickXMask * tickYMask);
+                    }
+                }
+
+                float topFade = 1.0;
+                if (_LadderParams.z > 0.001)
+                {
+                    float topClipLimitY = halfH - _LadderParams.z;
+                    float inCenterX = 1.0 - smoothstep(90.5, 92.5, abs(p.x));
+                    float aboveTopClip = smoothstep(topClipLimitY - 1.5, topClipLimitY + 0.5, p.y);
+                    topFade = 1.0 - inCenterX * aboveTopClip;
+                }
 
                 float ladderW = max(_LadderParams.x, 1.0);
                 float ladderU = 0.5 + h.x / ladderW;
-                float ladderV = _PitchUv.x + (pitchDeg + h.y / pxPerDeg) * uvPerDeg;
+                float ladderV = pfdMode
+                    ? (_PitchUv.x + (horizonPx + h.y) / ladderH)
+                    : (_PitchUv.x + (pitchDeg + h.y / pxPerDeg) * uvPerDeg);
 
                 if (topFade > 0.001 && ladderU > 0.001 && ladderU < 0.999 && ladderV > 0.001 && ladderV < 0.999)
                 {
                     fixed4 lad = tex2D(_MainTex, float2(ladderU, ladderV));
                     float ladA = lad.a * topFade;
                     col.rgb = lerp(col.rgb, lad.rgb, ladA);
+                }
+
+                if (pfdMode)
+                {
+                    float capLineHalf = max(_CapParams.w, 0.5) * 0.5;
+                    float capTopPx = _CapParams.y;
+                    float capBotPx = _CapParams.z;
+
+                    if (capTopPx < 999.0)
+                    {
+                        float topMask = smoothstep(capTopPx - 0.5, capTopPx + 0.5, h.y);
+                        col.rgb = lerp(col.rgb, _SkyColor.rgb, topMask);
+
+                        float shdDist = abs(h.y - (capTopPx - capLineHalf - 1.0));
+                        float shdMask = (1.0 - smoothstep(0.5, 2.0, shdDist)) * 0.47;
+                        col.rgb = lerp(col.rgb, float3(0.0, 0.0, 0.0), shdMask);
+
+                        float lineMask = 1.0 - smoothstep(capLineHalf - 0.5, capLineHalf + 0.5, abs(h.y - capTopPx));
+                        col.rgb = lerp(col.rgb, _HorizonColor.rgb, lineMask);
+                    }
+
+                    if (capBotPx < 999.0)
+                    {
+                        float botY = -capBotPx;
+                        float botMask = 1.0 - smoothstep(botY - 0.5, botY + 0.5, h.y);
+                        col.rgb = lerp(col.rgb, _GroundColor.rgb, botMask);
+
+                        float shdDist = abs(h.y - (botY + capLineHalf + 1.0));
+                        float shdMask = (1.0 - smoothstep(0.5, 2.0, shdDist)) * 0.47;
+                        col.rgb = lerp(col.rgb, float3(0.0, 0.0, 0.0), shdMask);
+
+                        float lineMask = 1.0 - smoothstep(capLineHalf - 0.5, capLineHalf + 0.5, abs(h.y - botY));
+                        col.rgb = lerp(col.rgb, _HorizonColor.rgb, lineMask);
+                    }
                 }
 
                 col.a *= clipAlpha;
