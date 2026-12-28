@@ -543,7 +543,7 @@ def _paint_pfd_spd_target(w: int, h: int, s: int, pal: dict[str, tuple[int, int,
     return img
 
 
-def _paint_pfd_greendot(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+def _paint_pfd_greendot(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], color_key: str = "green") -> Image.Image:
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     cx, cy = w * 0.5 * s, h * 0.5 * s
@@ -552,7 +552,7 @@ def _paint_pfd_greendot(w: int, h: int, s: int, pal: dict[str, tuple[int, int, i
     lw_sh = lw_g + max(1, int(round(1.4 * s)))
     shadow = (0, 0, 0, 130)
     draw.ellipse([cx - r - 0.7 * s, cy - r - 0.7 * s, cx + r + 0.7 * s, cy + r + 0.7 * s], outline=shadow, width=lw_sh)
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=pal["green"], width=lw_g)
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=pal[color_key], width=lw_g)
     return img
 
 
@@ -845,6 +845,7 @@ SYMBOL_REGISTRY = {
     "sym_pfd_spd_target_cyan": ((20, 22), lambda w, h, s, p: _paint_pfd_spd_target(w, h, s, p, "cyan")),
     "sym_pfd_spd_target_magenta": ((20, 22), lambda w, h, s, p: _paint_pfd_spd_target(w, h, s, p, "magenta")),
     "sym_pfd_spd_greendot": ((14, 14), _paint_pfd_greendot),
+    "sym_pfd_spd_vr": ((14, 14), lambda w, h, s, p: _paint_pfd_greendot(w, h, s, p, "cyan")),
     "sym_pfd_spd_vfe_next": ((9, 5), lambda w, h, s, p: _paint_pfd_eq(w, h, s, p, "amber", 1.4, pad_x=0.0)),
     "sym_pfd_spd_trend_head": ((10, 8), _paint_pfd_trend_head),
     "sym_pfd_alt_box_bg": ((72, 48), _paint_pfd_alt_box_bg),
