@@ -28,6 +28,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public float fallbackSSpdKt = 0f;
         public float fallbackVfeNextKt = 0f;
         public float fallbackV1Kt = 0f;
+        public float fallbackVrKt = 0f;
         public float fallbackMdaFt = -1f;
         // TODO: replace hardcoded RADIO 200 DH placeholder with FMGC PERF APPR signal
         public float fallbackDhFt = 200f;
@@ -55,6 +56,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public float testTargetSpdKt = 0f;
         public bool testTargetSpdManaged = false;
         public float testV1Kt = 0f;
+        public float testVrKt = 0f;
         public float testVmaxKt = 350f;
         public float testVlsKt = 0f;
         public float testVAlphaProtKt = 0f;
@@ -170,6 +172,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public float targetSpdKt;
         [HideInInspector] public bool targetSpdManaged;
         [HideInInspector] public float v1Kt;
+        [HideInInspector] public float vrKt;
         [HideInInspector] public float vmaxKt;
         [HideInInspector] public float vlsKt;
         [HideInInspector] public float vAlphaProtKt;
@@ -475,6 +478,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             else
             {
                 v1Kt = 0f;
+            }
+            if ((onGround || raFt < 50f) && _fmgc != null && _fmgc.performance != null && _fmgc.performance.vr > 0)
+            {
+                vrKt = _fmgc.performance.vr;
+            }
+            else if (onGround || raFt < 50f)
+            {
+                vrKt = fallbackVrKt;
+            }
+            else
+            {
+                vrKt = 0f;
             }
 
             // TODO: replace hardcoded MDA/DH placeholders with FMGC PERF APPR signals
@@ -864,6 +879,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             targetSpdKt = testTargetSpdKt;
             targetSpdManaged = testTargetSpdManaged;
             v1Kt = testV1Kt;
+            vrKt = testVrKt;
             vmaxKt = testVmaxKt;
             vlsKt = testVlsKt;
             vAlphaProtKt = testVAlphaProtKt;
@@ -976,6 +992,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             gsReceiverFail = false;
             showSidestick = false;
             _filteredSpdTrend = 0f;
+            vrKt = 0f;
             attReset10s = false;
             checkAtt = false;
             fmaCol1Row1 = "";

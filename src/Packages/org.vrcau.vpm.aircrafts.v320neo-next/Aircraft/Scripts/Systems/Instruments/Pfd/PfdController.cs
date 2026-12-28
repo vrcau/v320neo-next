@@ -49,8 +49,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private const float LS_HALF_THRESHOLD_DOTS = 2.0f;
         private const float LS_PEG_DOTS = 2.05f;
         private const float ALT_TAPE_HALF_H = 138.33f;
-        private const float ALT_BOX_MASK_MIN_Y = -28f;
-        private const float ALT_BOX_MASK_MAX_Y = 28f;
         private const float SPD_TAPE_HALF_H = 137.66f;
         private const float HDG_TAPE_HALF_W = 119.66f;
         private const float ROLL_ARC_R = 112.5f;
@@ -161,6 +159,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public Transform spdTrendHead;
         public Transform spdV1Marker;
         public TextMeshProUGUI spdV1OverflowText;
+        public Transform spdVrMarker;
         public Transform spdGreenDotMarker;
         public Transform spdVfeNextMarker;
         public Transform spdFMarker;
@@ -353,11 +352,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private bool _lastMachActive;
         private int _lastMachIdx;
         private float _lastV1Y;
+        private float _lastVrY;
         private float _lastGdY;
         private float _lastVfeY;
         private float _lastFY;
         private float _lastSY;
         private bool _lastV1Act;
+        private bool _lastVrAct;
         private bool _lastV1OvfAct;
         private int _lastV1OvfVal;
         private bool _lastGdAct;
@@ -565,6 +566,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _lastSpdTrendPx = INVALID_FLOAT;
             _lastSpdBugY = INVALID_FLOAT;
             _lastV1Y = INVALID_FLOAT;
+            _lastVrY = INVALID_FLOAT;
             _lastGdY = INVALID_FLOAT;
             _lastVfeY = INVALID_FLOAT;
             _lastFY = INVALID_FLOAT;
@@ -1131,6 +1133,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             }
 
             dirty |= UpdateSpdMarker(spdV1Marker, v1Kt, clampedIas, pxPerKt, spdValid && !v1Ovf, ref _lastV1Act, ref _lastV1Y, force);
+            dirty |= UpdateSpdMarker(spdVrMarker, dataAdapter.vrKt, clampedIas, pxPerKt, spdValid, ref _lastVrAct, ref _lastVrY, force);
             dirty |= UpdateSpdMarker(spdGreenDotMarker, dataAdapter.greenDotKt, clampedIas, pxPerKt, spdValid && !dataAdapter.onGround, ref _lastGdAct, ref _lastGdY, force);
             dirty |= UpdateSpdMarker(spdVfeNextMarker, dataAdapter.vfeNextKt, clampedIas, pxPerKt, spdValid && !dataAdapter.onGround, ref _lastVfeAct, ref _lastVfeY, force);
             dirty |= UpdateSpdMarker(spdFMarker, dataAdapter.fSpdKt, clampedIas, pxPerKt, spdValid && !dataAdapter.onGround, ref _lastFAct, ref _lastFY, force);
@@ -1187,9 +1190,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             Vector4 at0 = new Vector4(tapePhaseV, drum20PhaseV, drum100PhaseV, altValid ? 1f : 0f);
             Vector4 ad0 = new Vector4(tapePhaseV, drum20PhaseV, drum100PhaseV, altValid ? 2f : 0f);
-            bool belowMda = altValid && !dataAdapter.onGround && (
-                (dataAdapter.mdaFt >= 0f && altFt <= dataAdapter.mdaFt) ||
-                (dataAdapter.dhFt >= 0f && dataAdapter.raFt >= 0f && dataAdapter.raFt <= dataAdapter.dhFt));
+            bool belowMda = altValid && dataAdapter.mdaFt >= 0f && altFt <= dataAdapter.mdaFt;
             Vector4 mda = new Vector4(belowMda ? 1f : 0f, 0.44942f, 0f, 0f);
 
             if (altTapeMaterial != null)
@@ -1216,8 +1217,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                     float y = (step * 500.0f - altFt) * pxPerFt;
                     int absH = Mathf.Abs(step * 5);
                     bool inRange = step >= ALT_MIN_STEP && step <= ALT_MAX_STEP && absH < _altPadded3Table.Length;
-                    bool inBox = y > ALT_BOX_MASK_MIN_Y && y < ALT_BOX_MASK_MAX_Y;
-                    bool show = altValid && inRange && !inBox && Mathf.Abs(y) <= ALT_TAPE_HALF_H - 4f;
+                    bool show = altValid && inRange && Mathf.Abs(y) <= ALT_TAPE_HALF_H - 4f;
 
                     Transform tf = altLabelTransforms[i];
                     if (tf != null)
