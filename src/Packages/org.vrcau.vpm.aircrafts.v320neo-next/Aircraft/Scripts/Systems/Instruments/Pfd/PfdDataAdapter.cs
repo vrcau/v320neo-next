@@ -752,7 +752,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             float c5R3T = StepBoxTimer(fmaCol5Row3, ref _prevCol5R3Text, ref _col5R3BoxTimer, elapsedSec);
             float comT = StepBoxTimer(fmaCommonMode ? fmaCommonText : "", ref _prevCommonText, ref _commonBoxTimer, elapsedSec);
 
-            fmaCol1Box = abActive || (!fmaCol1FlexBox && c1T > 0f && fmaCol1Row1.Length > 0);
+            fmaCol1Box = !fmaCol1FlexBox && c1T > 0f && fmaCol1Row1.Length > 0;
             fmaCol2Box = !fmaCommonMode && c2T > 0f && fmaCol2Row1.Length > 0;
             fmaCol3Box = !fmaCommonMode && c3T > 0f && fmaCol3Row1.Length > 0;
             fmaCol4BaroBox = c4T > 0f && fmaCol4Row1.Length > 0 && fmaCol4Row3.Length > 0;
