@@ -560,8 +560,8 @@ def _paint_pfd_trend_head(w: int, h: int, s: int, pal: dict[str, tuple[int, int,
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     cx = w * 0.5 * s
-    pts = [(cx, 1.5 * s), (1.5 * s, (h - 1.5) * s), ((w - 1.5) * s, (h - 1.5) * s)]
-    draw.polygon(pts, fill=pal["yellow"])
+    pts = [(1.5 * s, (h - 1.5) * s), (cx, 1.5 * s), ((w - 1.5) * s, (h - 1.5) * s)]
+    draw.line(pts, fill=pal["yellow"], width=max(2, int(round(1.9 * s))), joint="curve")
     return img
 
 
@@ -618,15 +618,24 @@ def _paint_pfd_alt_box(w: int, h: int, s: int, pal: dict[str, tuple[int, int, in
 def _paint_pfd_alt_target(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], color_key: str) -> Image.Image:
     img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    lw = max(2, int(round(2.4 * s)))
-    p = 2.0 * s
+    lw = max(2, int(round(2.0 * s)))
+    x0 = 1.5 * s
+    x1 = (w - 1.5) * s
+    y0 = 1.5 * s
+    y1 = (h - 1.5) * s
+    cy = h * 0.5 * s
+    notch_h = 6.0 * s
+    notch_x = 7.5 * s
     pts = [
-        ((w * s - p), p),
-        (p, p),
-        (p, h * s - p),
-        ((w * s - p), h * s - p),
+        (x0, y0),
+        (x1, y0),
+        (x1, y1),
+        (x0, y1),
+        (x0, cy + notch_h),
+        (notch_x, cy),
+        (x0, cy - notch_h),
     ]
-    draw.line(pts, fill=pal[color_key], width=lw, joint="curve")
+    draw.line(pts + [pts[0]], fill=pal[color_key], width=lw, joint="curve")
     return img
 
 
@@ -837,15 +846,15 @@ SYMBOL_REGISTRY = {
     "sym_pfd_spd_target_magenta": ((20, 22), lambda w, h, s, p: _paint_pfd_spd_target(w, h, s, p, "magenta")),
     "sym_pfd_spd_greendot": ((14, 14), _paint_pfd_greendot),
     "sym_pfd_spd_vfe_next": ((9, 5), lambda w, h, s, p: _paint_pfd_eq(w, h, s, p, "amber", 1.4, pad_x=0.0)),
-    "sym_pfd_spd_trend_head": ((14, 12), _paint_pfd_trend_head),
+    "sym_pfd_spd_trend_head": ((10, 8), _paint_pfd_trend_head),
     "sym_pfd_alt_box_bg": ((72, 48), _paint_pfd_alt_box_bg),
     "sym_pfd_alt_box_yellow": ((72, 48), lambda w, h, s, p: _paint_pfd_alt_box(w, h, s, p, "yellow")),
     "sym_pfd_alt_box_amber": ((72, 48), lambda w, h, s, p: _paint_pfd_alt_box(w, h, s, p, "amber")),
     "sym_pfd_alt_ref_bar": ((28, 8), _paint_pfd_alt_ref_bar),
     "sym_pfd_alt_center_caret": ((8, 10), _paint_pfd_alt_500_chevron),
-    "sym_pfd_alt_target_cyan": ((22, 32), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "cyan")),
-    "sym_pfd_alt_target_white": ((22, 32), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "white")),
-    "sym_pfd_alt_target_magenta": ((22, 32), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "magenta")),
+    "sym_pfd_alt_target_cyan": ((24, 64), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "cyan")),
+    "sym_pfd_alt_target_white": ((24, 64), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "white")),
+    "sym_pfd_alt_target_magenta": ((24, 64), lambda w, h, s, p: _paint_pfd_alt_target(w, h, s, p, "magenta")),
     "sym_pfd_alt_500_chevron": ((8, 10), _paint_pfd_alt_500_chevron),
     "sym_pfd_hdg_lubber": ((8, 28), _paint_pfd_hdg_lubber),
     "sym_pfd_hdg_bug_cyan": ((22, 28), _paint_pfd_hdg_bug_cyan),
