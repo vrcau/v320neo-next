@@ -9,8 +9,8 @@ Shader "V320neo/Instruments/PfdSpeedTape"
         _Params1 ("Params1 (uMin, uMax, halfTexelU, flags)", Vector) = (0.5703125, 1.0, 0.00390625, 0)
         _BandParams0 ("BandParams0 (iasKt, vmaxKt, vlsKt, vAlphaProtKt)", Vector) = (250.0, 350.0, 130.0, 120.0)
         _BandParams1 ("BandParams1 (vAlphaMaxKt, vswKt, spdMinKt, spdUvPerKt)", Vector) = (110.0, 115.0, 30.0, 0.00157876)
-        _BandFlags ("BandFlags (spdValid, onGround, isAltLaw, stripWidthPx)", Vector) = (1.0, 0.0, 0.0, 5.0)
-        _BorderParams ("BorderParams (tapeW, tapeH, borderPx, unused)", Vector) = (55.0, 275.33, 1.5, 0.0)
+        _BandFlags ("BandFlags (spdValid, onGround, isAltLaw, stripWidthPx)", Vector) = (1.0, 0.0, 0.0, 9.0)
+        _BorderParams ("BorderParams (totalW, tapeH, borderPx, innerTapeW)", Vector) = (71.0, 275.33, 2.0, 55.0)
     }
 
     SubShader
@@ -83,36 +83,46 @@ Shader "V320neo/Instruments/PfdSpeedTape"
 
             fixed4 frag(v2f i) : SV_Target
             {
-                float tapeW = max(_BorderParams.x, 1.0);
+                float totalW = max(_BorderParams.x, 1.0);
                 float tapeH = max(_BorderParams.y, 1.0);
                 float borderPx = max(_BorderParams.z, 0.5);
-                float pxX = i.uv.x * tapeW;
+                float innerW = max(_BorderParams.w, 1.0);
+                float pxX = i.uv.x * totalW;
                 float pxY = i.uv.y * tapeH;
 
-                fixed4 col = _BgColor;
-
+                fixed4 col = fixed4(0.0, 0.0, 0.0, 0.0);
                 bool spdValid = (_BandFlags.x > 0.5) && (_Params1.w < 0.5);
+
+                if (pxX <= innerW)
+                {
+                    col = _BgColor;
+                }
+
                 if (spdValid)
                 {
                     float sampleV = _Params0.x + (i.uv.y - 0.5) * _Params0.y;
                     float inRange = step(_Params0.z, sampleV) * step(sampleV, _Params0.w);
 
-                    float uMin = _Params1.x;
-                    float uMax = _Params1.y;
-                    float halfTexelU = _Params1.z;
-                    float sampleU = clamp(lerp(uMin, uMax, i.uv.x), uMin + halfTexelU, uMax - halfTexelU);
+                    if (pxX <= innerW)
+                    {
+                        float uMin = _Params1.x;
+                        float uMax = _Params1.y;
+                        float halfTexelU = _Params1.z;
+                        float localU = saturate(pxX / innerW);
+                        float sampleU = clamp(lerp(uMin, uMax, localU), uMin + halfTexelU, uMax - halfTexelU);
 
-                    fixed4 tex = tex2D(_MainTex, float2(sampleU, clamp(sampleV, 0.0, 1.0)));
-                    tex.a *= inRange;
-                    col = CompositeOver(tex, col);
+                        fixed4 tex = tex2D(_MainTex, float2(sampleU, clamp(sampleV, 0.0, 1.0)));
+                        tex.a *= inRange;
+                        col = CompositeOver(tex, col);
+                    }
 
-                    float stripW = max(_BandFlags.w, 1.0);
-                    float stripRightX = tapeW;
-                    float stripLeftX = stripRightX - stripW;
-                    if (pxX >= stripLeftX)
+                    float stripLeft = innerW + 1.0;
+                    float stripRight = stripLeft + max(_BandFlags.w, 1.0);
+                    if (pxX >= stripLeft && pxX <= stripRight)
                     {
                         float spdUvPerKt = max(_BandParams1.w, 1e-6);
                         float kt = _BandParams1.z + (sampleV - _Params0.z) / spdUvPerKt;
+                        float tapePxY = (kt - _BandParams1.z) * spdUvPerKt * 2048.0;
 
                         float vmaxKt = _BandParams0.y;
                         float vlsKt = _BandParams0.z;
@@ -121,6 +131,13 @@ Shader "V320neo/Instruments/PfdSpeedTape"
                         float vswKt = _BandParams1.y;
                         bool onGround = _BandFlags.y > 0.5;
                         bool isAltLaw = _BandFlags.z > 0.5;
+
+                        fixed4 amberCol = fixed4(0.9019608, 0.5019608, 0.0, 1.0);
+                        #if !defined(UNITY_COLORSPACE_GAMMA)
+                        amberCol.rgb = GammaToLinearSpace(amberCol.rgb);
+                        #endif
+                        fixed4 redCol = fixed4(1.0, 0.0, 0.0, 1.0);
+                        fixed4 blackCol = fixed4(0.0, 0.0, 0.0, 1.0);
 
                         float vmaxFloor = vmaxKt;
                         if (!onGround)
@@ -134,10 +151,8 @@ Shader "V320neo/Instruments/PfdSpeedTape"
 
                         if (vmaxFloor > 0.0 && kt >= vmaxFloor && kt <= 540.0)
                         {
-                            float ptn = frac((pxY + pxX * 0.4) / 11.0);
-                            fixed4 bandCol = ptn < 0.5
-                                ? fixed4(1.0, 0.0, 0.0, 1.0)
-                                : fixed4(0.0, 0.0, 0.0, 1.0);
+                            float phase = frac(tapePxY / 12.0);
+                            fixed4 bandCol = phase < (7.0 / 12.0) ? redCol : blackCol;
                             col = CompositeOver(bandCol, col);
                         }
                         else if (!onGround && kt >= _BandParams1.z)
@@ -146,10 +161,8 @@ Shader "V320neo/Instruments/PfdSpeedTape"
                             {
                                 if (vswKt > 0.0 && kt <= vswKt)
                                 {
-                                    float ptn = frac((pxY - pxX * 0.4) / 11.0);
-                                    fixed4 bandCol = ptn < 0.5
-                                        ? fixed4(1.0, 0.0, 0.0, 1.0)
-                                        : fixed4(0.0, 0.0, 0.0, 1.0);
+                                    float phase = frac(tapePxY / 12.0);
+                                    fixed4 bandCol = phase < (7.0 / 12.0) ? redCol : blackCol;
                                     col = CompositeOver(bandCol, col);
                                 }
                             }
@@ -157,29 +170,27 @@ Shader "V320neo/Instruments/PfdSpeedTape"
                             {
                                 if (vAlphaMaxKt > 0.0 && kt <= vAlphaMaxKt)
                                 {
-                                    col = CompositeOver(fixed4(1.0, 0.0, 0.0, 1.0), col);
+                                    col = CompositeOver(redCol, col);
                                 }
                                 else if (vAlphaProtKt > 0.0 && kt <= vAlphaProtKt)
                                 {
-                                    float ptn = frac((pxY - pxX * 0.4) / 10.0);
-                                    fixed4 bandCol = ptn < 0.5
-                                        ? fixed4(1.0, 0.627451, 0.0, 1.0)
-                                        : fixed4(0.0, 0.0, 0.0, 1.0);
+                                    float phase = frac(tapePxY / 8.0);
+                                    fixed4 bandCol = phase < (5.0 / 8.0) ? amberCol : blackCol;
                                     col = CompositeOver(bandCol, col);
                                 }
-                                else if (vlsKt > 0.0 && kt <= vlsKt && pxX >= stripRightX - 3.0)
+                                else if (vlsKt > 0.0 && kt <= vlsKt && pxX >= stripLeft + 2.5 && pxX <= stripLeft + 5.5)
                                 {
-                                    col = CompositeOver(fixed4(1.0, 0.627451, 0.0, 1.0), col);
+                                    col = CompositeOver(amberCol, col);
                                 }
                             }
                         }
                     }
                 }
 
-                float rightMask = smoothstep(tapeW - borderPx - 0.5, tapeW - borderPx + 0.5, pxX);
-                float topMask = smoothstep(tapeH - borderPx - 0.5, tapeH - borderPx + 0.5, pxY);
-                float botMask = 1.0 - smoothstep(borderPx - 0.5, borderPx + 0.5, pxY);
-                float borderMask = saturate(max(rightMask, max(topMask, botMask)));
+                float rightLine = 1.0 - smoothstep(borderPx * 0.5 - 0.35, borderPx * 0.5 + 0.35, abs(pxX - innerW));
+                float topLine = smoothstep(tapeH - borderPx - 0.35, tapeH - borderPx + 0.35, pxY);
+                float botLine = 1.0 - smoothstep(borderPx - 0.35, borderPx + 0.35, pxY);
+                float borderMask = saturate(max(rightLine, max(topLine, botLine)));
                 if (borderMask > 0.001)
                 {
                     col = CompositeOver(fixed4(_BorderColor.rgb, _BorderColor.a * borderMask), col);

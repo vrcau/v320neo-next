@@ -3,8 +3,8 @@ Shader "V320neo/Instruments/ADI"
     Properties
     {
         [PerRendererData] _MainTex ("Pitch Ladder", 2D) = "black" {}
-        _SkyColor ("Sky Color", Color) = (0.0, 0.4392157, 0.7215686, 1.0)
-        _GroundColor ("Ground Color", Color) = (0.5882353, 0.2352941, 0.1019608, 1.0)
+        _SkyColor ("Sky Color", Color) = (0.0235294, 0.5960784, 1.0, 1.0)
+        _GroundColor ("Ground Color", Color) = (0.6117647, 0.2823529, 0.0470588, 1.0)
         _HorizonColor ("Horizon Color", Color) = (1.0, 1.0, 1.0, 1.0)
         _Params0 ("Params0 (pitchDeg, rollRad, horizonThicknessPx, flags)", Vector) = (0, 0, 2.0, 0)
         _PitchUv ("PitchUv (uvAtZero, uvPerDeg, pivotOffsetNormX, pivotOffsetNormY)", Vector) = (0.5, 0.00359717, 0, 0)

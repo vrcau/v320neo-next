@@ -4,10 +4,10 @@ Shader "V320neo/Instruments/PfdVsiNeedle"
     {
         [PerRendererData] _MainTex ("Unused", 2D) = "white" {}
         _NeedleColor ("Needle Color", Color) = (0.0, 1.0, 0.0, 1.0)
-        _ShadowColor ("Shadow Color", Color) = (0.0, 0.0, 0.0, 0.5)
-        _RectParams ("RectParams (x0, y0, width, height)", Vector) = (460.0, 96.67, 52.0, 328.0)
-        _NeedleParams ("NeedleParams (pivotX, pivotY, tipX, tipY)", Vector) = (528.72, 260.33, 476.0, 260.33)
-        _StyleParams ("StyleParams (thicknessPx, clipRightX, edgeAA, visible)", Vector) = (3.8, 510.0, 1.0, 1.0)
+        _ShadowColor ("Shadow Color", Color) = (0.0, 0.0, 0.0, 0.47)
+        _RectParams ("RectParams (x0, y0, width, height)", Vector) = (472.0, 96.0, 40.0, 330.0)
+        _NeedleParams ("NeedleParams (pivotX, pivotY, tipX, tipY)", Vector) = (528.72, 260.33, 485.0, 260.33)
+        _StyleParams ("StyleParams (thicknessPx, clipRightX, edgeAA, visible)", Vector) = (3.6, 510.0, 1.0, 1.0)
     }
 
     SubShader
@@ -85,10 +85,7 @@ Shader "V320neo/Instruments/PfdVsiNeedle"
                     _RectParams.y + (1.0 - i.uv.y) * _RectParams.w);
 
                 float edgeAA = max(_StyleParams.z, 0.5);
-                float slopeCap = 488.0 + min(p.y - 96.67, 424.67 - p.y) * (14.0 / 46.67);
-                float trapRight = min(502.0, slopeCap);
-                float clipX = _StyleParams.y > 505.0 ? _StyleParams.y : min(_StyleParams.y, trapRight);
-                float clipRight = 1.0 - smoothstep(clipX - edgeAA * 0.5, clipX + edgeAA * 0.5, p.x);
+                float clipRight = 1.0 - smoothstep(_StyleParams.y - edgeAA * 0.5, _StyleParams.y + edgeAA * 0.5, p.x);
                 if (clipRight <= 0.001)
                 {
                     return fixed4(0.0, 0.0, 0.0, 0.0);
@@ -97,12 +94,13 @@ Shader "V320neo/Instruments/PfdVsiNeedle"
                 float2 pivot = _NeedleParams.xy;
                 float2 tip = _NeedleParams.zw;
                 float halfW = max(_StyleParams.x, 1.0) * 0.5;
+                float shdHalfW = halfW + 0.9;
 
                 float dMain = SegmentDist(p, tip, pivot) - halfW;
-                float dShadow = SegmentDist(p - float2(0.0, 0.6), tip, pivot) - (halfW + 0.9);
+                float dShadow = SegmentDist(p, tip, pivot) - shdHalfW;
 
                 float mainA = (1.0 - smoothstep(-edgeAA * 0.5, edgeAA * 0.5, dMain)) * clipRight * _NeedleColor.a;
-                float shdA = (1.0 - smoothstep(-edgeAA * 0.8, edgeAA * 0.8, dShadow)) * clipRight * _ShadowColor.a;
+                float shdA = (1.0 - smoothstep(-edgeAA * 0.6, edgeAA * 0.6, dShadow)) * clipRight * _ShadowColor.a;
 
                 float outA = mainA + shdA * (1.0 - mainA);
                 if (outA <= 0.001)

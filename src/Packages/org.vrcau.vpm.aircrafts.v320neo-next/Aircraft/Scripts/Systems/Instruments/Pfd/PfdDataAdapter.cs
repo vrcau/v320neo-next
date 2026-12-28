@@ -86,6 +86,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public bool testFdActive = false;
         public float testFdPitchDeg = 0f;
         public float testFdRollDeg = 0f;
+        public float testFdPitchOffsetPx = 0f;
         public float testYawBarNorm = 0f;
         public bool testShowYawBar = false;
         public bool testTrkFpaMode = false;
@@ -100,6 +101,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public bool testOnGround = false;
 
         public bool testMetricAltOn = false;
+        public bool testBaroHide = false;
         public int testBaroQnhHpa = 1013;
         public bool testBaroIsStd = true;
         public bool testBaroIsInHg = false;
@@ -122,14 +124,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public bool testFmaCol3Box = false;
         public bool testFmaCol1FlexBox = false;
         public bool testFmaCol4BaroBox = false;
-        public bool testFmaCol5Box = false;
+        public bool testFmaCol5Row1Box = false;
+        public bool testFmaCol5Row2Box = false;
+        public bool testFmaCol5Row3Box = false;
         public bool testFmaCommonMode = false;
         public string testFmaCommonText = "";
         public string testFmaSpecialMsg = "";
         public string testFmaBrkText = "";
+        public int testFmaBrkRow = 3;
         public bool testFmaBrkBox = false;
         public bool testFmaBaroIsMin = false;
         public bool testFmaAthrActive = true;
+        public string testFmaFlexLeft = "";
+        public string testFmaFlexRight = "";
 
         public string testIlsIdent = "";
         public string testIlsFreq = "";
@@ -190,6 +197,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public bool fdActive;
         [HideInInspector] public float fdPitchDeg;
         [HideInInspector] public float fdRollDeg;
+        [HideInInspector] public float fdPitchOffsetPx;
         [HideInInspector] public float yawBarNorm;
         [HideInInspector] public bool showYawBar;
         [HideInInspector] public bool trkFpaMode;
@@ -204,6 +212,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public bool onGround;
 
         [HideInInspector] public bool metricAltOn;
+        [HideInInspector] public bool baroHide;
         [HideInInspector] public int baroQnhHpa;
         [HideInInspector] public bool baroIsStd;
         [HideInInspector] public bool baroIsInHg;
@@ -226,14 +235,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public bool fmaCol3Box;
         [HideInInspector] public bool fmaCol1FlexBox;
         [HideInInspector] public bool fmaCol4BaroBox;
-        [HideInInspector] public bool fmaCol5Box;
+        [HideInInspector] public bool fmaCol5Row1Box;
+        [HideInInspector] public bool fmaCol5Row2Box;
+        [HideInInspector] public bool fmaCol5Row3Box;
         [HideInInspector] public bool fmaCommonMode;
         [HideInInspector] public string fmaCommonText = "";
         [HideInInspector] public string fmaSpecialMsg = "";
         [HideInInspector] public string fmaBrkText = "";
+        [HideInInspector] public int fmaBrkRow = 3;
         [HideInInspector] public bool fmaBrkBox;
         [HideInInspector] public bool fmaBaroIsMin;
         [HideInInspector] public bool fmaAthrActive;
+        [HideInInspector] public string fmaFlexLeft = "";
+        [HideInInspector] public string fmaFlexRight = "";
 
         [HideInInspector] public string ilsIdent = "";
         [HideInInspector] public string ilsFreq = "";
@@ -357,6 +371,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             baroIsStd = _ReadBool(_baroStdId);
             baroIsInHg = _ReadBool(_baroInHgId);
             metricAltOn = _ReadBool(_metricAltId);
+            baroHide = false;
 
             onGround = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
             gearDown = !_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_LandingGear_Sync_GearLeverUp);
@@ -424,7 +439,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 {
                     int mhz = ilsFreqKhz / 1000;
                     int khz2 = (ilsFreqKhz % 1000) / 10;
-                    _cachedIlsFreq = khz2 < 10 ? mhz.ToString() + ".0" + khz2.ToString() : mhz.ToString() + "." + khz2.ToString();
+                    _cachedIlsFreq = khz2 < 10
+                        ? mhz.ToString() + "<size=75%>.0" + khz2.ToString() + "</size>"
+                        : mhz.ToString() + "<size=75%>." + khz2.ToString() + "</size>";
                 }
                 else _cachedIlsFreq = "";
             }
@@ -449,6 +466,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fpvDriftDeg = Mathf.DeltaAngle(hdgDeg, trkDeg);
             fdPitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg);
             fdRollDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg);
+            fdPitchOffsetPx = 0f;
             fpdPitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetFpaDeg);
             fpdBankDeg = fdRollDeg;
             yawBarNorm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized);
@@ -505,6 +523,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                          vertMode == (byte)AutoFlightVerticalMode.Land;
 
             fmaCol1FlexBox = false;
+            fmaFlexLeft = "";
+            fmaFlexRight = "";
             fmaCol1Row1 = "";
             fmaCol1Row2 = "";
             fmaCol1Row3 = "";
@@ -522,7 +542,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 {
                     fmaCol1Row1 = "MAN";
                     // TODO: replace hardcoded FLEX temp +58 with MCDU/PERF TO value
-                    fmaCol1Row2 = "<color=#FFFFFF>FLX</color> <color=#00FFFF>+58</color>";
+                    fmaFlexLeft = "FLX";
+                    fmaFlexRight = "+58";
                     fmaCol1FlexBox = true;
                 }
             }
@@ -567,14 +588,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             else if (ap2) fmaCol5Row1 = "AP2";
             else fmaCol5Row1 = "";
 
-            fmaCol5Row2 = fdActive ? (isRightSide ? "2FD-" : "1FD2") : "";
+            fmaCol5Row2 = fdActive ? (isRightSide ? "2 FD -" : "1 FD 2") : "";
             fmaCol5Row3 = (athrActive || athrArmed) ? "A/THR" : "";
             fmaAthrActive = athrActive;
 
             fmaCol1Box = !fmaCol1FlexBox && _col1BoxTimer > 0f && fmaCol1Row1.Length > 0;
             fmaCol2Box = !fmaCommonMode && _col2BoxTimer > 0f && fmaCol2Row1.Length > 0;
             fmaCol3Box = !fmaCommonMode && _col3BoxTimer > 0f && fmaCol3Row1.Length > 0;
-            fmaCol5Box = false;
+            fmaCol5Row1Box = fmaCol5Row1.Length > 0;
+            fmaCol5Row2Box = fmaCol5Row2.Length > 0;
+            fmaCol5Row3Box = fmaCol5Row3.Length > 0;
+            fmaBrkRow = (fmaCol1Row2.Length == 0 && fmaFlexLeft.Length == 0 && fmaCol1Row1.Length > 0) ? 2 : 3;
 
             fmaBrkText = "";
             fmaBrkBox = false;
@@ -702,6 +726,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fdActive = testFdActive;
             fdPitchDeg = testFdPitchDeg;
             fdRollDeg = testFdRollDeg;
+            fdPitchOffsetPx = testFdPitchOffsetPx;
             yawBarNorm = testYawBarNorm;
             showYawBar = testShowYawBar;
             trkFpaMode = testTrkFpaMode;
@@ -716,6 +741,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             onGround = testOnGround;
 
             metricAltOn = testMetricAltOn;
+            baroHide = testBaroHide;
             baroQnhHpa = testBaroQnhHpa;
             baroIsStd = testBaroIsStd;
             baroIsInHg = testBaroIsInHg;
@@ -738,14 +764,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaCol3Box = testFmaCol3Box;
             fmaCol1FlexBox = testFmaCol1FlexBox;
             fmaCol4BaroBox = testFmaCol4BaroBox;
-            fmaCol5Box = testFmaCol5Box;
+            fmaCol5Row1Box = testFmaCol5Row1Box;
+            fmaCol5Row2Box = testFmaCol5Row2Box;
+            fmaCol5Row3Box = testFmaCol5Row3Box;
             fmaCommonMode = testFmaCommonMode;
             fmaCommonText = testFmaCommonText;
             fmaSpecialMsg = testFmaSpecialMsg;
             fmaBrkText = testFmaBrkText;
+            fmaBrkRow = testFmaBrkRow;
             fmaBrkBox = testFmaBrkBox;
             fmaBaroIsMin = testFmaBaroIsMin;
             fmaAthrActive = testFmaAthrActive;
+            fmaFlexLeft = testFmaFlexLeft;
+            fmaFlexRight = testFmaFlexRight;
 
             ilsIdent = testIlsIdent;
             ilsFreq = testIlsFreq;
@@ -786,6 +817,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaCommonText = "";
             fmaSpecialMsg = "";
             fmaBrkText = "";
+            fmaFlexLeft = "";
+            fmaFlexRight = "";
             ilsIdent = "";
             ilsFreq = "";
             ilsDme = "";

@@ -60,7 +60,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
         private const float VSI_PIVOT_X = 528.72f;
         private const float VSI_PIVOT_Y = 260.33f;
-        private const float VSI_TIP_X = 475.0f;
+        private const float VSI_TIP_X = 485.0f;
         private const float VSI_ZERO_Y = 260.33f;
 
         [Header("Data Source")]
@@ -82,8 +82,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [Header("FMA 5x3 Grid")]
         public TextMeshProUGUI fmaCol1Row1;
         public TextMeshProUGUI fmaCol1Row2;
+        public TextMeshProUGUI fmaCol1FlexLeft;
+        public TextMeshProUGUI fmaCol1FlexRight;
         public TextMeshProUGUI fmaCol1Row3;
         public TextMeshProUGUI fmaCol2Row1;
+        public TextMeshProUGUI fmaCol2Row1Srs;
         public TextMeshProUGUI fmaCol2Row2;
         public TextMeshProUGUI fmaCol3Row1;
         public TextMeshProUGUI fmaCol3Row2;
@@ -102,7 +105,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public GameObject fmaCol2Row1Box;
         public GameObject fmaCol3Row1Box;
         public GameObject fmaCol4BaroBox;
-        public GameObject fmaCol5Box;
+        public GameObject fmaCol5Row1Box;
+        public GameObject fmaCol5Row2Box;
+        public GameObject fmaCol5Row3Box;
         public GameObject fmaBrkBox;
 
         [Header("ADI Elements")]
@@ -222,7 +227,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public GameObject flagLoc;
         public GameObject flagGs;
         public GameObject selfTestOverlay;
-        public TextMeshProUGUI selfTestTimerText;
         public GameObject coldDarkOverlay;
 
         private bool _initialized;
@@ -257,6 +261,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private string[] _hdg3Table;
         private string[] _vs2Table;
         private string[] _raTable;
+        private string[] _raLowTable;
         private string[] _metricAltTable;
         private string[] _selfTestSecTable;
 
@@ -425,6 +430,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
         private string _lastFmaC1R1;
         private string _lastFmaC1R2;
+        private string _lastFmaFlexL;
+        private string _lastFmaFlexR;
         private string _lastFmaC1R3;
         private string _lastFmaC2R1;
         private string _lastFmaC2R2;
@@ -445,8 +452,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private bool _lastFmaC2Box;
         private bool _lastFmaC3Box;
         private bool _lastFmaC4Box;
-        private bool _lastFmaC5Box;
+        private bool _lastFmaC5R1Box;
+        private bool _lastFmaC5R2Box;
+        private bool _lastFmaC5R3Box;
         private bool _lastFmaBrkBox;
+        private int _lastFmaBrkRow;
+        private bool _lastFmaC1R1White;
+        private bool _lastFmaC2R1Srs;
 
         private void EnsureInit()
         {
@@ -467,10 +479,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _idColor = VRCShader.PropertyToID("_Color");
 
             _colGreen = new Color(0f, 1f, 0f, 1f);
-            _colAmber = new Color(1f, 0.627451f, 0f, 1f);
+            _colAmber = new Color(230f / 255f, 128f / 255f, 0f, 1f);
             _colYellow = new Color(1f, 1f, 0f, 1f);
             _colCyan = new Color(0f, 1f, 1f, 1f);
-            _colMagenta = new Color(1f, 0f, 1f, 1f);
+            _colMagenta = new Color(201f / 255f, 117f / 255f, 201f / 255f, 1f);
             _colWhite = Color.white;
 
             _spd3Table = BuildPadded3Table(SPD_MAX_INT + 1);
@@ -484,6 +496,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _hdg3Table = BuildPadded3Table(HDG_COUNT);
             _vs2Table = BuildPadded2Table(VS_MAX_H + 1);
             _raTable = BuildRaTable(RA_MAX_STEP);
+            _raLowTable = BuildIntTable(0, 50);
             _metricAltTable = BuildMetricTable(METRIC_MAX_STEP);
             _selfTestSecTable = BuildIntTable(0, SELFTEST_MAX_SEC);
 
@@ -554,7 +567,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _lastIlsDme = null;
             _lastFmaC1R1 = null;
             _lastFmaC1R2 = null;
+            _lastFmaFlexL = null;
+            _lastFmaFlexR = null;
             _lastFmaC1R3 = null;
+            _lastFmaBrkRow = -1;
             _lastFmaC2R1 = null;
             _lastFmaC2R2 = null;
             _lastFmaC3R1 = null;
@@ -627,16 +643,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             if (SetActiveIfChanged(coldDarkOverlay, ref _lastColdDark, !powered, force)) dirty = true;
             if (SetActiveIfChanged(selfTestOverlay, ref _lastSelfTest, selfTest, force)) dirty = true;
-            if (selfTest && selfTestTimerText != null)
-            {
-                int sec = Mathf.Clamp(dataAdapter.selfTestSecCeil, 0, SELFTEST_MAX_SEC);
-                if (force || sec != _lastSelfTestSec)
-                {
-                    _lastSelfTestSec = sec;
-                    selfTestTimerText.text = _selfTestSecTable[sec];
-                    dirty = true;
-                }
-            }
 
             dirty |= TickFma(active, force);
             dirty |= TickAdi(active, attValid, force);
@@ -664,6 +670,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             bool dirty = false;
             string c1r1 = active ? dataAdapter.fmaCol1Row1 : "";
             string c1r2 = active ? dataAdapter.fmaCol1Row2 : "";
+            string flxL = (active && dataAdapter.fmaCol1FlexBox) ? dataAdapter.fmaFlexLeft : "";
+            string flxR = (active && dataAdapter.fmaCol1FlexBox) ? dataAdapter.fmaFlexRight : "";
             string c1r3 = active ? dataAdapter.fmaCol1Row3 : "";
             string c2r1 = (active && !dataAdapter.fmaCommonMode) ? dataAdapter.fmaCol2Row1 : "";
             string c2r2 = active ? dataAdapter.fmaCol2Row2 : "";
@@ -681,9 +689,25 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             string brk = active ? dataAdapter.fmaBrkText : "";
 
             dirty |= SetTmpIfChanged(fmaCol1Row1, ref _lastFmaC1R1, c1r1, force);
-            dirty |= SetTmpIfChanged(fmaCol1Row2, ref _lastFmaC1R2, c1r2, force);
+            bool c1White = active && dataAdapter.fmaCol1FlexBox;
+            if (fmaCol1Row1 != null && (force || c1White != _lastFmaC1R1White))
+            {
+                _lastFmaC1R1White = c1White;
+                fmaCol1Row1.color = c1White ? _colWhite : _colGreen;
+                dirty = true;
+            }
+            dirty |= SetTmpIfChanged(fmaCol1Row2, ref _lastFmaC1R2, flxL.Length > 0 ? "" : c1r2, force);
+            dirty |= SetTmpIfChanged(fmaCol1FlexLeft, ref _lastFmaFlexL, flxL, force);
+            dirty |= SetTmpIfChanged(fmaCol1FlexRight, ref _lastFmaFlexR, flxR, force);
             dirty |= SetTmpIfChanged(fmaCol1Row3, ref _lastFmaC1R3, c1r3, force);
-            dirty |= SetTmpIfChanged(fmaCol2Row1, ref _lastFmaC2R1, c2r1, force);
+            bool isSrs = active && c2r1 == "SRS";
+            dirty |= SetTmpIfChanged(fmaCol2Row1, ref _lastFmaC2R1, isSrs ? "" : c2r1, force);
+            if (fmaCol2Row1Srs != null && (force || isSrs != _lastFmaC2R1Srs))
+            {
+                _lastFmaC2R1Srs = isSrs;
+                fmaCol2Row1Srs.gameObject.SetActive(isSrs);
+                dirty = true;
+            }
             dirty |= SetTmpIfChanged(fmaCol2Row2, ref _lastFmaC2R2, c2r2, force);
             dirty |= SetTmpIfChanged(fmaCol3Row1, ref _lastFmaC3R1, c3r1, force);
             dirty |= SetTmpIfChanged(fmaCol3Row2, ref _lastFmaC3R2, c3r2, force);
@@ -703,13 +727,24 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             dirty |= SetTmpIfChanged(fmaCommonText, ref _lastFmaCommon, common, force);
             dirty |= SetTmpIfChanged(fmaSpecialMsg, ref _lastFmaSpecial, spec, force);
             dirty |= SetTmpIfChanged(fmaBrkText, ref _lastFmaBrk, brk, force);
+            int brkRow = dataAdapter.fmaBrkRow == 2 ? 2 : 3;
+            if (fmaBrkText != null && (force || brkRow != _lastFmaBrkRow))
+            {
+                _lastFmaBrkRow = brkRow;
+                float by = brkRow == 2 ? 217.3f : 194.5f;
+                SetLocalY(fmaBrkText.transform, by);
+                if (fmaBrkBox != null) SetLocalY(fmaBrkBox.transform, by);
+                dirty = true;
+            }
 
             dirty |= SetActiveIfChanged(fmaCol1Row1Box, ref _lastFmaC1Box, active && dataAdapter.fmaCol1Box, force);
             dirty |= SetActiveIfChanged(fmaCol1FlexBox, ref _lastFmaFlexBox, active && dataAdapter.fmaCol1FlexBox, force);
             dirty |= SetActiveIfChanged(fmaCol2Row1Box, ref _lastFmaC2Box, active && dataAdapter.fmaCol2Box, force);
             dirty |= SetActiveIfChanged(fmaCol3Row1Box, ref _lastFmaC3Box, active && dataAdapter.fmaCol3Box, force);
             dirty |= SetActiveIfChanged(fmaCol4BaroBox, ref _lastFmaC4Box, active && dataAdapter.fmaCol4BaroBox, force);
-            dirty |= SetActiveIfChanged(fmaCol5Box, ref _lastFmaC5Box, active && dataAdapter.fmaCol5Box, force);
+            dirty |= SetActiveIfChanged(fmaCol5Row1Box, ref _lastFmaC5R1Box, active && dataAdapter.fmaCol5Row1Box, force);
+            dirty |= SetActiveIfChanged(fmaCol5Row2Box, ref _lastFmaC5R2Box, active && dataAdapter.fmaCol5Row2Box, force);
+            dirty |= SetActiveIfChanged(fmaCol5Row3Box, ref _lastFmaC5R3Box, active && dataAdapter.fmaCol5Row3Box, force);
             dirty |= SetActiveIfChanged(fmaBrkBox, ref _lastFmaBrkBox, active && dataAdapter.fmaBrkBox, force);
             return dirty;
         }
@@ -733,23 +768,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             bool decluttered = _pitchDecluttered || _bankDecluttered;
 
-            float capTopPx = 1000f;
-            float capBotPx = 1000f;
+            float capTopPx = PfdTextureMetrics.AdiCapLimitPx;
+            float capBotPx = (raFt >= 0f && raFt < PfdTextureMetrics.AdiRaRisingStartFt)
+                ? Mathf.Clamp(raFt * PfdTextureMetrics.AdiRaPxPerFt, 0f, PfdTextureMetrics.AdiCapLimitPx)
+                : PfdTextureMetrics.AdiCapLimitPx;
             float horizonPx = PfdPitchToPx(pitchDeg);
-            if (raFt >= 0f && raFt < PfdTextureMetrics.AdiRaRisingStartFt)
-            {
-                capBotPx = Mathf.Clamp(raFt * PfdTextureMetrics.AdiRaPxPerFt, 0f, PfdTextureMetrics.AdiCapLimitPx);
-            }
-            else if (horizonPx > PfdTextureMetrics.AdiCapLimitPx)
-            {
-                capBotPx = PfdTextureMetrics.AdiCapLimitPx;
-            }
-            if (horizonPx < -PfdTextureMetrics.AdiCapLimitPx)
-            {
-                capTopPx = PfdTextureMetrics.AdiCapLimitPx;
-            }
 
-            Vector4 p0 = new Vector4(pitchDeg, rollDeg * Mathf.Deg2Rad, 2.0f, attValid ? 0f : 1f);
+            Vector4 p0 = new Vector4(pitchDeg, -rollDeg * Mathf.Deg2Rad, 2.0f, attValid ? 0f : 1f);
             Vector4 cap = new Vector4(1.0f, capTopPx, capBotPx, PfdTextureMetrics.AdiCapLinePx);
             float hdgPhase10 = hdgDeg - Mathf.Floor(hdgDeg / 10f) * 10f;
             Vector4 htick = new Vector4(hdgPhase10, PfdTextureMetrics.HdgPxPerDeg, 6.0f, 1.5f);
@@ -815,7 +840,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 float yUp = PfdPitchToPx(30f) - horizonPx;
                 float yDn = PfdPitchToPx(-15f) - horizonPx;
                 bool showUp = Mathf.Abs(yUp) <= 120f;
-                bool showDn = Mathf.Abs(yDn) <= 120f;
+                bool showDn = !dataAdapter.onGround && Mathf.Abs(yDn) <= 120f;
                 Transform pUL = isAlt ? protAltPitchUpLeft : protPitchUpLeft;
                 Transform pUR = isAlt ? protAltPitchUpRight : protPitchUpRight;
                 Transform pDL = isAlt ? protAltPitchDnLeft : protPitchDnLeft;
@@ -849,15 +874,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             bool showFdBars = attValid && dataAdapter.fdActive && !dataAdapter.trkFpaMode && !decluttered;
             bool showBird = attValid && dataAdapter.trkFpaMode && !decluttered;
             bool wingsDim = showBird;
-            if (SetActiveIfChanged(aircraftWings, ref _lastWingsDim, attValid && !wingsDim, force)) dirty = true;
-            if (SetActiveIfChanged(aircraftFixedDim, ref _lastWingsDimAlt, attValid && wingsDim, force)) dirty = true;
+            if (SetActiveIfChanged(aircraftWings, ref _lastWingsDim, attValid, force)) dirty = true;
+            if (SetActiveIfChanged(aircraftFixedDim, ref _lastWingsDimAlt, false, force)) dirty = true;
             if (SetActiveIfChanged(aircraftCenterBg, ref _lastAcCenterBg, attValid, force)) dirty = true;
             if (SetActiveIfChanged(aircraftCenterFrame, ref _lastAcCenterFrame, attValid, force)) dirty = true;
 
             if (SetActiveIfChanged(fdGroup, ref _lastFdGroup, showFdBars, force)) dirty = true;
             if (showFdBars)
             {
-                float hy = Mathf.Clamp(PfdPitchToPx(dataAdapter.fdPitchDeg) - horizonPx, -100f, 100f);
+                float hy = Mathf.Abs(dataAdapter.fdPitchOffsetPx) > 0.01f
+                    ? Mathf.Clamp(-dataAdapter.fdPitchOffsetPx, -100f, 100f)
+                    : Mathf.Clamp(PfdPitchToPx(dataAdapter.fdPitchDeg) - horizonPx, -100f, 100f);
                 float vx = Mathf.Clamp((dataAdapter.fdRollDeg - rollDeg) * 2.5f, -90f, 90f);
                 if (fdBarH != null && (force || Mathf.Abs(hy - _lastFdHY) > DIRTY_EPS))
                 {
@@ -914,12 +941,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 if (SetActiveIfChanged(raText.gameObject, ref _lastRaActive, showRa, force)) dirty = true;
                 if (showRa)
                 {
-                    int step = Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(0f, raFt) / 10f), 0, RA_MAX_STEP);
+                    int raKey = raFt < 50f ? -(Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(0f, raFt)), 0, 50) + 1) : Mathf.Clamp(Mathf.RoundToInt(raFt / 10f), 0, RA_MAX_STEP);
                     bool amber = raFt < 400f || (dataAdapter.dhFt >= 0f && raFt < dataAdapter.dhFt + 100f);
-                    if (force || step != _lastRaIdx)
+                    if (force || raKey != _lastRaIdx)
                     {
-                        _lastRaIdx = step;
-                        raText.text = _raTable[step];
+                        _lastRaIdx = raKey;
+                        raText.text = raKey < 0 ? _raLowTable[-raKey - 1] : _raTable[raKey];
                         dirty = true;
                     }
                     if (force || amber != _lastRaAmber)
@@ -956,7 +983,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             Vector4 sp1 = new Vector4(uMin, 1.0f, halfTexU, spdValid ? 0f : 1f);
             Vector4 sb0 = new Vector4(clampedIas, dataAdapter.vmaxKt, dataAdapter.vlsKt, dataAdapter.vAlphaProtKt);
             Vector4 sb1 = new Vector4(dataAdapter.vAlphaMaxKt, dataAdapter.vswKt, PfdTextureMetrics.SpdMinKt, PfdTextureMetrics.SpdUvPerKt);
-            Vector4 sbf = new Vector4(spdValid ? 1f : 0f, dataAdapter.onGround ? 1f : 0f, dataAdapter.isAltLaw ? 1f : 0f, 5.0f);
+            Vector4 sbf = new Vector4(spdValid ? 1f : 0f, dataAdapter.onGround ? 1f : 0f, dataAdapter.isAltLaw ? 1f : 0f, 9.0f);
 
             if (speedTapeMaterial != null)
             {
@@ -1170,10 +1197,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             float tgtAlt = dataAdapter.targetAltFt;
             float tgtY = (tgtAlt - altFt) * pxPerFt;
-            bool showBug = altValid && Mathf.Abs(tgtY) <= ALT_TAPE_HALF_H;
+            float altErrRaw = Mathf.Abs(altFt - tgtAlt);
+            bool showBug = altValid && altErrRaw >= 100f && Mathf.Abs(tgtY) <= ALT_TAPE_HALF_H;
             bool mag = dataAdapter.targetAltManaged;
             bool inhibitAlert = dataAdapter.gsCaptured || dataAdapter.gearDown || dataAdapter.onGround;
-            float altErr = Mathf.Abs(altFt - tgtAlt);
+            float altErr = altErrRaw;
             bool alertSteady = altValid && !inhibitAlert && altErr <= 200f;
             bool alertApproach = altValid && !inhibitAlert && altErr > 200f && altErr <= 750f;
             bool alertDev = altValid && !inhibitAlert && altErr > 750f && dataAdapter.altFt > 0f;
@@ -1203,14 +1231,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 if (SetActiveIfChanged(altGroundRefBar.gameObject, ref _lastAltGndBar, showGnd, force)) dirty = true;
                 if (showGnd)
                 {
-                    float gndTopY = Mathf.Clamp(-dataAdapter.raFt * pxPerFt, -ALT_TAPE_HALF_H, ALT_TAPE_HALF_H);
-                    float h = Mathf.Max(0f, gndTopY + ALT_TAPE_HALF_H);
+                    float gndTopY = Mathf.Clamp(-4.33f - dataAdapter.raFt * pxPerFt, -142.67f, 134.0f);
+                    float botY = -142.67f;
+                    float h = Mathf.Max(0f, gndTopY - botY);
                     if (force || Mathf.Abs(gndTopY - _lastAltGndBarY) > DIRTY_EPS || Mathf.Abs(h - _lastAltGndBarH) > DIRTY_EPS)
                     {
                         _lastAltGndBarY = gndTopY;
                         _lastAltGndBarH = h;
-                        altGroundRefBar.sizeDelta = new Vector2(4f, h);
-                        altGroundRefBar.localPosition = new Vector3(-21f, -ALT_TAPE_HALF_H + h * 0.5f, 0f);
+                        altGroundRefBar.sizeDelta = new Vector2(8.0f, h);
+                        altGroundRefBar.anchoredPosition = new Vector2(173.33f, botY + h * 0.5f);
                         dirty = true;
                     }
                 }
@@ -1281,10 +1310,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 }
             }
 
+            bool showBaro = altValid && !dataAdapter.baroHide;
             bool isStdBaro = dataAdapter.baroIsStd;
-            if (SetActiveIfChanged(baroStdBox, ref _lastBaroStdAct, altValid && isStdBaro, force)) dirty = true;
-            if (SetActiveIfChanged(baroQnhBox, ref _lastBaroQnhAct, altValid && !isStdBaro, force)) dirty = true;
-            if (altValid && !isStdBaro && baroQnhText != null)
+            if (SetActiveIfChanged(baroStdBox, ref _lastBaroStdAct, showBaro && isStdBaro, force)) dirty = true;
+            if (SetActiveIfChanged(baroQnhBox, ref _lastBaroQnhAct, showBaro && !isStdBaro, force)) dirty = true;
+            if (showBaro && !isStdBaro && baroQnhText != null)
             {
                 bool inHg = dataAdapter.baroIsInHg;
                 int idx = inHg
@@ -1314,9 +1344,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             float dy = VsiFpmToPx(vs);
             float tipY = VSI_ZERO_Y - dy;
-            float clipRightX = absVs < 100f ? 510.0f : 502.0f;
             Vector4 np = new Vector4(VSI_PIVOT_X, VSI_PIVOT_Y, VSI_TIP_X, tipY);
-            Vector4 sp = new Vector4(3.8f, clipRightX, 1.0f, vsValid ? 1.0f : 0.0f);
+            Vector4 sp = new Vector4(3.6f, 510.0f, 1.0f, vsValid ? 1.0f : 0.0f);
 
             if (vsiNeedleMaterial != null)
             {
@@ -1577,9 +1606,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             string[] t = new string[maxH + 1];
             for (int i = 0; i <= maxH; i++)
             {
-                if (i < 10) t[i] = "<size=72%>FL</size>00" + i.ToString();
-                else if (i < 100) t[i] = "<size=72%>FL</size>0" + i.ToString();
-                else t[i] = "<size=72%>FL</size>" + i.ToString();
+                if (i < 10) t[i] = "<size=79%>FL</size> 00" + i.ToString();
+                else if (i < 100) t[i] = "<size=79%>FL</size> 0" + i.ToString();
+                else t[i] = "<size=79%>FL</size> " + i.ToString();
             }
             return t;
         }
