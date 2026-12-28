@@ -30,6 +30,8 @@ def generate_linear_tape(
     minor_dot_step = int(cfg.get("minorDotStep", 5))
     minor_dot_max_val = float(cfg.get("minorDotMaxVal", 250.0))
     label_dot_enabled = bool(cfg.get("labelDotEnabled", True))
+    label_tick_enabled = bool(cfg.get("labelTickEnabled", False))
+    zero_pad_digits = int(cfg.get("zeroPadDigits", 0))
 
     font_size = int(cfg.get("fontSizePx", 28))
     font_style = str(cfg.get("fontStyle", "mono"))
@@ -38,7 +40,8 @@ def generate_linear_tape(
     tick_thickness = float(cfg.get("majorTickThicknessPx", 3.2))
     dot_size = float(cfg.get("dotSizePx", 5.5))
     label_gap = float(cfg.get("labelGapPx", 6.0))
-    text_right_edge = float(cfg.get("textRightEdgePx", width - tick_right_pad - dot_size - label_gap))
+    default_edge_offset = tick_width if (label_tick_enabled and not label_dot_enabled) else dot_size
+    text_right_edge = float(cfg.get("textRightEdgePx", width - tick_right_pad - default_edge_offset - label_gap))
 
     # Validate span fits cleanly inside texture with top safety padding
     needed_h = (max_val - min_val) * px_per_unit + bottom_pad_px + 80.0
@@ -59,32 +62,33 @@ def generate_linear_tape(
     y_at_min = float(height) - bottom_pad_px
     right_x = (float(width) - tick_right_pad) * s
 
+    dots_enabled = minor_dot_step > 0 and minor_dot_max_val > min_val
+    step_i = minor_dot_step if minor_dot_step > 0 else max(1, major_tick_step)
     start_i = int(round(min_val))
     end_i = int(round(max_val))
-    step_i = max(1, minor_dot_step)
+    lw = max(1, int(round(tick_thickness * s)))
 
     for v in range(start_i, end_i + 1, step_i):
         y = (y_at_min - (float(v) - min_val) * px_per_unit) * s
 
         if v % label_step == 0:
-            # Label + optional square dot on right edge
+            label_str = f"{v:0{zero_pad_digits}d}" if zero_pad_digits > 0 else str(v)
             draw.text(
                 (text_right_edge * s, y),
-                str(v),
+                label_str,
                 font=font,
                 fill=white,
                 anchor="rm",
             )
-            if label_dot_enabled:
+            if label_tick_enabled:
+                draw.line([(right_x - tick_width * s, y), (right_x, y)], fill=white, width=lw)
+            elif label_dot_enabled:
                 hs = dot_size * 0.5 * s
                 dot_cx = right_x - hs
                 draw.rectangle([dot_cx - hs, y - hs, dot_cx + hs, y + hs], fill=white)
         elif v % major_tick_step == 0:
-            # Horizontal tick line
-            lw = max(1, int(round(tick_thickness * s)))
             draw.line([(right_x - tick_width * s, y), (right_x, y)], fill=white, width=lw)
-        elif float(v) <= minor_dot_max_val:
-            # Small square dot (omitted above minorDotMaxVal, e.g. > 250 kt)
+        elif dots_enabled and float(v) <= minor_dot_max_val:
             hs = dot_size * 0.5 * s
             dot_cx = right_x - hs
             draw.rectangle([dot_cx - hs, y - hs, dot_cx + hs, y + hs], fill=white)

@@ -81,8 +81,14 @@ def generate_alt_tape_drum(
     strip1 = tuple(int(v) for v in cfg.get("strip1RangeX", [84, 168]))
     strip2 = tuple(int(v) for v in cfg.get("strip2RangeX", [184, 256]))
 
+    tick_align = str(cfg.get("tickAlign", "left")).lower()
+    major_tick_style = str(cfg.get("majorTickStyle", "dot")).lower()
+    drum_color_key = str(cfg.get("drumColor", "green")).lower()
+
     tick_left_pad = float(cfg.get("tickLeftPadPx", 4.0))
+    tick_right_pad = float(cfg.get("tickRightPadPx", 0.0))
     tick_width = float(cfg.get("tickWidthPx", 22.0))
+    major_tick_width = float(cfg.get("majorTickWidthPx", tick_width))
     tick_thickness = float(cfg.get("tickThicknessPx", 3.0))
     dot_size = float(cfg.get("majorDotSizePx", 6.0))
     dot_w = float(cfg.get("majorDotWidthPx", dot_size))
@@ -98,39 +104,46 @@ def generate_alt_tape_drum(
     draw = ImageDraw.Draw(img_hi)
 
     white = parse_hex_color(palette.get("white", "#FFFFFF"))
-    green = parse_hex_color(palette.get("green", "#3FFF43"))
+    drum_rgba = parse_hex_color(palette.get(drum_color_key, "#FFFFFF" if drum_color_key == "white" else "#3FFF43"))
 
     font20 = load_font(font_style, drum20_font_px * s, font_dir=font_dir)
     font100 = load_font(font_style, drum100_font_px * s, font_dir=font_dir)
 
-    # Strip 0: 500ft repeating ticks (k=0 -> v=0.0 -> y_top=H wraps to 0)
-    s0_x0 = (strip0[0] + tick_left_pad) * s
-    s0_x1 = s0_x0 + tick_width * s
-    lw = max(1, int(round(tick_thickness * s)))
+    if tick_align == "right":
+        s0_x1 = (strip0[1] - tick_right_pad) * s
+        s0_x0 = s0_x1 - tick_width * s
+        s0_maj_x0 = s0_x1 - major_tick_width * s
+    else:
+        s0_x0 = (strip0[0] + tick_left_pad) * s
+        s0_x1 = s0_x0 + tick_width * s
+        s0_maj_x0 = s0_x0
+
+    half_t = tick_thickness * 0.5 * s
     for k in range(5):
         v = k / 5.0
         y = (1.0 - v) * h_hi
-        if k == 0:
+        if k == 0 and major_tick_style == "dot":
             hw = dot_w * 0.5 * s
             hh = dot_h * 0.5 * s
-            dot_cx = s0_x0 + hw
+            dot_cx = (s0_x1 - hw) if tick_align == "right" else (s0_x0 + hw)
             _draw_wrapped_rect(draw, dot_cx - hw, y - hh, dot_cx + hw, y + hh, h_hi, white)
+        elif k == 0:
+            maj_x1 = s0_x1 if tick_align == "right" else (s0_x0 + major_tick_width * s)
+            _draw_wrapped_rect(draw, s0_maj_x0, y - half_t, maj_x1, y + half_t, h_hi, white)
         else:
-            _draw_wrapped_line(draw, s0_x0, s0_x1, y, h_hi, white, lw)
+            _draw_wrapped_rect(draw, s0_x0, y - half_t, s0_x1, y + half_t, h_hi, white)
 
-    # Strip 1: 20ft rolling drum (00, 20, 40, 60, 80 at v = 0.0, 0.2, 0.4, 0.6, 0.8)
     s1_cx = (strip1[0] + strip1[1]) * 0.5 * s
     for k, label in enumerate(("00", "20", "40", "60", "80")):
         v = k / 5.0
         y = (1.0 - v) * h_hi
-        _draw_wrapped_text(draw, s1_cx, y, h_hi, label, font20, green, anchor="mm")
+        _draw_wrapped_text(draw, s1_cx, y, h_hi, label, font20, drum_rgba, anchor="mm")
 
-    # Strip 2: 0..9 rolling drum (at v = 0.0 .. 0.9)
     s2_cx = (strip2[0] + strip2[1]) * 0.5 * s
     for d in range(10):
         v = d / 10.0
         y = (1.0 - v) * h_hi
-        _draw_wrapped_text(draw, s2_cx, y, h_hi, str(d), font100, green, anchor="mm")
+        _draw_wrapped_text(draw, s2_cx, y, h_hi, str(d), font100, drum_rgba, anchor="mm")
 
     # IMPORTANT: verify gutters on the raw alpha BEFORE bleed, and run bleed PER STRIP so strips never bleed across gutters!
     from texgen.postprocess import alpha_bleed, downsample_premultiplied

@@ -247,6 +247,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_ISIS_Sync_SpdBugs23,
         V32NN_Infrequent_ISIS_Sync_AltBugs01,
 
+        V32NN_Infrequent_EFIS_Left_Sync_BaroQnhHpa,
+        V32NN_Infrequent_EFIS_Right_Sync_BaroQnhHpa,
+
         Count
     }
 
@@ -304,10 +307,16 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // Left EFIS
         V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn,
         V32NN_Infrequent_EFIS_Left_Sync_LandingSystemOn,
+        V32NN_Infrequent_EFIS_Left_Sync_BaroIsStd,
+        V32NN_Infrequent_EFIS_Left_Sync_BaroIsInHg,
+        V32NN_Infrequent_EFIS_Left_Sync_MetricAltOn,
 
         // Right EFIS
         V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn,
         V32NN_Infrequent_EFIS_Right_Sync_LandingSystemOn,
+        V32NN_Infrequent_EFIS_Right_Sync_BaroIsStd,
+        V32NN_Infrequent_EFIS_Right_Sync_BaroIsInHg,
+        V32NN_Infrequent_EFIS_Right_Sync_MetricAltOn,
 
         // ATA32. Landing Gear
         V32NN_Infrequent_LandingGear_Sync_GearLeverUp,

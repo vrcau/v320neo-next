@@ -128,3 +128,11 @@ def verify_repeat_v_seam(rgba_array: np.ndarray) -> dict[str, float]:
     max_diff = float(np.max(np.abs(top_a - bot_a)))
     mean_diff = float(np.mean(np.abs(top_a - bot_a)))
     return {"maxAlphaEdgeDiff": round(max_diff, 3), "meanAlphaEdgeDiff": round(mean_diff, 3)}
+
+
+def verify_repeat_u_seam(rgba_array: np.ndarray) -> dict[str, float]:
+    left_a = rgba_array[:, 0, 3].astype(np.float32)
+    right_a = rgba_array[:, -1, 3].astype(np.float32)
+    max_diff = float(np.max(np.abs(left_a - right_a)))
+    mean_diff = float(np.mean(np.abs(left_a - right_a)))
+    return {"maxAlphaEdgeDiff": round(max_diff, 3), "meanAlphaEdgeDiff": round(mean_diff, 3)}

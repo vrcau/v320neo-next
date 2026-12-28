@@ -1,0 +1,699 @@
+{
+  "schemaVersion": 1,
+  "instrument": "PFD",
+  "id": "pfd",
+  "namespace": "VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd",
+  "metricsClassPrefix": "Pfd",
+  "unityPaths": {
+    "texturesDir": "Aircraft/Scripts/Systems/Instruments/Pfd/Textures",
+    "metricsFile": "Aircraft/Scripts/Systems/Instruments/Pfd/Generated/PfdTextureMetrics.cs"
+  },
+  "canvas": { "width": 512, "height": 512 },
+  "supersample": 4,
+  "alphaBleedIterations": 8,
+  "palette": {
+    "black": "#000000",
+    "sky": "#0698FF",
+    "ground": "#9C480C",
+    "tapeBg": "#787878",
+    "white": "#FFFFFF",
+    "green": "#00FF00",
+    "cyan": "#00FFFF",
+    "yellow": "#FFFF00",
+    "amber": "#E68000",
+    "red": "#FF0000",
+    "magenta": "#C975C9"
+  },
+  "textures": {
+    "pitchLadder": {
+      "file": "PFD_PitchLadder.png",
+      "width": 512,
+      "height": 2048,
+      "minDeg": -105.0,
+      "maxDeg": 105.0,
+      "normalMaxDeg": 30.0,
+      "pxPerDeg": 5.8,
+      "pitchKnotsPos": [
+        [0.0, 0.0],
+        [20.0, 115.33],
+        [25.0, 141.33],
+        [30.0, 160.67],
+        [90.0, 354.67]
+      ],
+      "pitchKnotsNeg": [
+        [0.0, 0.0],
+        [-7.5, -42.67],
+        [-10.0, -54.67],
+        [-15.0, -74.0],
+        [-20.0, -90.33],
+        [-90.0, -316.67]
+      ],
+      "negMinorMinDeg": -10.0,
+      "perDegHalfLen": {
+        "30": 41.5,
+        "50": 51.5,
+        "80": 80.0
+      },
+      "perDegLabelGap": {
+        "30": 18.5
+      },
+      "labelSides": "both",
+      "labelStepDeg": 10,
+      "fontSizePx": 18,
+      "fontStyle": "regular",
+      "strokeMajorPx": 2.2,
+      "strokeMidPx": 2.0,
+      "strokeMinorPx": 1.8,
+      "halfLenMajorPx": 31.0,
+      "halfLenMidPx": 15.0,
+      "halfLenMinorPx": 8.67,
+      "labelGapPx": 8.0,
+      "textOutlinePx": 0,
+      "extraMajorDegrees": [50.0, 80.0],
+      "chevrons": [
+        {
+          "deg": 40.0,
+          "shape": "chevron",
+          "halfWidthPx": 27.3,
+          "heightPx": 48.0,
+          "apexThicknessPx": 18.0,
+          "strokePx": 2.0
+        },
+        {
+          "deg": 65.5,
+          "shape": "chevron",
+          "halfWidthPx": 38.0,
+          "heightPx": 66.0,
+          "apexThicknessPx": 22.0,
+          "strokePx": 2.0
+        },
+        {
+          "deg": 91.0,
+          "shape": "notched_triangle",
+          "halfWidthPx": 59.3,
+          "heightPx": 59.0,
+          "apexThicknessPx": 16.0,
+          "baseThicknessPx": 11.7,
+          "notchHalfWidthPx": 9.0,
+          "strokePx": 2.0
+        }
+      ],
+      "visibleTopDeg": 22.0,
+      "visibleBottomDeg": -22.0
+    },
+    "speedTape": {
+      "file": "PFD_SpeedTape.png",
+      "width": 128,
+      "height": 2048,
+      "minVal": 30.0,
+      "maxVal": 540.0,
+      "pxPerUnit": 3.2333,
+      "bottomPadPx": 200.0,
+      "visibleWidthPx": 55,
+      "visibleHeightPx": 275.33,
+      "labelStep": 20,
+      "majorTickStep": 10,
+      "minorDotStep": 0,
+      "minorDotMaxVal": 0.0,
+      "labelDotEnabled": false,
+      "labelTickEnabled": true,
+      "zeroPadDigits": 3,
+      "fontSizePx": 18,
+      "fontStyle": "regular",
+      "rightEdgePadPx": 0.0,
+      "majorTickWidthPx": 9.0,
+      "majorTickThicknessPx": 2.0,
+      "labelGapPx": 4.0
+    },
+    "altTapeDrum": {
+      "file": "PFD_AltTape_Drum.png",
+      "width": 256,
+      "height": 256,
+      "feetPerRepeat": 500.0,
+      "pxPer100Ft": 24.33,
+      "visibleHeightPx": 276.67,
+      "minGutterPx": 12,
+      "strip0RangeX": [0, 68],
+      "strip1RangeX": [88, 164],
+      "strip2RangeX": [184, 256],
+      "tickAlign": "right",
+      "majorTickStyle": "line",
+      "drumColor": "white",
+      "tickRightPadPx": 0.0,
+      "tickWidthPx": 6.0,
+      "majorTickWidthPx": 10.0,
+      "tickThicknessPx": 5.0,
+      "drum20FontSizePx": 46,
+      "drum100FontSizePx": 24,
+      "fontStyle": "mono"
+    },
+    "headingTape": {
+      "file": "PFD_HeadingTape.png",
+      "width": 4096,
+      "height": 64,
+      "pxPerDeg": 4.8667,
+      "visibleWidthPx": 239.33,
+      "majorTickStepDeg": 10,
+      "minorTickStepDeg": 5,
+      "bigLabelStepDeg": 30,
+      "topLineEnabled": true,
+      "topLineThicknessPx": 3.5,
+      "majorTickLenPx": 20.0,
+      "minorTickLenPx": 10.0,
+      "tickThicknessPx": 4.5,
+      "majorFontSizePx": 40,
+      "minorFontSizePx": 28,
+      "labelCenterYPx": 42.0,
+      "fontStyle": "regular"
+    },
+    "symbolAtlas": {
+      "file": "PFD_Symbols_Atlas.png",
+      "width": 1024,
+      "height": 512,
+      "paddingPx": 6,
+      "symbols": [
+        "sym_pfd_roll_scale",
+        "sym_pfd_roll_index",
+        "sym_pfd_slip_trapezoid",
+        "sym_pfd_beta_target",
+        "sym_pfd_aircraft_fixed",
+        "sym_pfd_aircraft_fixed_dim",
+        "sym_pfd_aircraft_wings",
+        "sym_pfd_aircraft_center_bg",
+        "sym_pfd_aircraft_center_frame",
+        "sym_pfd_fd_bar_h",
+        "sym_pfd_fd_bar_v",
+        "sym_pfd_yaw_bar",
+        "sym_pfd_prot_eq_green",
+        "sym_pfd_prot_x_amber",
+        "sym_pfd_fpv_bird",
+        "sym_pfd_fpd_circle",
+        "sym_pfd_sidestick_corner",
+        "sym_pfd_sidestick_cross",
+        "sym_pfd_spd_ref",
+        "sym_pfd_spd_target_cyan",
+        "sym_pfd_spd_target_magenta",
+        "sym_pfd_spd_greendot",
+        "sym_pfd_spd_vr",
+        "sym_pfd_spd_vfe_next",
+        "sym_pfd_spd_trend_head",
+        "sym_pfd_alt_box_bg",
+        "sym_pfd_alt_box_yellow",
+        "sym_pfd_alt_box_amber",
+        "sym_pfd_alt_ref_bar",
+        "sym_pfd_alt_center_caret",
+        "sym_pfd_alt_target_cyan",
+        "sym_pfd_alt_target_white",
+        "sym_pfd_alt_target_magenta",
+        "sym_pfd_alt_500_chevron",
+        "sym_pfd_hdg_lubber",
+        "sym_pfd_hdg_bug_cyan",
+        "sym_pfd_hdg_track_diamond",
+        "sym_pfd_hdg_ils_dagger",
+        "sym_pfd_vsi_bg",
+        "sym_pfd_ls_loc_scale",
+        "sym_pfd_ls_gs_scale",
+        "sym_pfd_ls_loc_center_tick",
+        "sym_pfd_ls_gs_center_tick",
+        "sym_pfd_ls_diamond_loc",
+        "sym_pfd_ls_diamond_loc_half",
+        "sym_pfd_ls_diamond_gs",
+        "sym_pfd_ls_diamond_gs_half"
+      ]
+    }
+  },
+  "layout": {
+    "fmaDiv0": { "x": 106.0, "y": 0.0, "w": 2.0, "h": 69.33 },
+    "fmaDiv1": { "x": 212.67, "y": 0.0, "w": 2.0, "h": 69.33 },
+    "fmaDiv2": { "x": 329.67, "y": 0.0, "w": 2.0, "h": 69.33 },
+    "fmaDiv3": { "x": 430.33, "y": 0.0, "w": 2.0, "h": 69.33 },
+    "fmaCol1Row1Box": { "x": 8.0, "y": 5.25, "w": 91.0, "h": 20.5 },
+    "fmaCol2Row1Box": { "x": 113.0, "y": 5.25, "w": 93.0, "h": 20.5 },
+    "fmaCol3Row1Box": { "x": 220.0, "y": 5.25, "w": 103.0, "h": 20.5 },
+    "fmaCol1BrkMedBox": { "x": 8.0, "y": 28.5, "w": 91.0, "h": 20.5 },
+    "fmaCol4BaroMinBox": { "x": 334.0, "y": 51.25, "w": 93.0, "h": 20.5 },
+    "fmaCol5Box": { "x": 436.0, "y": 5.25, "w": 68.0, "h": 66.5 },
+    "fmaCol1Row1": { "x": 8.0, "y": 5.25, "w": 91.0, "h": 20.5 },
+    "fmaCol1Row2": { "x": 8.0, "y": 28.5, "w": 91.0, "h": 20.5 },
+    "fmaCol1Row3": { "x": 8.0, "y": 51.25, "w": 91.0, "h": 20.5 },
+    "fmaCol2Row1": { "x": 113.0, "y": 5.25, "w": 93.0, "h": 20.5 },
+    "fmaCol2Row2": { "x": 113.0, "y": 28.5, "w": 93.0, "h": 20.5 },
+    "fmaCol2Row3": { "x": 113.0, "y": 51.25, "w": 93.0, "h": 20.5 },
+    "fmaCol3Row1": { "x": 220.0, "y": 5.25, "w": 103.0, "h": 20.5 },
+    "fmaCol3Row2": { "x": 220.0, "y": 28.5, "w": 103.0, "h": 20.5 },
+    "fmaCol3Row3": { "x": 220.0, "y": 51.25, "w": 103.0, "h": 20.5 },
+    "fmaCol4Row1": { "x": 334.0, "y": 5.25, "w": 93.0, "h": 20.5 },
+    "fmaCol4Row2": { "x": 334.0, "y": 28.5, "w": 93.0, "h": 20.5 },
+    "fmaCol4Row3": { "x": 334.0, "y": 51.25, "w": 93.0, "h": 20.5 },
+    "fmaCol5Row1": { "x": 436.0, "y": 5.25, "w": 68.0, "h": 20.5 },
+    "fmaCol5Row2": { "x": 436.0, "y": 28.5, "w": 68.0, "h": 20.5 },
+    "fmaCol5Row3": { "x": 436.0, "y": 51.25, "w": 68.0, "h": 20.5 },
+    "adi": {
+      "x": 104.0,
+      "y": 125.33,
+      "w": 236.67,
+      "h": 270.67,
+      "arcRadius": 135.0,
+      "sagitta": 66.67,
+      "pivotX": 222.0,
+      "pivotY": 260.33,
+      "capLimitPx": 101.67,
+      "capLinePx": 1.3,
+      "raRisingStartFt": 189.0,
+      "raPxPerFt": 0.538
+    },
+    "rollScale": { "x": 102.0, "y": 110.0, "w": 240.0, "h": 108.0 },
+    "rollZeroTri": { "x": 213.33, "y": 112.0, "w": 17.33, "h": 28.0 },
+    "aircraftFixed": { "x": 104.0, "y": 253.83, "w": 236.0, "h": 28.0 },
+    "sidestickCornerBox": { "x": 126.67, "y": 186.0, "w": 191.33, "h": 149.33 },
+    "raReadout": { "x": 193.33, "y": 368.67, "w": 57.33, "h": 18.0 },
+    "speedTape": {
+      "x": 6.0,
+      "y": 123.33,
+      "w": 55.0,
+      "h": 275.33,
+      "rightBorderLineX": 61.0
+    },
+    "speedTapeOuterBg": { "x": 5.33, "y": 123.33, "w": 72.67, "h": 275.33 },
+    "speedRefLine": { "x": 0.67, "y": 255.33, "w": 76.0, "h": 10.0 },
+    "speedOverflowTop": { "x": 51.33, "y": 106.67, "w": 24.0, "h": 11.33 },
+    "speedOverflowBottom": { "x": 50.67, "y": 402.67, "w": 24.67, "h": 11.33 },
+    "machReadout": { "x": 23.33, "y": 424.67, "w": 47.33, "h": 17.33 },
+    "altTape": {
+      "x": 379.33,
+      "y": 122.0,
+      "w": 42.67,
+      "h": 276.67,
+      "rightBorderLineX": 421.33
+    },
+    "altTapeOuterBg": { "x": 372.67, "y": 122.0, "w": 65.33, "h": 276.67 },
+    "altRefBar": { "x": 342.5, "y": 256.33, "w": 28.0, "h": 8.0 },
+    "altCenterCaret": { "x": 372.33, "y": 255.33, "w": 8.0, "h": 10.0 },
+    "altDrumYellowBox": { "x": 379.33, "y": 236.67, "w": 72.0, "h": 48.0 },
+    "altDrumRightSubBox": { "x": 434.0, "y": 236.67, "w": 17.33, "h": 48.0 },
+    "altTargetTop": { "x": 380.0, "y": 105.33, "w": 56.0, "h": 14.67 },
+    "metricAltTop": { "x": 278.0, "y": 105.33, "w": 72.0, "h": 14.67 },
+    "metricAltBottomBox": { "x": 375.33, "y": 451.33, "w": 95.33, "h": 24.67 },
+    "baroStdBox": { "x": 402.0, "y": 424.0, "w": 43.33, "h": 24.67 },
+    "baroQnhBox": { "x": 382.0, "y": 424.0, "w": 94.67, "h": 28.0 },
+    "headingTape": { "x": 102.67, "y": 468.0, "w": 239.33, "h": 36.0 },
+    "hdgLubber": { "x": 218.0, "y": 448.0, "w": 8.0, "h": 28.0 },
+    "hdgOverflowLeft": { "x": 104.67, "y": 454.0, "w": 24.0, "h": 11.33 },
+    "vsiBg": {
+      "x": 472.0,
+      "y": 96.67,
+      "w": 32.0,
+      "h": 328.0,
+      "zeroBarY": 260.33,
+      "virtualPivotX": 528.72,
+      "virtualPivotY": 251.21
+    },
+    "lsLocScale": { "x": 114.0, "y": 411.0, "w": 216.0, "h": 20.0 },
+    "lsGsScale": { "x": 342.5, "y": 152.33, "w": 22.0, "h": 216.0 },
+    "ilsIdentFreq": { "x": 4.0, "y": 451.0, "w": 66.0, "h": 38.0 },
+    "selftestLine1": { "x": 122.0, "y": 240.0, "w": 268.0, "h": 16.0 },
+    "selftestLine2": { "x": 156.67, "y": 270.67, "w": 196.67, "h": 16.0 },
+    "flagSpd": { "x": 5.33, "y": 122.0, "w": 72.0, "h": 277.33 },
+    "flagAlt": { "x": 379.33, "y": 122.0, "w": 43.33, "h": 277.33 },
+    "flagHdg": { "x": 102.67, "y": 468.0, "w": 238.67, "h": 36.67 },
+    "flagVs": { "x": 480.67, "y": 232.67, "w": 11.33, "h": 54.0 }
+  },
+  "qaScenarios": [
+    {
+      "name": "cruise",
+      "refFile": "001_cruise.png",
+      "state": {
+        "pitchDeg": 2.3,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 0.0,
+        "hdgDeg": 274.1,
+        "vsFpm": 0.0,
+        "fdOn": true,
+        "mach": 0.78,
+        "baro": "STD",
+        "targetAlt": "FL 360",
+        "targetAltColor": "cyan",
+        "targetSpd": 265.0,
+        "greenDotKt": 228.0,
+        "vfeNextKt": 234.0,
+        "vmaxKt": 302.0,
+        "hdgBugDeg": 274.1,
+        "trkDeg": 276.1,
+        "fma": {
+          "c1": [{ "text": "MACH", "color": "green", "box": true }],
+          "c2": [{ "text": "ALT CRZ", "color": "green", "align": "left" }],
+          "c3": [{ "text": "NAV", "color": "green", "box": true }],
+          "c5": [
+            { "text": "AP1", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cruise_fl360",
+      "state": {
+        "pitchDeg": 2.3,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 36000.0,
+        "hdgDeg": 274.1,
+        "vsFpm": 0.0,
+        "fdOn": true,
+        "mach": 0.78,
+        "baro": "STD",
+        "targetAlt": "FL 360",
+        "targetAltColor": "cyan",
+        "targetSpd": 265.0,
+        "greenDotKt": 228.0,
+        "vfeNextKt": 234.0,
+        "vmaxKt": 302.0,
+        "hdgBugDeg": 274.1,
+        "trkDeg": 276.1,
+        "fma": {
+          "c1": [{ "text": "MACH", "color": "green", "box": true }],
+          "c2": [{ "text": "ALT CRZ", "color": "green", "align": "left" }],
+          "c3": [{ "text": "NAV", "color": "green", "box": true }],
+          "c5": [
+            { "text": "AP1", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ils_approach",
+      "refFile": "002_ils_approach.png",
+      "state": {
+        "pitchDeg": 1.64,
+        "rollDeg": -1.7,
+        "iasKt": 138.0,
+        "altFt": 0.0,
+        "mdaFt": 250.0,
+        "hdgDeg": 346.2,
+        "vsFpm": -300.0,
+        "fdOn": true,
+        "lsOn": true,
+        "locDots": 0.14,
+        "gsDots": 0.18,
+        "raFt": 1900.0,
+        "baro": "QNH",
+        "baroVal": "1015",
+        "targetAlt": 3000,
+        "targetAltColor": "white",
+        "targetSpd": 138.0,
+        "fSpeedKt": 158.0,
+        "sSpeedKt": 142.0,
+        "vmaxKt": 178.0,
+        "vlsKt": 132.0,
+        "alphaProtKt": 118.0,
+        "alphaMaxKt": 111.0,
+        "ilsIdent": "IAB",
+        "ilsFreq": "109.50",
+        "hdgBugDeg": 348.5,
+        "trkDeg": 348.2,
+        "ilsCrsDeg": 346.2,
+        "fma": {
+          "c1": [
+            { "text": "SPEED", "color": "green", "box": true },
+            { "text": "BRK MED", "color": "cyan", "align": "left" }
+          ],
+          "c2": [{ "text": "G/S", "color": "green", "box": true }],
+          "c3": [{ "text": "LOC", "color": "green", "box": true }],
+          "c4": [
+            null,
+            null,
+            { "leftText": "BARO", "leftColor": "white", "rightText": "250", "rightColor": "cyan", "fontSize": 15 }
+          ],
+          "c5": [
+            { "text": "AP1+2", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ground_gate",
+      "refFile": "003_ground_gate.png",
+      "state": {
+        "pitchDeg": 0.0,
+        "rollDeg": 0.0,
+        "iasKt": 30.0,
+        "altFt": 0.0,
+        "hdgDeg": 168.0,
+        "vsFpm": 0.0,
+        "fdOn": true,
+        "raFt": 70.0,
+        "sidestick": true,
+        "baro": "QNH",
+        "baroVal": "1013",
+        "targetAlt": 12000,
+        "targetAltColor": "cyan",
+        "targetSpd": 100.0,
+        "v1Kt": 138.0,
+        "groundRefFt": 0.0,
+        "hdgBugDeg": 168.0,
+        "trkDeg": 168.0,
+        "fma": {
+          "c1": [
+            null,
+            null,
+            { "text": "BRK MAX", "color": "cyan", "align": "left" }
+          ],
+          "c5": [
+            null,
+            { "text": "1 FD 2", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "takeoff",
+      "refFile": "004_takeoff.png",
+      "state": {
+        "pitchDeg": 0.0,
+        "rollDeg": 0.0,
+        "iasKt": 93.0,
+        "altFt": 0.0,
+        "hdgDeg": 168.0,
+        "vsFpm": 0.0,
+        "fdOn": true,
+        "fdPitchOffsetPx": 34.3,
+        "raFt": 3.0,
+        "sidestick": true,
+        "baro": "QNH",
+        "baroVal": "1013",
+        "targetAlt": 12000,
+        "targetAltColor": "cyan",
+        "targetSpd": 152.0,
+        "v1Kt": 138.0,
+        "groundRefFt": 0.0,
+        "hdgBugDeg": 168.0,
+        "trkDeg": 168.0,
+        "fma": {
+          "c1": [
+            { "text": "MAN", "color": "white", "box": true, "boxSpan": 2 },
+            { "leftText": "FLX", "leftColor": "white", "rightText": "+58", "rightColor": "cyan", "fontSize": 18, "offsetY": -2.7 },
+            { "text": "BRK MAX", "color": "cyan", "align": "left" }
+          ],
+          "c2": [{ "text": "SRS", "color": "green", "box": true, "align": "left", "padLeft": 25.0 }],
+          "c5": [
+            null,
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "cyan", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trk_fpa_bird",
+      "refFile": "005_trk_fpa_bird.png",
+      "state": {
+        "pitchDeg": 2.3,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 0.0,
+        "hdgDeg": 274.1,
+        "vsFpm": 0.0,
+        "trkFpa": true,
+        "fdOn": true,
+        "mach": 0.78,
+        "baro": "STD",
+        "targetAlt": "FL 360",
+        "targetAltColor": "cyan",
+        "targetSpd": 265.0,
+        "greenDotKt": 228.0,
+        "vfeNextKt": 234.0,
+        "vmaxKt": 302.0,
+        "hdgBugDeg": 274.1,
+        "trkDeg": 276.1,
+        "fma": {
+          "c1": [{ "text": "MACH", "color": "green", "box": true }],
+          "c2": [{ "text": "ALT CRZ", "color": "green", "box": true }],
+          "c3": [{ "text": "NAV", "color": "green", "box": true }],
+          "c5": [
+            { "text": "AP1", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "extreme_pitch_up",
+      "refFile": "007_extreme_pitch_up.png",
+      "state": {
+        "pitchDeg": 42.0,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 0.0,
+        "hdgDeg": 274.1,
+        "vsFpm": 2700.0,
+        "fdOn": true,
+        "mach": 0.78,
+        "baro": null,
+        "targetAlt": "FL 360",
+        "targetAltColor": "cyan",
+        "targetSpd": 265.0,
+        "greenDotKt": 228.0,
+        "vfeNextKt": 234.0,
+        "vmaxKt": 302.0,
+        "hdgBugDeg": 274.1,
+        "trkDeg": 276.1,
+        "fma": {
+          "c1": [{ "text": "MACH", "color": "green", "box": true }],
+          "c2": [{ "text": "ALT CRZ", "color": "green", "box": true }],
+          "c3": [{ "text": "NAV", "color": "green", "box": true }],
+          "c5": [
+            { "text": "AP1", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "extreme_pitch_plus_80",
+      "refFile": "015_pitch_plus_80.png",
+      "state": {
+        "pitchDeg": 80.0,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 0.0,
+        "hdgDeg": 274.1,
+        "vsFpm": 0.0,
+        "fdOn": false,
+        "mach": 0.78,
+        "baro": "STD",
+        "targetAlt": "FL 360",
+        "targetAltColor": "cyan",
+        "targetSpd": 265.0,
+        "greenDotKt": 228.0,
+        "vfeNextKt": 234.0,
+        "vmaxKt": 302.0,
+        "hdgBugDeg": 274.1,
+        "trkDeg": 276.1,
+        "fma": {
+          "c1": [{ "text": "MACH", "color": "green", "box": true }],
+          "c5": [
+            { "text": "AP1", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "extreme_pitch_minus_80",
+      "refFile": "016_pitch_minus_80.png",
+      "state": {
+        "pitchDeg": -80.0,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 0.0,
+        "hdgDeg": 274.1,
+        "vsFpm": 0.0,
+        "fdOn": false,
+        "mach": 0.78,
+        "baro": "STD",
+        "targetAlt": "FL 360",
+        "targetAltColor": "cyan",
+        "targetSpd": 265.0,
+        "greenDotKt": 228.0,
+        "vfeNextKt": 234.0,
+        "vmaxKt": 302.0,
+        "hdgBugDeg": 274.1,
+        "trkDeg": 276.1,
+        "fma": {
+          "c1": [{ "text": "MACH", "color": "green", "box": true }],
+          "c5": [
+            { "text": "AP1", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "alpha_prot",
+      "refFile": "011_alpha_prot.png",
+      "state": {
+        "pitchDeg": 11.0,
+        "rollDeg": -1.9,
+        "iasKt": 198.0,
+        "altFt": 0.0,
+        "mdaFt": 250.0,
+        "hdgDeg": 346.2,
+        "vsFpm": -300.0,
+        "fdOn": true,
+        "lsOn": true,
+        "locDots": 0.14,
+        "gsDots": 0.18,
+        "baro": "QNH",
+        "baroVal": "1015",
+        "targetAlt": 3000,
+        "targetAltColor": "white",
+        "targetSpd": 138.0,
+        "fSpeedKt": 159.0,
+        "greenDotKt": 205.0,
+        "vmaxKt": 240.0,
+        "alphaProtKt": 205.0,
+        "alphaMaxKt": 194.0,
+        "ilsIdent": "IAB",
+        "ilsFreq": "109.50",
+        "hdgBugDeg": 348.5,
+        "trkDeg": 348.2,
+        "ilsCrsDeg": 346.2,
+        "fma": {
+          "c1": [
+            { "text": "SPEED", "color": "green", "box": true },
+            { "text": "BRK MED", "color": "cyan", "align": "left" }
+          ],
+          "c2": [{ "text": "G/S", "color": "green", "box": true }],
+          "c3": [{ "text": "LOC", "color": "green", "box": true }],
+          "c4": [
+            null,
+            null,
+            { "leftText": "BARO", "leftColor": "white", "rightText": "250", "rightColor": "cyan", "fontSize": 15 }
+          ],
+          "c5": [
+            { "text": "AP1+2", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selftest_init",
+      "refFile": "006_selftest_init.png",
+      "state": {
+        "selftest": true
+      }
+    }
+  ]
+}
