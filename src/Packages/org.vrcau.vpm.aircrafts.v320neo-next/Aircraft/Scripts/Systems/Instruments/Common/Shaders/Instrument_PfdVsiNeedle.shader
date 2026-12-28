@@ -85,7 +85,10 @@ Shader "V320neo/Instruments/PfdVsiNeedle"
                     _RectParams.y + (1.0 - i.uv.y) * _RectParams.w);
 
                 float edgeAA = max(_StyleParams.z, 0.5);
-                float clipRight = 1.0 - smoothstep(_StyleParams.y - edgeAA * 0.5, _StyleParams.y + edgeAA * 0.5, p.x);
+                float slopeCap = 488.0 + min(p.y - 96.67, 424.67 - p.y) * (14.0 / 46.67);
+                float trapRight = min(502.0, slopeCap);
+                float clipX = _StyleParams.y > 505.0 ? _StyleParams.y : min(_StyleParams.y, trapRight);
+                float clipRight = 1.0 - smoothstep(clipX - edgeAA * 0.5, clipX + edgeAA * 0.5, p.x);
                 if (clipRight <= 0.001)
                 {
                     return fixed4(0.0, 0.0, 0.0, 0.0);

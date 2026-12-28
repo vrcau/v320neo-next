@@ -129,6 +129,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public string testFmaBrkText = "";
         public bool testFmaBrkBox = false;
         public bool testFmaBaroIsMin = false;
+        public bool testFmaAthrActive = true;
 
         public string testIlsIdent = "";
         public string testIlsFreq = "";
@@ -232,6 +233,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public string fmaBrkText = "";
         [HideInInspector] public bool fmaBrkBox;
         [HideInInspector] public bool fmaBaroIsMin;
+        [HideInInspector] public bool fmaAthrActive;
 
         [HideInInspector] public string ilsIdent = "";
         [HideInInspector] public string ilsFreq = "";
@@ -252,6 +254,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private float _col1BoxTimer;
         private float _col2BoxTimer;
         private float _col3BoxTimer;
+        private int _lastIlsFreqKhz = int.MinValue;
+        private int _lastIlsDmeTenths = int.MinValue;
+        private string _cachedIlsFreq = "";
+        private string _cachedIlsDme = "";
 
         private AvionicsBusBoolDataIds _fdOnId;
         private AvionicsBusBoolDataIds _lsOnId;
@@ -411,8 +417,32 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             ilsIdent = _ReadString(AvionicsBusStringDataIds.V32NN_Infrequent_MMR_1_Identity);
             ilsFreqKhz = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveFrequencyKhz);
             ilsDmeNm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_DmeDistanceNm);
-            ilsFreq = "";
-            ilsDme = "";
+            if (ilsFreqKhz != _lastIlsFreqKhz)
+            {
+                _lastIlsFreqKhz = ilsFreqKhz;
+                if (ilsFreqKhz > 0)
+                {
+                    int mhz = ilsFreqKhz / 1000;
+                    int khz2 = (ilsFreqKhz % 1000) / 10;
+                    _cachedIlsFreq = khz2 < 10 ? mhz.ToString() + ".0" + khz2.ToString() : mhz.ToString() + "." + khz2.ToString();
+                }
+                else _cachedIlsFreq = "";
+            }
+            ilsFreq = _cachedIlsFreq;
+
+            int dmeTenths = ilsDmeValid ? Mathf.RoundToInt(Mathf.Max(0f, ilsDmeNm) * 10f) : -1;
+            if (dmeTenths != _lastIlsDmeTenths)
+            {
+                _lastIlsDmeTenths = dmeTenths;
+                if (dmeTenths >= 0)
+                {
+                    int whole = dmeTenths / 10;
+                    int frac = dmeTenths % 10;
+                    _cachedIlsDme = whole.ToString() + "." + frac.ToString() + " NM";
+                }
+                else _cachedIlsDme = "";
+            }
+            ilsDme = _cachedIlsDme;
 
             trkFpaMode = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
             fpvPitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg);
@@ -430,6 +460,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             sidestickY = Mathf.Clamp(pilotIn.x, -1f, 1f);
 
             int alignState = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_ADIRS_AlignmentState);
+            // TODO: remove || true once ADIRU alignment publisher is wired
             bool irOk = alignState >= 2 || true;
             attValid = !selfTestActive && irOk;
             spdValid = !selfTestActive;
@@ -490,7 +521,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 else if (slot == ThrottleLevelerSlot.FlexMct)
                 {
                     fmaCol1Row1 = "MAN";
-                    fmaCol1Row2 = "FLX +58";
+                    // TODO: replace hardcoded FLEX temp +58 with MCDU/PERF TO value
+                    fmaCol1Row2 = "<color=#FFFFFF>FLX</color> <color=#00FFFF>+58</color>";
                     fmaCol1FlexBox = true;
                 }
             }
@@ -536,7 +568,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             else fmaCol5Row1 = "";
 
             fmaCol5Row2 = fdActive ? (isRightSide ? "2FD-" : "1FD2") : "";
-            fmaCol5Row3 = athrActive ? "A/THR" : (athrArmed ? "A/THR" : "");
+            fmaCol5Row3 = (athrActive || athrArmed) ? "A/THR" : "";
+            fmaAthrActive = athrActive;
 
             fmaCol1Box = !fmaCol1FlexBox && _col1BoxTimer > 0f && fmaCol1Row1.Length > 0;
             fmaCol2Box = !fmaCommonMode && _col2BoxTimer > 0f && fmaCol2Row1.Length > 0;
@@ -712,6 +745,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fmaBrkText = testFmaBrkText;
             fmaBrkBox = testFmaBrkBox;
             fmaBaroIsMin = testFmaBaroIsMin;
+            fmaAthrActive = testFmaAthrActive;
 
             ilsIdent = testIlsIdent;
             ilsFreq = testIlsFreq;
