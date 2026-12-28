@@ -33,6 +33,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
         /// 打包后的同步数据：bit0 FD、bit1 LS、bit2-4 filter、bit5-7 page、bit8-10 range、bit11-12 VOR/ADF。
         /// </summary>
         [NonSerialized] [UdonSynced] private ushort _data;
+        [NonSerialized] [UdonSynced] private int _baroQnhHpa;
+
+        private const int DefaultQnhHpa = 1013;
+        private const int MinQnhHpa = 745;
+        private const int MaxQnhHpa = 1100;
 
         // 本侧对应的 bus id，在 _OnAvionicsBusStart() 里按 isRightEfis 解析一次
         private AvionicsBusByteDataIds _filterId;
@@ -41,6 +46,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
         private AvionicsBusByteDataIds _vorAdfId;
         private AvionicsBusBoolDataIds _flightDirectorId;
         private AvionicsBusBoolDataIds _landingSystemId;
+        private AvionicsBusIntDataIds _baroQnhHpaId;
+        private AvionicsBusBoolDataIds _baroIsStdId;
+        private AvionicsBusBoolDataIds _baroIsInHgId;
+        private AvionicsBusBoolDataIds _metricAltOnId;
+
+        private bool _isBusReady;
+        private bool _hasPendingDeserialization;
 
         // 正在把远端数据写回 bus 时置位，避免自己的订阅回调又把同样的值同步出去
         private bool _isApplyingSyncedData;
@@ -49,6 +61,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
 
         protected override void _OnAvionicsBusPostStart()
         {
+            _isBusReady = true;
             _ResolveDataIds();
 
             // 六项全部指向同一个回调：任一项变化就重新打包整份状态（读的都是本地数组，开销可忽略）
@@ -58,6 +71,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
             _SubscribeByte(_vorAdfId, nameof(_OnEfisControlsChanged));
             _SubscribeBool(_flightDirectorId, nameof(_OnEfisControlsChanged));
             _SubscribeBool(_landingSystemId, nameof(_OnEfisControlsChanged));
+            _SubscribeInt(_baroQnhHpaId, nameof(_OnEfisControlsChanged));
+            _SubscribeBool(_baroIsStdId, nameof(_OnEfisControlsChanged));
+            _SubscribeBool(_baroIsInHgId, nameof(_OnEfisControlsChanged));
+            _SubscribeBool(_metricAltOnId, nameof(_OnEfisControlsChanged));
+
+            if (_hasPendingDeserialization)
+            {
+                _hasPendingDeserialization = false;
+                _ApplySyncedDataToBus();
+            }
+            else
+            {
+                _data = _PackFromBus();
+                _baroQnhHpa = _ReadBaroQnhHpaFromBus();
+            }
         }
 
         #endregion
@@ -72,16 +100,24 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
 
             // 和已同步的值一致就什么都不做：既不抢所有权也不发同步请求
             ushort packed = _PackFromBus();
-            if (packed == _data) return;
+            int qnh = _ReadBaroQnhHpaFromBus();
+            if (packed == _data && qnh == _baroQnhHpa) return;
 
             EnsureOwnership();
 
             _data = packed;
+            _baroQnhHpa = qnh;
             RequestSerialization();
         }
 
         public override void OnDeserialization()
         {
+            if (!_isBusReady)
+            {
+                _hasPendingDeserialization = true;
+                return;
+            }
+
             _ApplySyncedDataToBus();
         }
 
@@ -106,6 +142,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
 
                 _flightDirectorId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn;
                 _landingSystemId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_LandingSystemOn;
+
+                _baroQnhHpaId = AvionicsBusIntDataIds.V32NN_Infrequent_EFIS_Right_Sync_BaroQnhHpa;
+                _baroIsStdId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_BaroIsStd;
+                _baroIsInHgId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_BaroIsInHg;
+                _metricAltOnId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_MetricAltOn;
             }
             else
             {
@@ -116,7 +157,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
 
                 _flightDirectorId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn;
                 _landingSystemId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_LandingSystemOn;
+
+                _baroQnhHpaId = AvionicsBusIntDataIds.V32NN_Infrequent_EFIS_Left_Sync_BaroQnhHpa;
+                _baroIsStdId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_BaroIsStd;
+                _baroIsInHgId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_BaroIsInHg;
+                _metricAltOnId = AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_MetricAltOn;
             }
+        }
+
+        private int _ReadBaroQnhHpaFromBus()
+        {
+            int raw = _ReadInt(_baroQnhHpaId);
+            return raw > 0 ? Mathf.Clamp(raw, MinQnhHpa, MaxQnhHpa) : DefaultQnhHpa;
         }
 
         private ushort _PackFromBus()
@@ -134,14 +186,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
                 (NavigationDisplayFilter)_ReadByte(_filterId),
                 (NavigationDisplayPage)_ReadByte(_pageId),
                 (NavigationDisplayRange)_ReadByte(_rangeId),
-                (NavigationDisplayVorAdfSelector)_ReadByte(_vorAdfId));
+                (NavigationDisplayVorAdfSelector)_ReadByte(_vorAdfId),
+                _ReadBool(_baroIsStdId),
+                _ReadBool(_baroIsInHgId),
+                _ReadBool(_metricAltOnId));
         }
 
         private void _ApplySyncedDataToBus()
         {
-            Unpack(_data, out var flags, out var filter, out var page, out var range, out var vorAdf);
+            Unpack(_data, out var flags, out var filter, out var page, out var range, out var vorAdf,
+                out var baroIsStd, out var baroIsInHg, out var metricAltOn);
 
             var flagsBits = (int)flags;
+            var qnh = _baroQnhHpa > 0 ? Mathf.Clamp(_baroQnhHpa, MinQnhHpa, MaxQnhHpa) : DefaultQnhHpa;
 
             _isApplyingSyncedData = true;
 
@@ -154,6 +211,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
             _WriteAndNotifyByte(_pageId, Convert.ToByte(page));
             _WriteAndNotifyByte(_rangeId, Convert.ToByte(range));
             _WriteAndNotifyByte(_vorAdfId, Convert.ToByte(vorAdf));
+            _WriteAndNotifyInt(_baroQnhHpaId, qnh);
+            _WriteAndNotifyBool(_baroIsStdId, baroIsStd);
+            _WriteAndNotifyBool(_baroIsInHgId, baroIsInHg);
+            _WriteAndNotifyBool(_metricAltOnId, metricAltOn);
 
             _isApplyingSyncedData = false;
         }
@@ -164,13 +225,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
         private const int PageShift = 5;
         private const int RangeShift = 8;
         private const int VorAdfShift = 11;
+        private const int BaroIsStdBit = 1 << 13;
+        private const int BaroIsInHgBit = 1 << 14;
+        private const int MetricAltOnBit = 1 << 15;
 
         private static ushort Pack(
             FlightDirectorLandingSystemFlags flags,
             NavigationDisplayFilter filter,
             NavigationDisplayPage page,
             NavigationDisplayRange range,
-            NavigationDisplayVorAdfSelector vorAdf)
+            NavigationDisplayVorAdfSelector vorAdf,
+            bool baroIsStd,
+            bool baroIsInHg,
+            bool metricAltOn)
         {
             var flagsBits = 0;
             var flagsValue = (int)flags;
@@ -180,6 +247,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
 
             if ((flagsValue & (int)FlightDirectorLandingSystemFlags.LandingSystemOn) != 0)
                 flagsBits |= 1 << 1;
+
+            if (baroIsStd)
+                flagsBits |= BaroIsStdBit;
+
+            if (baroIsInHg)
+                flagsBits |= BaroIsInHgBit;
+
+            if (metricAltOn)
+                flagsBits |= MetricAltOnBit;
 
             return Convert.ToUInt16(
                 flagsBits |
@@ -196,7 +272,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
             out NavigationDisplayFilter filter,
             out NavigationDisplayPage page,
             out NavigationDisplayRange range,
-            out NavigationDisplayVorAdfSelector vorAdf)
+            out NavigationDisplayVorAdfSelector vorAdf,
+            out bool baroIsStd,
+            out bool baroIsInHg,
+            out bool metricAltOn)
         {
             var flagsBits = 0;
             var temp = Convert.ToInt32(packed);
@@ -213,6 +292,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
             page = (NavigationDisplayPage)((temp >> PageShift) & 0b111);
             range = (NavigationDisplayRange)((temp >> RangeShift) & 0b111);
             vorAdf = (NavigationDisplayVorAdfSelector)((temp >> VorAdfShift) & 0b11);
+            baroIsStd = (temp & BaroIsStdBit) != 0;
+            baroIsInHg = (temp & BaroIsInHgBit) != 0;
+            metricAltOn = (temp & MetricAltOnBit) != 0;
         }
     }
 }
