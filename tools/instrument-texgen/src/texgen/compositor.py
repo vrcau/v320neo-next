@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from texgen.compare import compute_metrics, make_roi_contact_sheet, make_three_panel
 from texgen.fonts import load_font
 from texgen.postprocess import parse_hex_color
 
@@ -1376,6 +1378,8 @@ def run_qa_composites(
     outputs: list[Path] = []
     is_pfd = str(spec.get("id", "")).lower() == "pfd"
     scenarios = spec.get("qaScenarios", [])
+    rois = spec.get("qaRois", [])
+    report_entries: list[dict] = []
     for sc in scenarios:
         name = sc["name"]
         if is_pfd:
@@ -1393,17 +1397,30 @@ def run_qa_composites(
                 ref_img = Image.open(ref_path).convert("RGBA").resize(comp.size, Image.Resampling.LANCZOS)
                 ref_rgb = np.asarray(ref_img.convert("RGB"), dtype=np.int16)
                 comp_rgb = np.asarray(comp.convert("RGB"), dtype=np.int16)
-                diff = np.clip(np.abs(ref_rgb - comp_rgb) * 2, 0, 255).astype(np.uint8)
-                diff_img = Image.fromarray(diff, mode="RGB")
+                m = compute_metrics(ref_rgb, comp_rgb, diff_threshold=12)
 
-                w, h = comp.size
-                sheet = Image.new("RGB", (w * 3, h), (16, 16, 16))
-                sheet.paste(ref_img.convert("RGB"), (0, 0))
-                sheet.paste(comp.convert("RGB"), (w, 0))
-                sheet.paste(diff_img, (w * 2, 0))
+                sheet = make_three_panel(ref_img, comp, diff_gain=2)
                 out_cmp = qa_out / f"qa_compare_{name}.png"
                 sheet.save(out_cmp)
                 outputs.append(out_cmp)
+
+                roi_metrics: list[dict] = []
+                if isinstance(rois, list) and rois:
+                    roi_sheet, roi_metrics = make_roi_contact_sheet(ref_img, comp, rois, zoom=2, diff_gain=4)
+                    out_roi = qa_out / f"qa_roi_{name}.png"
+                    roi_sheet.save(out_roi)
+                    outputs.append(out_roi)
+
+                report_entries.append({"name": name, "refFile": str(ref_file), **m, "rois": roi_metrics})
+                print(f"[texgen qa] {name:24s} MAE={m['mae']:5.2f}  max={int(m['maxError']):3d}  >12={m['pctOverThreshold']:5.2f}%")
+
+    if report_entries:
+        report_path = qa_out / "qa_offline_report.json"
+        report_path.write_text(
+            json.dumps({"instrument": str(spec.get("instrument", "")), "scenarios": report_entries}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        outputs.append(report_path)
 
     if is_pfd:
         outputs.extend(_write_pfd_dark_sheets(textures, qa_out))

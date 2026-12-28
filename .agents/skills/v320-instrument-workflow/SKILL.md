@@ -5,23 +5,36 @@ description: Orchestrates the clean-room, contract-driven A320neo cockpit instru
 
 # V320neo-Next Instrument Pipeline Skill
 
-A repeatable, clean-room 4-stage workflow for shipping VRChat-ready cockpit instruments built on **UGUI (C2 Dual-Canvas) + Reusable HLSL Shaders + On-Demand `Camera -> RenderTexture`**.
+A repeatable, clean-room workflow for shipping VRChat-ready cockpit instruments built on **UGUI (C2 Dual-Canvas) + Reusable HLSL Shaders + On-Demand `Camera -> RenderTexture`**.
 
 ## Pipeline Architecture
 
-Each stage runs in a **fresh, isolated sub-agent** that communicates strictly through disk contracts—preventing context pollution and keeping reference tooling completely decoupled from Unity code.
+Each stage runs in a **fresh, isolated sub-agent** that communicates strictly through disk contracts—catching visual mismatches in fast Python **before** touching Unity and blocking guesswork on avionics logic via a mandatory FCOM + bus publisher contract.
 
 ```text
-[ref-sampler] ──> .local/ref/<du>/*.png + specs/<du>.spec.json
+[Stage 1: ref-sampler]
+   ──> .local/ref/<du>/*.png (3-tier: Normal + Max/Extreme + Coupled) + specs/<du>.spec.json
       │
       ▼
-[texgen-builder] ──> Textures/*.png + <Du>TextureMetrics.cs + .local/contracts/<du>/*_{import_manifest,layout}.json + .local/qa/<du>/*.png
+[Stage 2: texgen-builder]
+   ──> Textures/*.png + <Du>TextureMetrics.cs + .local/contracts/<du>/*_{import_manifest,layout}.json
+       + .local/qa/<du>/{qa_compare_*,qa_roi_*,qa_offline_report.json}
       │
       ▼
-[unity-implementer] ──> Shaders + Prefab + <Du>DataAdapter.cs + <Du>Controller.cs + .local/qa/unity_<du>/*.png
+[Stage 2.5: visual-qa-auditor] (READ-ONLY — Texgen vs Ref; ANY mismatch = BLOCKER)
+   ──> [Optional Human Checkpoint] (confirm textures/layout before entering Unity)
       │
       ▼
-[visual-qa-auditor] (READ-ONLY) ──> Audit report (clean-room, UdonSharp/C2, no temp files/menus, visual QA)
+[Pre-Stage 3: behavior_contract.md] (.local/contracts/<du>/behavior_contract.md)
+   ──> FCOM page citations + grep audit of every AvionicsBus / legacy publisher (units, scale, signs)
+      │
+      ▼
+[Stage 3: unity-implementer]
+   ──> Shaders + Prefab (driven by <du>_layout.json) + <Du>DataAdapter.cs + <Du>Controller.cs
+       + .local/qa/unity_<du>/*.png + `uv run texgen compare` + Multi-Frame Temporal Assertions
+      │
+      ▼
+[Stage 4: visual-qa-auditor] (READ-ONLY — Unity RT vs Stage 2 + Ref; ANY mismatch = BLOCKER)
 ```
 
 ## Privacy, Clean-Room & Unity Hygiene Rules
@@ -32,29 +45,43 @@ Each stage runs in a **fresh, isolated sub-agent** that communicates strictly th
 4. **Never leave temporary scripts or intermediate build files inside Unity (`src/Packages/...`)**: no prefab-builder scripts, RT QA capture scripts, manifest postprocessors, `*_import_manifest.json`, or `*_layout.json` may remain in the Unity package.
 5. **Never add ad-hoc `[MenuItem(...)]` menus** to the Unity Editor menu bar (e.g., do not create top-level menus like `V320neo/...`). Run one-off texture import, prefab assembly, and RT QA capture through Unity MCP `script_eval` (evaluating inline C# or temporary files under session scratch / `.local/`).
 
+## Sub-Agent Lifecycle & Token Hygiene
+
+- **Isolate stages**: start a fresh sub-agent per stage; pass only disk paths, never long narrative transcripts.
+- **Prevent snowballing context**: if a worker reaches **2 fix rounds**, stop reusing it and spawn a **fresh short-lived worker** briefed only with `git diff` + the exact remaining checklist.
+- **Skip delegation overhead for tiny edits**: changes touching `≤ 2 files` and `< 30 lines` (single-line shader guard, typo, threshold tweak) should be applied directly in the main session.
+- **Prefer 2× ROI contact sheets** (`texgen compare` → `roi_<name>.png`) over reading dozens of full-size PNGs to lower visual token cost while catching `1 px` alignment, font, stroke, and Z-order errors.
+
 ## Orchestrator Runbook (Fresh Session)
 
 1. Read [references/subagent-prompts.md](references/subagent-prompts.md), [references/contracts-schema.md](references/contracts-schema.md), and [references/unity-constraints.md](references/unity-constraints.md).
 2. Confirm the git branch follows `AGENT.md` (`One patch one branch`, `One step one commit`).
 3. For the target display unit `<du>` (e.g., `isis`, `pfd`, `nd`, `ewd`, `sd`):
-   - **Stage 1 — `ref-sampler`** (`EnableWriteTools: true`): Skip if reference PNGs and `specs/<du>.spec.json` already exist. Otherwise define and invoke `ref-sampler` to gather scenario PNGs into `.local/ref/<du>/` and measure logical `512×512` geometry into a draft spec.
-   - **Stage 2 — `texgen-builder`** (`EnableWriteTools: true`): Define and invoke `texgen-builder` to finalize `tools/instrument-texgen/specs/<du>.spec.json`, run `uv run texgen build`, visually inspect side-by-side offline QA images in `.local/qa/<du>/`, and iterate until spacing, proportions, and typography match.
-   - **Stage 3 — `unity-implementer`** (`EnableWriteTools: true`): Define and invoke `unity-implementer` to wire shaders, configure texture import settings from `.local/contracts/<du>/<du>_import_manifest.json` (dynamically setting `maxTextureSize` to cover any texture `> 2048 px`), build the C2 dual-Canvas prefab from `.local/contracts/<du>/<du>_layout.json`, implement `<Du>DataAdapter` and `<Du>Controller : AbstractDisplayUnit`, and capture the mandatory **2-tier Unity RT QA suite** — executing import/build/QA strictly via Unity MCP `script_eval` without leaving temporary scripts, ad-hoc `[MenuItem]` menus, or intermediate JSON files in the Unity package.
-   - **Stage 4 — `visual-qa-auditor`** (`EnableWriteTools: false` — strictly read-only): Define and invoke `visual-qa-auditor` to verify clean-room hygiene, UdonSharp/C2 constraints, and side-by-side visual fidelity across **every** Unity RT capture (normal + `selftest_init` + extreme/failure envelope) against reference screenshots.
+   - **Stage 1 — `ref-sampler`** (`EnableWriteTools: true`): Skip if reference PNGs and `specs/<du>.spec.json` already cover all 3 tiers. Otherwise gather the **3-tier sampling matrix** (Normal + True Max/Extreme + Coupled Dynamic states) into `.local/ref/<du>/` and measure logical `512×512` geometry into a draft spec.
+   - **Stage 2 — `texgen-builder`** (`EnableWriteTools: true`): Finalize `tools/instrument-texgen/specs/<du>.spec.json` with **exact state-value parity** against every reference PNG (never use placeholder data in comparisons), populate `qaRois` and `qaColorProbes`, emit styling metadata + `palette` into `<du>_layout.json`, and run `uv run texgen build`.
+   - **Stage 2.5 — `visual-qa-auditor` (Texgen Gate)** (`EnableWriteTools: false`): Run immediately after Stage 2 (before Unity). Audit `qa_compare_*.png`, `qa_roi_*.png`, and `qa_offline_report.json`. **Any mismatch vs reference (position, size, font, alignment, stroke/shadow, color, Z-order) is a `BLOCKER`.** Iterate in Python until `GO`, then pause for **human texture sign-off** when requested for complex DUs.
+   - **Pre-Stage 3 — Behavior & Bus Contract**: Before writing `<Du>DataAdapter.cs` or `<Du>Controller.cs`, author `.local/contracts/<du>/behavior_contract.md` (see [contracts-schema.md](references/contracts-schema.md)):
+     - Cite `fcom.cmd` pages for every display, hiding, flashing, color, timer, and formatting rule (flagging potential CEO vs NEO differences).
+     - `grep` the **publisher / writer source** of every `AvionicsBus*DataId` and legacy dependency used; record exact units, multipliers, signs, and edge-case semantics (e.g., ground vs airborne, armed vs active). **Never infer semantics from enum names.**
+   - **Stage 3 — `unity-implementer`** (`EnableWriteTools: true`): Wire shaders (guarding DU-specific code on shared shaders), configure texture import settings from `.local/contracts/<du>/<du>_import_manifest.json` (dynamically setting `maxTextureSize` for any texture `> 2048 px`), build the C2 dual-Canvas prefab directly from `.local/contracts/<du>/<du>_layout.json` as single source of truth, implement `<Du>DataAdapter` and `<Du>Controller : AbstractDisplayUnit`, run the **2-tier + coupled Unity RT QA capture + multi-frame temporal assertions** via `script_eval`, and execute `uv run texgen compare` (`Unity RT vs Stage 2`) with `--mae-threshold 5.0 --fail-on-threshold`.
+   - **Stage 4 — `visual-qa-auditor` (Unity Gate)** (`EnableWriteTools: false` — strictly read-only): Verify clean-room hygiene, UdonSharp/C2 constraints, `behavior_contract.md` coverage, temporal assertion results, `qa_report.json` MAE/color probes, and side-by-side fidelity (`compare_*.png` + `roi_*.png`) across **every** capture. **Any deviation from approved Stage 2 / reference is a `BLOCKER`.**
 4. Commit each stage cleanly (`One step one commit`).
 
-## Mandatory 2-Tier Visual QA Capture Matrix
+## Mandatory 3-Tier Visual QA Capture Matrix & Temporal Assertions
 
-Every instrument implementation MUST capture and visually audit both tiers before earning a `GO` verdict:
+Every instrument implementation MUST capture, compare via `uv run texgen compare`, and audit all three tiers plus temporal assertions before earning a `GO` verdict:
 
-1. **Normal Suite**: `cruise`, `ils_approach` (or primary active mode), `ground_gate`, `takeoff`, and **`selftest_init`** (must match exact reference layout: which elements hide, box fill vs text colors, countdown formatting, preserved baro/status readouts).
-2. **Extreme & Failure Envelope Suite**:
-   - Excessive pitch (e.g., `±42°` showing red hollow chevrons/arrows)
-   - Extreme bank (e.g., `±85°` verifying full-width pitch ladder isn't clipped outside roll-index zone)
+1. **Normal Suite**: `cruise`, `ils_approach` (or primary active mode), `ground_gate`, `takeoff`, and **`selftest_init`** (exact hidden elements, box fill vs text colors, countdown formatting, preserved baro/status readouts).
+2. **True Max / Extreme & Failure Envelope Suite**:
+   - **Maximum permitted attitudes** (not merely "large"): e.g., pitch `±80°` (all red chevrons/triangles) and bank `±67°` / `±85°` (unclipped ladder outside roll-index zone)
+   - Full-travel pilot/control inputs hitting exact bracket corner vertices (e.g., sidestick `(±1, ±1)`)
    - Negative altitude / boundary values (e.g., `-460 ft` showing white `NEG` badge + symmetric below-zero labels)
    - Max altitude & overspeed (e.g., `49,980 ft`, `540 kt` with full tape headroom)
    - Full-scale guidance deflection peg (e.g., LS `±4° LOC`, `±2° G/S` switching to half-diamonds)
-   - Individual sensor failure flags (`ATT` / `SPD` / `ALT` / `M` / `LOC` / `G/S`), attitude reset (`ATT 10s`), and `cold_dark` (`!isPowered`)
+   - Individual sensor failure flags (`ATT` / `SPD` / `ALT` / `M` / `LOC` / `G/S` receiver fail vs no-signal), attitude reset (`ATT 10s`), and `cold_dark` (`!isPowered`)
+3. **High-Risk Coupled Dynamic States & Multi-Frame Temporal Assertions**:
+   - Coupled visuals: e.g., **pitch-up + low RA** (ground cap anchored to horizon), **banked + pitched** (ladder clipping check), **target on-scale near center readout window** (tick visibility + Z-order), **multi-line nav/ILS+DME** (margin/no clipping), **common FMA mode** (hidden divider), **active/armed transitions** (`V/S`, `FPA +0.0°`, `MAN TOGA`, active AutoBrake, `V1` + `VR`).
+   - **Multi-frame C# assertions** inside `.local/` QA script (no manual Play Mode guessing): e.g., ticking `11 s` confirms mode-change FMA boxes auto-expire; changing `V/S`/`FPA` numeric target does NOT re-trigger the 10 s box; sweeping altitude across a 500 ft multiple confirms label never pops before entering `Alt_BoxBg`; armed-only A/THR hides active thrust mode; `belowMda` vs `DH` triggers amber strictly per FCOM.
 
 ## Standard Asset Layout
 
@@ -79,4 +106,5 @@ All tile materials use `_MainTex` scale `(0.25, 0.25)`.
 
 Because all handoffs live on disk, a new session can start at any stage:
 - *"Resume `v320-instrument-workflow` for `pfd` starting at Stage 2 (`texgen-builder`)."*
-- *"Run `visual-qa-auditor` from `v320-instrument-workflow` on `isis`."*
+- *"Run `visual-qa-auditor` Stage 2.5 on `nd`."*
+- *"Run `visual-qa-auditor` Stage 4 on `isis`."*

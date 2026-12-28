@@ -30,6 +30,7 @@ def emit_layout_json(
     canvas_h: int,
     raw_layout: dict[str, dict],
     output_path: Path,
+    palette: dict[str, str] | None = None,
 ) -> None:
     """Convert top-left pixel rects to include Unity center-anchored RectTransform values."""
     elements: dict[str, dict] = {}
@@ -55,12 +56,14 @@ def emit_layout_json(
                 entry[extra_k] = extra_v
         elements[key] = entry
 
-    doc = {
+    doc: dict = {
         "instrument": instrument_name,
         "schemaVersion": 1,
         "canvas": {"width": canvas_w, "height": canvas_h},
-        "elements": elements,
     }
+    if palette is not None:
+        doc["palette"] = dict(palette)
+    doc["elements"] = elements
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 
