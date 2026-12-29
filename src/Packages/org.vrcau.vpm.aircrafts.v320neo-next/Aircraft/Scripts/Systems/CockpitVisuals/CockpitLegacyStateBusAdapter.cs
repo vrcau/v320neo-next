@@ -72,7 +72,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
             bool apuStarter = apuRunning && !apuStarted;
             bool apuAvail = apuStarted;
 
-            byte ecamPage = ecamDisplay != null ? (byte)ecamDisplay.CurrentPage : (byte)0;
+            byte ecamPage = ecamDisplay != null ? Convert.ToByte((int)ecamDisplay.CurrentPage) : (byte)0;
 
             int gearFlagsInt = 0;
             if (gearLeft != null)
@@ -90,7 +90,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
                 if (gearRight.inTransition) gearFlagsInt |= 32;
                 else if (Mathf.Approximately(gearRight.position, 1f)) gearFlagsInt |= 16;
             }
-            byte gearFlags = (byte)gearFlagsInt;
+            byte gearFlags = Convert.ToByte(gearFlagsInt);
 
             if (force || masterWarn != _lastMasterWarn)
             {
