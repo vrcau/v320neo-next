@@ -42,6 +42,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
         private SerializedProperty _overrideHighlightMesh;
         private SerializedProperty _followTargetTransform;
         private SerializedProperty _syncDynamicCollider;
+        private SerializedProperty _dynamicFollowTarget;
         private SerializedProperty _disableSourceCollider;
         private SerializedProperty _vrDragAxis;
 
@@ -79,6 +80,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             _overrideHighlightMesh = serializedObject.FindProperty("overrideHighlightMesh");
             _followTargetTransform = serializedObject.FindProperty("followTargetTransform");
             _syncDynamicCollider = serializedObject.FindProperty("syncDynamicCollider");
+            _dynamicFollowTarget = serializedObject.FindProperty("dynamicFollowTarget");
             _disableSourceCollider = serializedObject.FindProperty("disableSourceCollider");
             _vrDragAxis = serializedObject.FindProperty("vrDragAxis");
         }
@@ -136,6 +138,10 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             EditorGUILayout.PropertyField(_overrideHighlightMesh);
             EditorGUILayout.PropertyField(_followTargetTransform);
             EditorGUILayout.PropertyField(_syncDynamicCollider);
+            if (_syncDynamicCollider.boolValue)
+            {
+                EditorGUILayout.PropertyField(_dynamicFollowTarget);
+            }
             EditorGUILayout.PropertyField(_disableSourceCollider);
 
             if (kind == CockpitControlKind.AxisLever)

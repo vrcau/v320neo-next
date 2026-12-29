@@ -59,6 +59,8 @@ namespace VAU.V320NeoNext.CockpitInteraction.EditorOnly
         [Tooltip("Enable only for controls whose Collider moves significantly at runtime (e.g. Flaps/Speedbrake/Thrust levers).")]
         public bool syncDynamicCollider;
 
+        public Transform dynamicFollowTarget;
+
         [Tooltip("Disable source Collider at build time so it adds zero physics cost to the moving aircraft Rigidbody.")]
         public bool disableSourceCollider = true;
 

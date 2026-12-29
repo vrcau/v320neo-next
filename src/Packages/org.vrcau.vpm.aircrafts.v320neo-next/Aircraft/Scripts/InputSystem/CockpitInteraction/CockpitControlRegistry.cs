@@ -29,6 +29,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [HideInInspector] public Collider[] proxyColliders;
         [HideInInspector] public int[] dynamicControlIndices;
         [HideInInspector] public Transform[] dynamicSourceTransforms;
+        [HideInInspector] public Vector3[] dynamicSourceLocalPositions;
+        [HideInInspector] public Quaternion[] dynamicSourceLocalRotations;
         [HideInInspector] public Transform[] dynamicProxyTransforms;
         [HideInInspector] public Vector3[] vrDragAxesLocal;
 
@@ -165,14 +167,25 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
 
             Quaternion invRootRot = Quaternion.Inverse(cockpitInteractionRoot.rotation);
             int len = dynamicControlIndices.Length;
+            bool hasLocalOffsets = dynamicSourceLocalPositions != null && dynamicSourceLocalRotations != null;
             for (int i = 0; i < len; i++)
             {
                 Transform src = dynamicSourceTransforms[i];
                 Transform dst = dynamicProxyTransforms[i];
                 if (src == null || dst == null) continue;
 
-                dst.localPosition = cockpitInteractionRoot.InverseTransformPoint(src.position);
-                dst.localRotation = invRootRot * src.rotation;
+                if (hasLocalOffsets && i < dynamicSourceLocalPositions.Length && i < dynamicSourceLocalRotations.Length)
+                {
+                    Vector3 worldPos = src.TransformPoint(dynamicSourceLocalPositions[i]);
+                    Quaternion worldRot = src.rotation * dynamicSourceLocalRotations[i];
+                    dst.localPosition = cockpitInteractionRoot.InverseTransformPoint(worldPos);
+                    dst.localRotation = invRootRot * worldRot;
+                }
+                else
+                {
+                    dst.localPosition = cockpitInteractionRoot.InverseTransformPoint(src.position);
+                    dst.localRotation = invRootRot * src.rotation;
+                }
             }
         }
 
@@ -314,7 +327,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
                     if (handlers != null && handlers[index] != null)
                     {
                         handlers[index]._OnControlAction(handlerControlIds[index], action, value);
-                        executed = action != CockpitControlActions.PrimaryRelease;
+                        executed = action != CockpitControlActions.PrimaryRelease && action != CockpitControlActions.SetAxisDelta;
                     }
                     break;
                 case CockpitBindingModes.LegacyEvents:

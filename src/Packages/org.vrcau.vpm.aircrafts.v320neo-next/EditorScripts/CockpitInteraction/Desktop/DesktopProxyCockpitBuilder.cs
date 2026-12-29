@@ -261,6 +261,8 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             var proxyColliders = new Collider[count];
             var dynamicIndices = new List<int>();
             var dynamicSources = new List<Transform>();
+            var dynamicSourceLocalPositions = new List<Vector3>();
+            var dynamicSourceLocalRotations = new List<Quaternion>();
             var dynamicProxies = new List<Transform>();
 
             for (int i = 0; i < count; i++)
@@ -354,8 +356,13 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
 
                 if (control.syncDynamicCollider && dstCol != null)
                 {
+                    Transform followSrc = control.dynamicFollowTarget != null
+                        ? control.dynamicFollowTarget
+                        : (control.overrideHighlightMesh != null ? control.overrideHighlightMesh.transform : control.transform);
                     dynamicIndices.Add(i);
-                    dynamicSources.Add(control.transform);
+                    dynamicSources.Add(followSrc);
+                    dynamicSourceLocalPositions.Add(followSrc.InverseTransformPoint(control.transform.position));
+                    dynamicSourceLocalRotations.Add(Quaternion.Inverse(followSrc.rotation) * control.transform.rotation);
                     dynamicProxies.Add(dstCol.transform);
                 }
 
@@ -466,6 +473,8 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             registry.proxyColliders = proxyColliders;
             registry.dynamicControlIndices = dynamicIndices.ToArray();
             registry.dynamicSourceTransforms = dynamicSources.ToArray();
+            registry.dynamicSourceLocalPositions = dynamicSourceLocalPositions.ToArray();
+            registry.dynamicSourceLocalRotations = dynamicSourceLocalRotations.ToArray();
             registry.dynamicProxyTransforms = dynamicProxies.ToArray();
             registry.vrDragAxesLocal = vrDragAxesLocal;
 
