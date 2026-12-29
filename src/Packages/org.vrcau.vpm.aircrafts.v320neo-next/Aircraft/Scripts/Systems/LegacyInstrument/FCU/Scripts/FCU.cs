@@ -264,7 +264,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             if (!_isBusReady) return;
 
             var latActive = (AutoFlightLateralMode)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_LateralActiveMode));
-            if (latActive == AutoFlightLateralMode.Land || latActive == AutoFlightLateralMode.RollOut)
+            if (latActive == AutoFlightLateralMode.Land ||
+                latActive == AutoFlightLateralMode.Flare ||
+                latActive == AutoFlightLateralMode.RollOut)
             {
                 return;
             }

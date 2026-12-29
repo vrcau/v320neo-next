@@ -2,6 +2,7 @@
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
 using VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubLaw;
 using VRC.SDK3.Components;
 
@@ -207,7 +208,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                 _hasClearedFlareArmAltitude = true;
             }
 
-            var shouldEnterFlare = aircraftOnGround || (radioAltitude <= flareEnterRaFt && _hasClearedFlareArmAltitude);
+            var isApEngaged = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoPilot_Engaged);
+            var vertMode = (AutoFlightVerticalMode)Convert.ToInt32(
+                _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode));
+            var suppressFlareForApAutoland = !aircraftOnGround && isApEngaged &&
+                                             (vertMode == AutoFlightVerticalMode.Land ||
+                                              vertMode == AutoFlightVerticalMode.Flare);
+
+            var shouldEnterFlare = aircraftOnGround ||
+                                   (!suppressFlareForApAutoland &&
+                                    radioAltitude <= flareEnterRaFt &&
+                                    _hasClearedFlareArmAltitude);
 
             switch (_pitchLawCurrentState)
             {
@@ -272,6 +283,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     if (shouldEnterHighAoAProtection)
                     {
                         RequestStateTransition(PitchLawState.HighAoA, 1);
+                        break;
+                    }
+
+                    if (suppressFlareForApAutoland)
+                    {
+                        RequestStateTransition(PitchLawState.Flight, 0.5f);
                         break;
                     }
 

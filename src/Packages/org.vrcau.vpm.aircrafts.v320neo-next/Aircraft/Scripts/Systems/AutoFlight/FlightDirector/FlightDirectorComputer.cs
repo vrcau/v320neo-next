@@ -32,6 +32,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector
 
         private float _smoothedPitchErr;
         private float _smoothedRollErr;
+        private float _smoothedYawNorm;
         private float _lastRemoteUpdateTime;
 
         protected override void _OnAvionicsBusStart()
@@ -94,6 +95,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector
             var alpha = 1f - Mathf.Exp(-fdBarFilterSpeed * dt);
             _smoothedPitchErr = Mathf.Lerp(_smoothedPitchErr, rawPitchErr, alpha);
             _smoothedRollErr = Mathf.Lerp(_smoothedRollErr, rawRollErr, alpha);
+            var rawYawNorm = lateralGuidanceLaw.ComputeYawGuidanceNormalized(latMode);
+            _smoothedYawNorm = Mathf.Lerp(_smoothedYawNorm, rawYawNorm, alpha);
 
             var vertScale = Mathf.Max(isFpdBirdMode ? maxFpaDevDeg : maxPitchDevDeg, 1f);
             var rollScale = Mathf.Max(maxRollDevDeg, 1f);
@@ -110,7 +113,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollErrorDeg, _smoothedRollErr);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_PitchBarNormalized, fdPitchNorm);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollBarNormalized, fdRollNorm);
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized, 0.5f);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized, Mathf.Clamp(_smoothedYawNorm, -1f, 1f));
         }
 
         private void ResetOutputs()
@@ -125,6 +128,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector
 
             _smoothedPitchErr = 0f;
             _smoothedRollErr = 0f;
+            _smoothedYawNorm = 0f;
             _lastRemoteUpdateTime = Time.time;
 
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg, currPitchDeg);
@@ -134,7 +138,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollErrorDeg, 0f);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_PitchBarNormalized, 0.5f);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollBarNormalized, 0.5f);
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized, 0.5f);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized, 0f);
         }
     }
 }
