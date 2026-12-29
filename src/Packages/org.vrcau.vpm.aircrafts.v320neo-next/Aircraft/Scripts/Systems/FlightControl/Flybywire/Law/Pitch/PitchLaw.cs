@@ -11,6 +11,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
     public sealed class PitchLaw : AbstractAvionicsBusClient
     {
         private PitchRateLaw _pitchRateLaw;
+        private AutoPitchTrimLaw _autoPitchTrimLaw;
 
         private SubPitchLaw _flareSubPitchLaw;
         private NormalSubPitchLaw _normalSubPitchLaw;
@@ -34,6 +35,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         public void InitLaw()
         {
             _pitchRateLaw = GetComponentInChildren<PitchRateLaw>();
+            _autoPitchTrimLaw = GetComponentInChildren<AutoPitchTrimLaw>();
 
             _flareSubPitchLaw = GetComponentInChildren<FlareSubPitchLaw>();
             _normalSubPitchLaw = GetComponentInChildren<NormalSubPitchLaw>();
@@ -60,6 +62,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame = false;
 
             if (_pitchRateLaw != null) _pitchRateLaw.ResetLaw();
+            if (_autoPitchTrimLaw != null) _autoPitchTrimLaw.ResetLaw();
             if (_flareSubPitchLaw != null) _flareSubPitchLaw.ResetLaw();
             if (_normalSubPitchLaw != null) _normalSubPitchLaw.ResetLaw();
             if (_aoaSubPitchLaw != null) _aoaSubPitchLaw.ResetLaw();
@@ -97,6 +100,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                 targetPitchRate, pitchRateWeight, pilotPitchInput, out _lastPitchRateSaturation);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateTarget, targetPitchRate);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateOutput, outputFromPitchRateLaw);
+
+            if (_autoPitchTrimLaw != null)
+            {
+                _autoPitchTrimLaw.RunLaw(
+                    outputFromPitchRateLaw,
+                    pitchRateWeight,
+                    IsTargetPitchState(PitchLawState.Flight));
+            }
 
             var outputToSacc =
                 outputFromPitchRateLaw * pitchRateWeight +

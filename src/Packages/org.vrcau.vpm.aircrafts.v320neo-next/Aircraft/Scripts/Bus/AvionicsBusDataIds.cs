@@ -78,6 +78,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_FlyByWireDebug_NormalLawCurrentCStar,
         V32NN_Frequent_FlyByWireDebug_NormalLawIntegrator,
         V32NN_Frequent_FlyByWireDebug_PitchRateTarget,
+        V32NN_Frequent_FlyByWireDebug_AutoTrimFilteredElevator,
+        V32NN_Frequent_FlyByWireDebug_AutoTrimRateDegPerSec,
         
         V32NN_Frequent_FlyByWire_Internal_TargetRollRate,
 
@@ -250,6 +252,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
 
         V32NN_Infrequent_EFIS_Left_Sync_BaroQnhHpa,
         V32NN_Infrequent_EFIS_Right_Sync_BaroQnhHpa,
+
+        // ATA27. Flight Control / FlyByWire Debug
+        V32NN_Frequent_FlyByWireDebug_AutoTrimFreezeReason,
 
         Count
     }
