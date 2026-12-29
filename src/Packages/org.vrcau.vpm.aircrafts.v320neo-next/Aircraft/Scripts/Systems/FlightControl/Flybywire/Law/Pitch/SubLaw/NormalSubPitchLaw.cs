@@ -1,4 +1,5 @@
-﻿using UdonSharp;
+﻿using System;
+using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 
@@ -19,6 +20,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
         [Header("Attitude Protection")] public float maxPitchLimit = 25;
         public float maxPitchLimitFlapFull = 15;
         public float minPitchLimit = -15;
+
+        [NonSerialized] public bool IsHighSpeedProtectionActive;
 
         private float _cStarToPitchRateIntegrator;
         private float _cStarToPitchRateLastError;
@@ -57,6 +60,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
         {
             _cStarToPitchRateIntegrator = 0f;
             _cStarToPitchRateLastError = 0f;
+            IsHighSpeedProtectionActive = false;
         }
 
         protected override float LawUpdate(
@@ -129,7 +133,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch.SubL
             }
 
             // High Speed Protection
-            if (ias > vMax + 6)
+            var isHighSpeedProtectionActive = ias > vMax + 6;
+            IsHighSpeedProtectionActive = isHighSpeedProtectionActive;
+            if (isHighSpeedProtectionActive)
             {
                 // Max Speed vMax+16
                 var targetSpeed = vMax + pilotPitchInput * 10;
