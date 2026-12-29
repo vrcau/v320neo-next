@@ -92,6 +92,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public float testFdRollDeg = 0f;
         public float testFdPitchOffsetPx = 0f;
         public float testYawBarNorm = 0f;
+        public bool testShowFdPitchBar = true;
+        public bool testShowFdRollBar = true;
         public bool testShowYawBar = false;
         public bool testTrkFpaMode = false;
         public float testFpvPitchDeg = 0f;
@@ -208,6 +210,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public float fdRollDeg;
         [HideInInspector] public float fdPitchOffsetPx;
         [HideInInspector] public float yawBarNorm;
+        [HideInInspector] public bool showFdPitchBar;
+        [HideInInspector] public bool showFdRollBar;
         [HideInInspector] public bool showYawBar;
         [HideInInspector] public bool trkFpaMode;
         [HideInInspector] public float fpvPitchDeg;
@@ -552,6 +556,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fpdBankDeg = fdRollDeg;
             yawBarNorm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized);
             byte fdFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags);
+            showFdPitchBar = (fdFlags & FdCommandValidFlags.PitchBarValid) != 0;
+            showFdRollBar = (fdFlags & FdCommandValidFlags.RollBarValid) != 0;
             showYawBar = (fdFlags & FdCommandValidFlags.YawBarValid) != 0;
 
             Vector3 pilotIn = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_LocalPilotInput);
@@ -646,7 +652,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             gsCaptured = vertMode == (byte)AutoFlightVerticalMode.Gs ||
                          vertMode == (byte)AutoFlightVerticalMode.GsStar ||
                          vertMode == (byte)AutoFlightVerticalMode.Flare ||
-                         vertMode == (byte)AutoFlightVerticalMode.Land;
+                         vertMode == (byte)AutoFlightVerticalMode.Land ||
+                         vertMode == (byte)AutoFlightVerticalMode.RollOut;
 
             fmaCol1FlexBox = false;
             fmaFlexLeft = "";
@@ -737,12 +744,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 fmaCommonMode = true;
                 fmaCommonText = "LAND";
             }
-            else if (vertMode == (byte)AutoFlightVerticalMode.Flare)
+            else if (vertMode == (byte)AutoFlightVerticalMode.Flare || latMode == (byte)AutoFlightLateralMode.Flare)
             {
                 fmaCommonMode = true;
                 fmaCommonText = "FLARE";
             }
-            else if (latMode == (byte)AutoFlightLateralMode.RollOut)
+            else if (latMode == (byte)AutoFlightLateralMode.RollOut || vertMode == (byte)AutoFlightVerticalMode.RollOut)
             {
                 fmaCommonMode = true;
                 fmaCommonText = "ROLL OUT";
@@ -820,6 +827,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 case AutoFlightLateralMode.GaTrk: return "GA TRK";
                 case AutoFlightLateralMode.Land: return "LAND";
                 case AutoFlightLateralMode.RollOut: return "ROLL OUT";
+                case AutoFlightLateralMode.Flare: return "FLARE";
                 default: return "";
             }
         }
@@ -843,6 +851,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 case AutoFlightVerticalMode.Flare: return "FLARE";
                 case AutoFlightVerticalMode.Land: return "LAND";
                 case AutoFlightVerticalMode.AltGs: return "ALT G/S";
+                case AutoFlightVerticalMode.RollOut: return "ROLL OUT";
                 default: return "";
             }
         }
@@ -915,6 +924,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fdRollDeg = testFdRollDeg;
             fdPitchOffsetPx = testFdPitchOffsetPx;
             yawBarNorm = testYawBarNorm;
+            showFdPitchBar = testShowFdPitchBar;
+            showFdRollBar = testShowFdRollBar;
             showYawBar = testShowYawBar;
             trkFpaMode = testTrkFpaMode;
             fpvPitchDeg = testFpvPitchDeg;
@@ -990,6 +1001,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             gsValid = false;
             locReceiverFail = false;
             gsReceiverFail = false;
+            showFdPitchBar = false;
+            showFdRollBar = false;
+            showYawBar = false;
             showSidestick = false;
             _filteredSpdTrend = 0f;
             vrKt = 0f;
