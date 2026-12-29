@@ -238,6 +238,14 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
                 }
             }
 
+            if (isFcuMaterial && emissionTex != null && TryExtractFcuGreenLedRect(emissionTex, fullFaceRect, out Vector4 greenLedRect))
+            {
+                chan0Rect = greenLedRect;
+                chan1Rect = Vector4.zero;
+                suggestedBacklightScale = 1f;
+                return true;
+            }
+
             chan0Rect = PadRect(fullFaceRect);
             chan1Rect = Vector4.zero;
             suggestedBacklightScale = 0f;
@@ -439,6 +447,135 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
             if (a1.Equals(b0) || a1.Equals(b1) || a1.Equals(b2)) shared++;
             if (a2.Equals(b0) || a2.Equals(b1) || a2.Equals(b2)) shared++;
             return shared >= 2;
+        }
+
+        private static bool TryExtractFcuGreenLedRect(Texture emissionTex, Vector4 faceRect, out Vector4 greenLedRect)
+        {
+            greenLedRect = Vector4.zero;
+            int width = 1024;
+            int height = 1024;
+
+            RenderTexture rt = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            RenderTexture previous = RenderTexture.active;
+            Texture2D readable = null;
+
+            try
+            {
+                Graphics.Blit(emissionTex, rt);
+                RenderTexture.active = rt;
+                readable = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                readable.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                readable.Apply();
+
+                Color[] pixels = readable.GetPixels();
+                int x0 = Mathf.Clamp(Mathf.FloorToInt(faceRect.x * width), 0, width - 1);
+                int x1 = Mathf.Clamp(Mathf.CeilToInt(faceRect.z * width), 0, width - 1);
+                int y0 = Mathf.Clamp(Mathf.FloorToInt(faceRect.y * height), 0, height - 1);
+                int y1 = Mathf.Clamp(Mathf.CeilToInt(faceRect.w * height), 0, height - 1);
+
+                float gMinU = 1f;
+                float gMinV = 1f;
+                float gMaxU = 0f;
+                float gMaxV = 0f;
+                int gCount = 0;
+
+                float aMinU = 1f;
+                float aMinV = 1f;
+                float aMaxU = 0f;
+                float aMaxV = 0f;
+                int aCount = 0;
+
+                for (int y = y0; y <= y1; y++)
+                {
+                    int rowOffset = y * width;
+                    float fv = (y + 0.5f) / height;
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        Color c = pixels[rowOffset + x];
+                        if (c.g > 0.15f && c.g > c.r * 1.25f)
+                        {
+                            float fu = (x + 0.5f) / width;
+                            if (fu < gMinU) gMinU = fu;
+                            if (fv < gMinV) gMinV = fv;
+                            if (fu > gMaxU) gMaxU = fu;
+                            if (fv > gMaxV) gMaxV = fv;
+                            gCount++;
+                        }
+                        else if (c.r > 0.15f && c.r > c.g * 1.15f)
+                        {
+                            float fu = (x + 0.5f) / width;
+                            if (fu < aMinU) aMinU = fu;
+                            if (fv < aMinV) aMinV = fv;
+                            if (fu > aMaxU) aMaxU = fu;
+                            if (fv > aMaxV) aMaxV = fv;
+                            aCount++;
+                        }
+                    }
+                }
+
+                if (gCount < 20 || aCount < 20)
+                {
+                    return false;
+                }
+
+                bool disjointV = gMaxV < aMinV || aMaxV < gMinV;
+                bool disjointU = gMaxU < aMinU || aMaxU < gMinU;
+                if (!disjointV && !disjointU)
+                {
+                    return false;
+                }
+
+                const float pad = 0.002f;
+                float outMinU = Mathf.Clamp01(gMinU - pad);
+                float outMinV = Mathf.Clamp01(gMinV - pad);
+                float outMaxU = Mathf.Clamp01(gMaxU + pad);
+                float outMaxV = Mathf.Clamp01(gMaxV + pad);
+
+                if (disjointU)
+                {
+                    if (gMaxU < aMinU)
+                    {
+                        float mid = 0.5f * (gMaxU + aMinU);
+                        outMaxU = Mathf.Min(outMaxU, mid - 0.0001f);
+                    }
+                    else
+                    {
+                        float mid = 0.5f * (aMaxU + gMinU);
+                        outMinU = Mathf.Max(outMinU, mid + 0.0001f);
+                    }
+                }
+
+                if (disjointV)
+                {
+                    if (gMaxV < aMinV)
+                    {
+                        float mid = 0.5f * (gMaxV + aMinV);
+                        outMaxV = Mathf.Min(outMaxV, mid - 0.0001f);
+                    }
+                    else
+                    {
+                        float mid = 0.5f * (aMaxV + gMinV);
+                        outMinV = Mathf.Max(outMinV, mid + 0.0001f);
+                    }
+                }
+
+                if (outMaxU <= outMinU || outMaxV <= outMinV)
+                {
+                    return false;
+                }
+
+                greenLedRect = new Vector4(outMinU, outMinV, outMaxU, outMaxV);
+                return true;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(rt);
+                if (readable != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(readable);
+                }
+            }
         }
 
         private static bool TryEvaluateEmissionSplit(

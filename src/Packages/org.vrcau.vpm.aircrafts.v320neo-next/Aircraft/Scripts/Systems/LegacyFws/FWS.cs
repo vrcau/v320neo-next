@@ -32,6 +32,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFws {
         public GameObject Eng1FireLight;
         public GameObject Eng2FireLight;
         public GameObject APUFireLight;
+        [System.NonSerialized] public bool isMasterWarningLit;
+        [System.NonSerialized] public bool isMasterCautionLit;
+        [System.NonSerialized] public bool isEng1FireLit;
+        [System.NonSerialized] public bool isEng2FireLit;
 
         [Header("ECAM and warning Light/Audio")]
         public ECAMDisplay ECAMController;
@@ -126,22 +130,28 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFws {
 
                 if (hasMasterWarning) {
                     audioSource.Play();
-                    MasterWarningLight.SetActive(true);
+                    isMasterWarningLit = true;
+                    if (MasterWarningLight != null) MasterWarningLight.SetActive(true);
                 }
 
                 if (hasMasterCaution) {
-                    MasterCautionLight.SetActive(true);
+                    isMasterCautionLit = true;
+                    if (MasterCautionLight != null) MasterCautionLight.SetActive(true);
                     audioSource.PlayOneShot(Caution);
                 }
 
                 if (!hasMasterCaution && !hasMasterWarning) {
                     audioSource.Stop();
-                    MasterWarningLight.SetActive(false);
-                    MasterCautionLight.SetActive(false);
+                    isMasterWarningLit = false;
+                    isMasterCautionLit = false;
+                    if (MasterWarningLight != null) MasterWarningLight.SetActive(false);
+                    if (MasterCautionLight != null) MasterCautionLight.SetActive(false);
                 }
 
-                Eng1FireLight.SetActive(hasEng1Fire);
-                Eng2FireLight.SetActive(hasEng2Fire);
+                isEng1FireLit = hasEng1Fire;
+                isEng2FireLit = hasEng2Fire;
+                if (Eng1FireLight != null) Eng1FireLight.SetActive(hasEng1Fire);
+                if (Eng2FireLight != null) Eng2FireLight.SetActive(hasEng2Fire);
             }
 
             ECAMController.UpdateMemo();
@@ -150,15 +160,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFws {
         // ReSharper disable once UnusedMember.Global
         public void OnMasterWarningPushed() {
             audioSource.Stop();
-            MasterWarningLight.SetActive(false);
-            MasterCautionLight.SetActive(false);
+            isMasterWarningLit = false;
+            isMasterCautionLit = false;
+            if (MasterWarningLight != null) MasterWarningLight.SetActive(false);
+            if (MasterCautionLight != null) MasterCautionLight.SetActive(false);
         }
         public void ResetWarning() {
             audioSource.Stop();
-            MasterWarningLight.SetActive(false);
-            MasterCautionLight.SetActive(false);
-            Eng1FireLight.SetActive(false);
-            Eng2FireLight.SetActive(false);
+            isMasterWarningLit = false;
+            isMasterCautionLit = false;
+            isEng1FireLit = false;
+            isEng2FireLit = false;
+            if (MasterWarningLight != null) MasterWarningLight.SetActive(false);
+            if (MasterCautionLight != null) MasterCautionLight.SetActive(false);
+            if (Eng1FireLight != null) Eng1FireLight.SetActive(false);
+            if (Eng2FireLight != null) Eng2FireLight.SetActive(false);
     }
 
         private static bool Contains(string[] array, string item) {

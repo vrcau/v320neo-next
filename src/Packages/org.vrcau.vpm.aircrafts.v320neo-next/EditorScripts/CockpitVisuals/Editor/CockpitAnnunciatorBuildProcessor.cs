@@ -283,7 +283,10 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
             controller.subscribedFloatIds = ToSortedArray(subFloats);
 
             EditorUtility.SetDirty(controller);
-            UdonSharpEditorUtility.CopyProxyToUdon(controller);
+            if (!PrefabUtility.IsPartOfPrefabAsset(controller))
+            {
+                UdonSharpEditorUtility.CopyProxyToUdon(controller);
+            }
             if (PrefabUtility.IsPartOfPrefabInstance(controller))
             {
                 PrefabUtility.RecordPrefabInstancePropertyModifications(controller);
@@ -336,6 +339,12 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
                 case CockpitAnnunciatorCondition.FcuAthrActive:
                     subBools.Add((int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise);
                     subBools.Add((int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
+                    resolvedBusType = CockpitAnnunciatorBusTypes.None;
+                    break;
+                case CockpitAnnunciatorCondition.AutoBrakeDecelForMode:
+                    subInts.Add((int)AvionicsBusIntDataIds.V32NN_Infrequent_AutoBrake_Sync_Mode);
+                    subBools.Add((int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_Active);
+                    subBools.Add((int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_ReachDecelTarget);
                     resolvedBusType = CockpitAnnunciatorBusTypes.None;
                     break;
                 case CockpitAnnunciatorCondition.ManualOnly:

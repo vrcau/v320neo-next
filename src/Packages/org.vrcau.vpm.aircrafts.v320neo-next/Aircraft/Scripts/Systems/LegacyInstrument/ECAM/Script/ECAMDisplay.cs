@@ -379,19 +379,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.ECAM.Script {
                     // fallback for now
                     CurrentPage = SystemPage.Status;
                     ToPage(statusPage);
-                    statusPageIndicator.SetActive(true);
+                    if (statusPageIndicator != null) statusPageIndicator.SetActive(true);
                     break;
                 case SystemPage.Engine:
                     ToPage(enginePage);
-                    enginePageIndicator.SetActive(true);
+                    if (enginePageIndicator != null) enginePageIndicator.SetActive(true);
                     break;
                 case SystemPage.Status:
                     ToPage(statusPage);
-                    statusPageIndicator.SetActive(true);
+                    if (statusPageIndicator != null) statusPageIndicator.SetActive(true);
                     break;
                 case SystemPage.Apu:
                     ToPage(apuPage);
-                    apuPageIndicator.SetActive(true);
+                    if (apuPageIndicator != null) apuPageIndicator.SetActive(true);
                     break;
             }
         }
@@ -404,9 +404,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.ECAM.Script {
         }
 
         private void ResetAllPages() {
-            enginePageIndicator.SetActive(false);
-            statusPageIndicator.SetActive(false);
-            apuPageIndicator.SetActive(false);
+            if (enginePageIndicator != null) enginePageIndicator.SetActive(false);
+            if (statusPageIndicator != null) statusPageIndicator.SetActive(false);
+            if (apuPageIndicator != null) apuPageIndicator.SetActive(false);
 
             CurrentPage = SystemPage.None;
 

@@ -231,6 +231,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
                     return EvaluateFcuExpedActive();
                 case CockpitAnnunciatorConditions.FcuAthrActive:
                     return EvaluateFcuAthrActive();
+                case CockpitAnnunciatorConditions.AutoBrakeDecelForMode:
+                    return _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_AutoBrake_Sync_Mode) == ruleCompareInts[r] &&
+                           _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_Active) &&
+                           _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_ReachDecelTarget);
                 default:
                     return false;
             }

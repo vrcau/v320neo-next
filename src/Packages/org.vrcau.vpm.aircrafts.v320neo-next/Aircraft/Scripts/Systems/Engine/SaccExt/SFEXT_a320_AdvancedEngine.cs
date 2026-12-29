@@ -632,7 +632,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Engine.SaccExt {
 
         public void Dish() {
             dished = true;
-            agent1DischIndicator.SetActive(dished);
+            if (agent1DischIndicator != null) agent1DischIndicator.SetActive(dished);
         }
 
         private void Fault_Start() {
@@ -643,7 +643,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Engine.SaccExt {
             fire = false;
             stall = false;
             dished = false;
-            agent1DischIndicator.SetActive(dished);
+            if (agent1DischIndicator != null) agent1DischIndicator.SetActive(dished);
             broken = false;
         }
 
