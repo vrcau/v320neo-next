@@ -106,7 +106,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                 _autoPitchTrimLaw.RunLaw(
                     outputFromPitchRateLaw,
                     pitchRateWeight,
-                    IsTargetPitchState(PitchLawState.Flight));
+                    IsTargetPitchState(PitchLawState.Flight),
+                    IsTargetPitchState(PitchLawState.HighAoA) || WeightAoALaw > ActiveWeightThreshold,
+                    _normalSubPitchLaw != null && _normalSubPitchLaw.IsHighSpeedProtectionActive);
             }
 
             var outputToSacc =
@@ -231,6 +233,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                 case PitchLawState.Flare:
                     if (_groundPitchResetTimer >= 5f)
                     {
+                        if (_pitchLawTargetState != PitchLawState.Ground && _autoPitchTrimLaw != null)
+                        {
+                            _autoPitchTrimLaw.RequestLandingTrimReset();
+                        }
+
                         RequestStateTransition(PitchLawState.Ground, 5);
                         break;
                     }
