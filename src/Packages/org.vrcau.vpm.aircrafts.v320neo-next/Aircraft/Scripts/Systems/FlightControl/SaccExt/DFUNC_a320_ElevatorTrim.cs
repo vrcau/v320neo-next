@@ -24,17 +24,24 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt
 
         private float _rotMultiMaxSpeed;
 
-        public float initialTrim = 0.3f;
+        public const float MinTrimDeg = -4.0f;
+        public const float MaxTrimDeg = 13.5f;
+
+        public float initialTrim = 0f;
+        public float trimStrengthPerDeg = 1f / 13.5f;
         private float _prevTrim;
 
         private float Trim
         {
             get => _ReadFloat(TrimPositionId);
-            set => _WriteFloat(TrimPositionId, value);
+            set => _WriteFloat(TrimPositionId, Mathf.Clamp(value, MinTrimDeg, MaxTrimDeg));
         }
 
         private const AvionicsBusFloatDataIds TrimPositionId =
             AvionicsBusFloatDataIds.V32NN_Frequent_ElevatorTrim_Sync_TrimPosition;
+
+        private const AvionicsBusFloatDataIds ManualInputTimestampId =
+            AvionicsBusFloatDataIds.V32NN_Frequent_ElevatorTrim_ManualInputTimestamp;
 
         #region Lifetime (Start, Respawn)
 
@@ -56,7 +63,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt
 
         protected override void _OnAvionicsBusStart()
         {
-            _WriteFloat(TrimPositionId, initialTrim);
+            _WriteFloat(ManualInputTimestampId, -1f);
             _SubscribeBool(AvionicsBusBoolDataIds.Sim_Infrequent_HasPilot, nameof(_HasPilotChanged));
 
             ResetStatus();
@@ -75,16 +82,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt
         private void ResetStatus()
         {
             Trim = initialTrim;
-            _prevTrim = initialTrim;
-
-            if (_vehicleAnimator) _vehicleAnimator.SetFloat(animatorParameterName, .5f);
+            _prevTrim = Trim;
 
             DoTrimAnimatorAndUiUpdate();
         }
 
         private void DoTrimAnimatorAndUiUpdate()
         {
-            if (_vehicleAnimator) _vehicleAnimator.SetFloat(animatorParameterName, Remap01(Trim, -1, 1));
+            if (_vehicleAnimator)
+            {
+                var normalizedAnim = Mathf.Clamp01(0.5f + (Trim / MaxTrimDeg) * 0.5f);
+                _vehicleAnimator.SetFloat(animatorParameterName, normalizedAnim);
+            }
         }
 
         private void FixedUpdate()
@@ -103,7 +112,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt
 
             var rotLift = Mathf.Clamp(SAVControl.AirSpeed / _rotMultiMaxSpeed, -1, 1);
 
-            var trimForce = (Trim * SAVControl.PitchStrength) * rotLift * SAVControl.Atmosphere *
+            var trimForce = (Trim * trimStrengthPerDeg * SAVControl.PitchStrength) * rotLift * SAVControl.Atmosphere *
                             -SAVControl.VehicleTransform.up;
             trimForce *= _vehicleRigidbody.mass;
             _vehicleRigidbody.AddForceAtPosition(trimForce, _pitchForcePosition.position, ForceMode.Force);
@@ -127,35 +136,39 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt
             //SAVControl.SetProgramVariable("JoystickOverride", FBWRotationInputs);
         }
 
-        private float Remap01(float value, float oldMin, float oldMax)
-        {
-            return (value - oldMin) / (oldMax - oldMin);
-        }
-
         #region User Input
 
         public KeyCode desktopUp = KeyCode.PageUp, desktopDown = KeyCode.PageDown;
 
-        public float desktopStep = 0.02f;
+        public float desktopStep = 0.1f;
+        public float desktopRatePerSecond = 1.0f;
 
         [PublicAPI]
         public void _TrimUp()
         {
             Trim += desktopStep;
+            _WriteFloat(ManualInputTimestampId, Time.time);
         }
 
         [PublicAPI]
         public void _TrimDown()
         {
             Trim -= desktopStep;
+            _WriteFloat(ManualInputTimestampId, Time.time);
         }
 
         public override void PostLateUpdate()
         {
             if (!_ReadBool(AvionicsBusBoolDataIds.Sim_Infrequent_IsPilot)) return;
 
-            if (Input.GetKey(desktopUp)) _TrimUp();
-            if (Input.GetKey(desktopDown)) _TrimDown();
+            var isUp = Input.GetKey(desktopUp);
+            var isDown = Input.GetKey(desktopDown);
+            if (!isUp && !isDown) return;
+
+            var delta = desktopRatePerSecond * Time.deltaTime;
+            if (isUp) Trim += delta;
+            if (isDown) Trim -= delta;
+            _WriteFloat(ManualInputTimestampId, Time.time);
         }
 
         #endregion

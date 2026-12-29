@@ -5,7 +5,7 @@ using VRC.SDKBase;
 namespace VAU.V320NeoNext.Runtime.Systems.FlightControl
 {
     /// <summary>
-    /// 只负责 <c>V32NN_Frequent_ElevatorTrim_Sync_TrimPosition</c>（配平位置，-1~1）的网络镜像：
+    /// 只负责 <c>V32NN_Frequent_ElevatorTrim_Sync_TrimPosition</c>（THS 角度，单位 deg，-4.0~13.5）的网络镜像：
     /// 飞机 owner 每帧把总线上的值写进 <c>[UdonSynced]</c> 字段（Continuous 同步），
     /// 收到远端数据时写回本机总线。总线上的这个变量就是共享的配平状态。
     /// <para>

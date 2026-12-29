@@ -32,11 +32,14 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
         // 菜单项 titleVariableName
         [NonSerialized] public string trimDisplayString;
 
-        /// <summary>单击一次 Pitch Up/Down 的配平变化量。</summary>
-        public float trimStep = 0.02f;
+        private const float MinTrimDeg = -4.0f;
+        private const float MaxTrimDeg = 13.5f;
 
-        /// <summary>长按时的配平变化速率（每秒）。</summary>
-        public float trimRatePerSecond = 0.2f;
+        /// <summary>单击一次 Pitch Up/Down 的配平变化量（deg）。</summary>
+        public float trimStep = 0.1f;
+
+        /// <summary>长按时的配平变化速率（deg/s）。</summary>
+        public float trimRatePerSecond = 1.0f;
 
         private float _pendingTrim;
         private bool _hasPendingTrim;
@@ -47,6 +50,9 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
         /// <summary>配平位置本身（总线即状态，本类直接写、轮询读）。</summary>
         private const AvionicsBusFloatDataIds TrimPositionId =
             AvionicsBusFloatDataIds.V32NN_Frequent_ElevatorTrim_Sync_TrimPosition;
+
+        private const AvionicsBusFloatDataIds ManualInputTimestampId =
+            AvionicsBusFloatDataIds.V32NN_Frequent_ElevatorTrim_ManualInputTimestamp;
 
         private void Update()
         {
@@ -63,7 +69,10 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
             _hasReadStatus = true;
             _lastTrim = trim;
 
-            trimDisplayString = (trim > 0 ? "UP" : "DOWN") + " " + Mathf.Abs(trim).ToString("f2");
+            var absTrim = Mathf.Abs(trim);
+            trimDisplayString = absTrim < 0.05f
+                ? "0.0"
+                : (trim > 0f ? "UP " : "DN ") + absTrim.ToString("0.0");
         }
 
         private void UpdateHold()
@@ -98,8 +107,9 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.ElevatorTrim
         /// </summary>
         private void WriteTrim(float trim)
         {
-            _pendingTrim = Mathf.Clamp(trim, -1f, 1f);
+            _pendingTrim = Mathf.Clamp(trim, MinTrimDeg, MaxTrimDeg);
             _WriteFloat(TrimPositionId, _pendingTrim);
+            _WriteFloat(ManualInputTimestampId, Time.time);
         }
 
         // 菜单项 triggerEventName（单击步进）

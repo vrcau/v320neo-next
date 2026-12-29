@@ -75614,10 +75614,12 @@ MonoBehaviour:
   _avionicsBus: {fileID: 0}
   SAVControl: {fileID: 7941525626698614549}
   animatorParameterName: elevtrim
-  initialTrim: 0.3
+  initialTrim: 0
+  trimStrengthPerDeg: 0.074074075
   desktopUp: 280
   desktopDown: 281
-  desktopStep: 0.02
+  desktopStep: 0.1
+  desktopRatePerSecond: 1
 --- !u!114 &7826605931651636844
 MonoBehaviour:
   m_ObjectHideFlags: 0
