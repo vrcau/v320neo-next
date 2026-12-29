@@ -10,10 +10,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public sealed class PitchLaw : AbstractAvionicsBusClient
     {
+        [Header("Flare Transition")]
+        public float flareArmAltitudeFt = 60f;
+        public float flareEnterRaFt = 50f;
+        public float flareExitRaFt = 55f;
+
         private PitchRateLaw _pitchRateLaw;
         private AutoPitchTrimLaw _autoPitchTrimLaw;
 
-        private SubPitchLaw _flareSubPitchLaw;
+        private FlareSubPitchLaw _flareSubPitchLaw;
         private NormalSubPitchLaw _normalSubPitchLaw;
         private SubPitchLaw _aoaSubPitchLaw;
 
@@ -28,6 +33,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         private bool _inAoAProtection;
         private float _lastAoaProtectionWeight;
         private int _lastPitchRateSaturation;
+        private float _lastOutputToSacc;
+        private bool _hasClearedFlareArmAltitude;
 
         private PitchLawState _pitchLawCurrentState;
         private PitchLawState _pitchLawTargetState;
@@ -57,6 +64,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             WeightNormalLaw = 0;
 
             _lastPitchRateSaturation = 0;
+            _lastOutputToSacc = 0f;
+            _hasClearedFlareArmAltitude = false;
             _groundPitchResetTimer = 0f;
             _pilotPitchInputLowerThanLowestExitAoAThresholdAt = 0;
             _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame = false;
@@ -74,30 +83,37 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         {
             RunStateMachine(pilotPitchInput);
 
-            var directWeight = Mathf.Max(WeightDirectMode, WeightFlareLaw);
-            var pitchRateWeight = 1f - directWeight;
+            var directWeight = Mathf.Clamp01(WeightDirectMode);
+            var flareWeight = Mathf.Clamp01(WeightFlareLaw);
+            var pitchRateWeight = Mathf.Clamp01(WeightNormalLaw + WeightAoALaw);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_DirectWeight, directWeight);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateWeight, pitchRateWeight);
 
-            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_FlareWeight, WeightFlareLaw);
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_FlareWeight, flareWeight);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_NormalWeight, WeightNormalLaw);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_AoAWeight, WeightAoALaw);
 
-            _flareSubPitchLaw.RunLaw(
-                pilotPitchInput, WeightFlareLaw, IsTargetPitchState(PitchLawState.Flare), _lastPitchRateSaturation);
+            _flareSubPitchLaw.SetPendingEntryOutput(_lastOutputToSacc);
+            var flareOutput = _flareSubPitchLaw.RunLaw(
+                pilotPitchInput, flareWeight, IsTargetPitchState(PitchLawState.Flare), _lastPitchRateSaturation);
             var normalOutput = _normalSubPitchLaw.RunLaw(
                 pilotPitchInput, WeightNormalLaw, IsTargetPitchState(PitchLawState.Flight), _lastPitchRateSaturation);
             var aoaOutput = _aoaSubPitchLaw.RunLaw(
                 pilotPitchInput, WeightAoALaw, IsTargetPitchState(PitchLawState.HighAoA), _lastPitchRateSaturation);
 
-            // Flare currently routes through directWeight; include WeightFlareLaw here once FlareSubPitchLaw drives PitchRateLaw.
             var pitchRateSubLawWeightSum = WeightNormalLaw + WeightAoALaw;
             var targetPitchRate = pitchRateSubLawWeightSum > ActiveWeightThreshold
                 ? (WeightNormalLaw * normalOutput + WeightAoALaw * aoaOutput) / pitchRateSubLawWeightSum
                 : 0f;
 
+            var nonPitchRateWeight = directWeight + flareWeight;
+            var nonPitchRateOutput = flareOutput * flareWeight + pilotPitchInput * directWeight;
+            var equivalentDirectInput = nonPitchRateWeight > ActiveWeightThreshold
+                ? Mathf.Clamp(nonPitchRateOutput / nonPitchRateWeight, -1f, 1f)
+                : pilotPitchInput;
+
             var outputFromPitchRateLaw = _pitchRateLaw.RunLaw(
-                targetPitchRate, pitchRateWeight, pilotPitchInput, out _lastPitchRateSaturation);
+                targetPitchRate, pitchRateWeight, equivalentDirectInput, out _lastPitchRateSaturation);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateTarget, targetPitchRate);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateOutput, outputFromPitchRateLaw);
 
@@ -111,9 +127,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     _normalSubPitchLaw != null && _normalSubPitchLaw.IsHighSpeedProtectionActive);
             }
 
-            var outputToSacc =
-                outputFromPitchRateLaw * pitchRateWeight +
-                pilotPitchInput * directWeight;
+            var totalWeight = pitchRateWeight + nonPitchRateWeight;
+            var rawOutput = outputFromPitchRateLaw * pitchRateWeight + nonPitchRateOutput;
+            var outputToSacc = totalWeight > ActiveWeightThreshold
+                ? Mathf.Clamp(rawOutput / totalWeight, -1f, 1f)
+                : Mathf.Clamp(pilotPitchInput, -1f, 1f);
+            _lastOutputToSacc = outputToSacc;
 
             return outputToSacc;
         }
@@ -168,19 +187,27 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     ? currentTime - _pilotPitchInputLowerThanLowestExitAoAThresholdAt
                     : -1;
 
-            var shouldEnterHighAoAProtection = (
+            var shouldEnterHighAoAProtection =
                 aoa > protectionAoA &&
                 (
                     aoa >= maxAoA ||
-                    // Exit High AoA Condition
                     !(
-                        (pilotPitchInput > -0.03125f &&
-                         pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f) &&
-                        pilotPitchInput > 0.5f &&
-                        (radioAltitude < 200 && pilotPitchInput < 0.5f)
+                        pilotPitchInput > 0.5f ||
+                        (pilotPitchInput > 0.03125f &&
+                         pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f)
                     )
-                )
-            );
+                );
+
+            if (aircraftOnGround && _pitchLawCurrentState == PitchLawState.Ground)
+            {
+                _hasClearedFlareArmAltitude = false;
+            }
+            else if (!aircraftOnGround && radioAltitude > flareArmAltitudeFt)
+            {
+                _hasClearedFlareArmAltitude = true;
+            }
+
+            var shouldEnterFlare = aircraftOnGround || (radioAltitude <= flareEnterRaFt && _hasClearedFlareArmAltitude);
 
             switch (_pitchLawCurrentState)
             {
@@ -202,7 +229,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                         break;
                     }
 
-                    if (radioAltitude <= 50)
+                    if (shouldEnterFlare)
                     {
                         RequestStateTransition(PitchLawState.Flare, 1);
                     }
@@ -219,7 +246,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                         (radioAltitude < 200f && pilotPitchInput < 0.5f && aoa < protectionAoA - 2)
                        )
                     {
-                        if (radioAltitude <= 50)
+                        if (shouldEnterFlare)
                         {
                             RequestStateTransition(PitchLawState.Flare, 1);
                         }
@@ -248,7 +275,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                         break;
                     }
 
-                    if (radioAltitude > 50)
+                    if (!aircraftOnGround && radioAltitude > flareExitRaFt)
                     {
                         RequestStateTransition(PitchLawState.Flight, 1);
                         break;
