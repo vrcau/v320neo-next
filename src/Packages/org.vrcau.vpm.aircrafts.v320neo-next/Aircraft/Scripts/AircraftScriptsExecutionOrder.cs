@@ -21,6 +21,8 @@
         public const int DesktopCockpitInteractor = 100;
         public const int VrCockpitInteractor = 100;
         public const int VrTriggerAction = 110;
+        public const int CockpitMotionController = 180;
+        public const int CockpitAnnunciatorController = 190;
         public const int DisplayRenderScheduler = 200;
     }
 }
