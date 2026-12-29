@@ -168,19 +168,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
                     ? currentTime - _pilotPitchInputLowerThanLowestExitAoAThresholdAt
                     : -1;
 
-            var shouldEnterHighAoAProtection = (
+            var shouldEnterHighAoAProtection =
                 aoa > protectionAoA &&
                 (
                     aoa >= maxAoA ||
-                    // Exit High AoA Condition
                     !(
-                        (pilotPitchInput > -0.03125f &&
-                         pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f) &&
-                        pilotPitchInput > 0.5f &&
-                        (radioAltitude < 200 && pilotPitchInput < 0.5f)
+                        pilotPitchInput > 0.5f ||
+                        (pilotPitchInput > 0.03125f &&
+                         pilotPitchInputLowerThanLowestExitAoAThresholdFor > 0.5f)
                     )
-                )
-            );
+                );
 
             switch (_pitchLawCurrentState)
             {
