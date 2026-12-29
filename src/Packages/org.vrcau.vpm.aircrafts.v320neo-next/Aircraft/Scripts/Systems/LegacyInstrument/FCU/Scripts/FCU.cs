@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
+using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem;
 
 namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
 {
@@ -45,6 +46,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
 
         [Header("--- UI TEXT COMPONENTS (Safe Null Handled) ---")]
         public Animator cockpitAnimator;
+        public DisplayRenderScheduler displayScheduler;
 
         // 兼容 Legacy Text
         public Text SpeedText;
@@ -457,6 +459,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
                 cockpitAnimator.SetBool(AP1_HASH, isAp1On);
                 cockpitAnimator.SetBool(AP2_HASH, isAp2On);
                 cockpitAnimator.SetBool(ATHR_HASH, isAthrOn);
+            }
+
+            if (displayScheduler != null)
+            {
+                displayScheduler._MarkDirty();
             }
         }
 

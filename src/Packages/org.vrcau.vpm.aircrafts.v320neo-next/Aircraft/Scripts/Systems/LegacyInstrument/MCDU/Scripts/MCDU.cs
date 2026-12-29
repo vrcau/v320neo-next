@@ -2,6 +2,7 @@
 using UdonSharp;
 using UnityEngine;
 using UnityEngine.UI;
+using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
 using VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.Utils;
 
@@ -26,6 +27,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
         public MCDUPage AtcCommPage;
 
         public MCDUPage McduMenuPage;
+        public DisplayRenderScheduler displayScheduler;
 
         [HideInInspector]
         public string scratchpad;
@@ -53,8 +55,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
         private void LateUpdate() {
             if (!UpdateIntervalUtil.CanUpdate(ref _lastUpdate, UPDATE_INTERVAL)) return;
 
-            if (CurrentPage != null)
+            if (CurrentPage != null) {
                 CurrentPage.OnPageUpdate();
+                MarkDisplayDirty();
+            }
+        }
+
+        private void MarkDisplayDirty() {
+            if (displayScheduler != null) {
+                displayScheduler._MarkDirty();
+            }
         }
 
         [PublicAPI]
@@ -64,6 +74,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
             ClearDisplay();
             CurrentPage = (MCDUPage)page;
             CurrentPage.OnPageInit(this);
+            MarkDisplayDirty();
         }
 
         [PublicAPI]
@@ -96,6 +107,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
             r4Label.text = "";
             r5Label.text = "";
             r6Label.text = "";
+            MarkDisplayDirty();
         }
 
         [PublicAPI]
@@ -104,18 +116,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
             _mcduMessage = content;
 
             scratchpadText.text = content;
+            MarkDisplayDirty();
         }
 
         [PublicAPI]
         public void ClearInput() {
             scratchpad = "";
             scratchpadText.text = scratchpad;
+            MarkDisplayDirty();
         }
 
         [PublicAPI]
         public void Input(string content) {
             scratchpad += content;
             scratchpadText.text = scratchpad;
+            MarkDisplayDirty();
         }
 
     #region UI
@@ -378,6 +393,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
                 scratchpad += "+";
 
             scratchpadText.text = scratchpad;
+            MarkDisplayDirty();
         }
 
     #endregion
@@ -537,6 +553,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
             if (_hasMessage) {
                 scratchpadText.text = scratchpad;
                 _hasMessage = false;
+                MarkDisplayDirty();
                 return;
             }
 
@@ -553,6 +570,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.MCDU.Scripts {
             }
 
             scratchpadText.text = scratchpad;
+            MarkDisplayDirty();
         }
 
     #endregion
