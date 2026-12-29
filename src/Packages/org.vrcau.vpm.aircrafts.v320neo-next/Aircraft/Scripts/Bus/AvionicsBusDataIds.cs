@@ -164,6 +164,13 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA22. Auto Flight / Mode Logic (Phase 3 SRS)
         V32NN_Infrequent_AutoFlight_Sync_SrsTargetSpeedKt,
 
+        // ATA27. Flight Control / FlyByWire Debug (Flare Law)
+        V32NN_Frequent_FlyByWireDebug_FlareMemorizedPitchDeg,
+        V32NN_Frequent_FlyByWireDebug_FlareTargetPitchDeg,
+        V32NN_Frequent_FlyByWireDebug_FlareAttitudeCmd,
+        V32NN_Frequent_FlyByWireDebug_FlareDampingCmd,
+        V32NN_Frequent_FlyByWireDebug_FlareOutput,
+
         // Avionics Bus
         Count
     }
