@@ -2,6 +2,7 @@ using System;
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.CockpitVisuals;
 using VRC.SDK3.Data;
 using VRC.Udon.Common.Interfaces;
 
@@ -17,6 +18,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [Header("References")]
         public Transform cockpitInteractionRoot;
         public CockpitInteractionSoundPlayer soundPlayer;
+        public CockpitMotionController motionController;
 
         [Header("Proxy Raycast Space")]
         [Tooltip("Dedicated Physics Layer for proxy colliders (VRChat custom layers 22-31).")]
@@ -55,6 +57,11 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [HideInInspector] public string[] legacyIncrementEvents;
         [HideInInspector] public string[] legacyDecrementEvents;
 
+        [HideInInspector] public string[] primaryPulseMotionIds;
+        [HideInInspector] public float[] primaryPulsePeaks;
+        [HideInInspector] public string[] secondaryPulseMotionIds;
+        [HideInInspector] public float[] secondaryPulsePeaks;
+
         [Header("Baked Highlight Geometry (Relative to CockpitInteractionRoot or FollowTarget)")]
         [HideInInspector] public byte[] highlightShapes;
         [HideInInspector] public Vector3[] highlightLocalPositions;
@@ -71,6 +78,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [NonSerialized] private bool _proxyLookupInitialized;
         [NonSerialized] private DataDictionary _colliderToIndex;
         [NonSerialized] private bool _proxyActiveExplicitlySet;
+        [NonSerialized] private int[] _primaryPulseMotionSlots;
+        [NonSerialized] private int[] _secondaryPulseMotionSlots;
 
         [NonSerialized] public Vector3 lastHitLocalPoint;
         [NonSerialized] public Vector3 lastHitLocalNormal;
@@ -91,6 +100,29 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
             var count = _GetControlCount();
             _localGuardOpen = new bool[count];
             EnsureProxyLookup();
+        }
+
+        protected override void _OnAvionicsBusPostStart()
+        {
+            int count = _GetControlCount();
+            _primaryPulseMotionSlots = new int[count];
+            _secondaryPulseMotionSlots = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                _primaryPulseMotionSlots[i] = -1;
+                _secondaryPulseMotionSlots[i] = -1;
+                if (motionController == null) continue;
+
+                if (primaryPulseMotionIds != null && i < primaryPulseMotionIds.Length && !string.IsNullOrEmpty(primaryPulseMotionIds[i]))
+                {
+                    _primaryPulseMotionSlots[i] = motionController._FindMotionSlot(primaryPulseMotionIds[i]);
+                }
+
+                if (secondaryPulseMotionIds != null && i < secondaryPulseMotionIds.Length && !string.IsNullOrEmpty(secondaryPulseMotionIds[i]))
+                {
+                    _secondaryPulseMotionSlots[i] = motionController._FindMotionSlot(secondaryPulseMotionIds[i]);
+                }
+            }
         }
 
         private void EnsureProxyLookup()
@@ -293,6 +325,25 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
             if (executed)
             {
                 PlaySound(soundTypes[index]);
+                if (motionController != null)
+                {
+                    if (action == CockpitControlActions.PrimaryPress &&
+                        _primaryPulseMotionSlots != null &&
+                        index < _primaryPulseMotionSlots.Length &&
+                        _primaryPulseMotionSlots[index] >= 0)
+                    {
+                        float peak = (primaryPulsePeaks != null && index < primaryPulsePeaks.Length) ? primaryPulsePeaks[index] : 1f;
+                        motionController._TriggerPulseTo(_primaryPulseMotionSlots[index], peak);
+                    }
+                    else if (action == CockpitControlActions.SecondaryPress &&
+                             _secondaryPulseMotionSlots != null &&
+                             index < _secondaryPulseMotionSlots.Length &&
+                             _secondaryPulseMotionSlots[index] >= 0)
+                    {
+                        float peak = (secondaryPulsePeaks != null && index < secondaryPulsePeaks.Length) ? secondaryPulsePeaks[index] : 0f;
+                        motionController._TriggerPulseTo(_secondaryPulseMotionSlots[index], peak);
+                    }
+                }
             }
         }
 

@@ -65,5 +65,10 @@ namespace VAU.V320NeoNext.CockpitInteraction.EditorOnly
         [Header("VR Interaction")]
         [Tooltip("Optional lever drag direction in this control's local space (for AxisLever). Zero = aircraft forward (+Z of CockpitInteractionRoot).")]
         public Vector3 vrDragAxis = Vector3.zero;
+
+        public string primaryPulseMotionId;
+        public float primaryPulsePeak = 1f;
+        public string secondaryPulseMotionId;
+        public float secondaryPulsePeak;
     }
 }

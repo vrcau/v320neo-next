@@ -214,6 +214,10 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             var legacySecondaryEvents = new string[count];
             var legacyIncrementEvents = new string[count];
             var legacyDecrementEvents = new string[count];
+            var primaryPulseMotionIds = new string[count];
+            var primaryPulsePeaks = new float[count];
+            var secondaryPulseMotionIds = new string[count];
+            var secondaryPulsePeaks = new float[count];
 
             var highlightShapes = new byte[count];
             var highlightLocalPositions = new Vector3[count];
@@ -333,6 +337,10 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                 legacySecondaryEvents[i] = control.legacySecondaryEvent ?? "";
                 legacyIncrementEvents[i] = control.legacyIncrementEvent ?? "";
                 legacyDecrementEvents[i] = control.legacyDecrementEvent ?? "";
+                primaryPulseMotionIds[i] = control.primaryPulseMotionId ?? "";
+                primaryPulsePeaks[i] = control.primaryPulsePeak;
+                secondaryPulseMotionIds[i] = control.secondaryPulseMotionId ?? "";
+                secondaryPulsePeaks[i] = control.secondaryPulsePeak;
 
                 // Create flattened Proxy Collider
                 Collider dstCol = CreateFlattenedProxyCollider(
@@ -439,6 +447,10 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             registry.legacySecondaryEvents = legacySecondaryEvents;
             registry.legacyIncrementEvents = legacyIncrementEvents;
             registry.legacyDecrementEvents = legacyDecrementEvents;
+            registry.primaryPulseMotionIds = primaryPulseMotionIds;
+            registry.primaryPulsePeaks = primaryPulsePeaks;
+            registry.secondaryPulseMotionIds = secondaryPulseMotionIds;
+            registry.secondaryPulsePeaks = secondaryPulsePeaks;
 
             registry.highlightShapes = highlightShapes;
             registry.highlightLocalPositions = highlightLocalPositions;
