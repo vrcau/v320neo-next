@@ -34,6 +34,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Lateral
         public float landMaxInterceptDeg = 10f;
         public float locTrackMaxBankDeg = 18f;
         public float landMaxBankDeg = 10f;
+        public float flareMaxInterceptDeg = 5f;
+        public float flareMaxBankDeg = 5f;
+        public float flareYawFullScaleDeg = 10f;
+        public float flareYawLocDevGain = 2.0f;
+        public float rollOutYawFullScaleDeg = 10f;
+        public float rollOutLocDevToHdgGain = 4.0f;
+        public float rollOutMaxLocHdgCorrDeg = 8.0f;
         public float minLocDistanceM = 1200f;
         public float maxLocDistanceM = 25000f;
 
@@ -88,6 +95,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Lateral
                     bankLimitDeg
                 );
                 _lastTargetBankDeg = Mathf.MoveTowards(_lastTargetBankDeg, rawTargetBank, maxBankRateDegPerSec * dt);
+                _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_LocCrossTrackM, 0f);
+                return _lastTargetBankDeg;
+            }
+
+            if (mode == AutoFlightLateralMode.RollOut)
+            {
+                _lastTargetBankDeg = Mathf.MoveTowards(_lastTargetBankDeg, 0f, maxBankRateDegPerSec * dt);
                 _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_LocCrossTrackM, 0f);
                 return _lastTargetBankDeg;
             }
@@ -147,13 +161,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Lateral
                 maxInterceptDeg = locTrackMaxInterceptDeg;
                 bankLimitDeg = locTrackMaxBankDeg;
             }
+            else if (mode == AutoFlightLateralMode.Flare)
+            {
+                maxInterceptDeg = flareMaxInterceptDeg;
+                bankLimitDeg = flareMaxBankDeg;
+            }
             else // Land
             {
                 maxInterceptDeg = landMaxInterceptDeg;
                 bankLimitDeg = landMaxBankDeg;
             }
 
-            if ((mode == AutoFlightLateralMode.Loc || mode == AutoFlightLateralMode.Land) &&
+            if ((mode == AutoFlightLateralMode.Loc ||
+                 mode == AutoFlightLateralMode.Land ||
+                 mode == AutoFlightLateralMode.Flare) &&
                 Mathf.Abs(crossTrackM) < 100f)
             {
                 _locIntegrator = Mathf.Clamp(
@@ -178,11 +199,51 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Lateral
             return _lastTargetBankDeg;
         }
 
+        public float ComputeYawGuidanceNormalized(AutoFlightLateralMode mode)
+        {
+            if (mode != AutoFlightLateralMode.Flare && mode != AutoFlightLateralMode.RollOut)
+            {
+                return 0f;
+            }
+
+            var mmrFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
+            var ilsTuned = (mmrFlags & (byte)MmrStatusFlags.Tuned) != 0;
+            if (!ilsTuned)
+            {
+                return 0f;
+            }
+
+            // FLARE/ROLL OUT 不排除 BackCourse：跑道入口处 LOC 台越台后 RadioNavMath 仍保留正确 Fly-Right 符号
+            var locBeamValid = (mmrFlags & (byte)MmrStatusFlags.LocalizerValid) != 0;
+            var locCourseDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_MMR_1_LocalizerCourseDeg);
+            var locDevDeg = locBeamValid
+                ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_LocalizerDeviationDeg)
+                : 0f;
+            var currHdgDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
+
+            if (mode == AutoFlightLateralMode.Flare)
+            {
+                var hdgErrDeg = Mathf.DeltaAngle(currHdgDeg, locCourseDeg);
+                var yawErrDeg = hdgErrDeg + Mathf.Clamp(locDevDeg * flareYawLocDevGain, -3f, 3f);
+                return Mathf.Clamp(yawErrDeg / Mathf.Max(flareYawFullScaleDeg, 1f), -1f, 1f);
+            }
+
+            var locCorrDeg = Mathf.Clamp(
+                locDevDeg * rollOutLocDevToHdgGain,
+                -rollOutMaxLocHdgCorrDeg,
+                rollOutMaxLocHdgCorrDeg
+            );
+            var desiredHdgDeg = RadioNavMath.NormalizeAngle360(locCourseDeg + locCorrDeg);
+            var rollOutYawErrDeg = Mathf.DeltaAngle(currHdgDeg, desiredHdgDeg);
+            return Mathf.Clamp(rollOutYawErrDeg / Mathf.Max(rollOutYawFullScaleDeg, 1f), -1f, 1f);
+        }
+
         private static bool IsLocFamily(AutoFlightLateralMode mode)
         {
             return mode == AutoFlightLateralMode.LocStar ||
                    mode == AutoFlightLateralMode.Loc ||
-                   mode == AutoFlightLateralMode.Land;
+                   mode == AutoFlightLateralMode.Land ||
+                   mode == AutoFlightLateralMode.Flare;
         }
     }
 }

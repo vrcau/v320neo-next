@@ -95,6 +95,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         [Header("--- Heading Preselection ---")]
         public float headingPreselectTimeoutSec = 45.0f;
 
+        [Header("--- Autoland (FLARE / ROLL OUT / Capability) ---")]
+        public float flareEngageBaseRaFt = 40f;
+        public float flareEngageMinRaFt = 30f;
+        public float flareEngageMaxRaFt = 60f;
+        public float flareNominalSinkFpm = 700f;
+        public float flareVsLeadSec = 1.0f;
+        public float retardIdleRaFt = 30f;
+        public float fdYawBarMaxRaFt = 30f;
+        public float capabilityMemorizeRaFt = 200f;
+        public float rollOutExitTrackDiffDeg = 20f;
+        public float rollOutExitHoldSec = 0.3f;
+        public float rollOutTrackMinGsKt = 15f;
+
         // Owner 内部状态缓存
         private AutoFlightLateralMode _lateralActiveMode;
         private AutoFlightLateralMode _lateralArmedMode;
@@ -156,6 +169,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private int _latchedIlsIndex;
         private int _latchedIlsFreqKhz;
         private int _latchedIlsCourseDeg;
+        private AutoFlightApproachCapability _memorizedApproachCapability;
+        private float _rollOutExitTimer;
 
         protected override void _OnAvionicsBusStart()
         {
@@ -212,6 +227,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var cmd = (FcuCommandType)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand));
             HandleFcuCommand(cmd);
             EvaluateGuidanceChannelTransition();
+            EnforceDualApEligibility();
             UpdateDerivedOutputs();
             PublishIfChanged(false);
         }
@@ -267,6 +283,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 CheckSpeedProtectionReversion();
             }
 
+            EnforceDualApEligibility();
             UpdateDerivedOutputs();
             PublishIfChanged(false);
         }
@@ -736,8 +753,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private bool IsApproachDualApAllowed()
         {
-            // Phase 2 仅实现 CAT 1 单通道 AP；后续飞控支持 Autoland 后再开放双 AP
-            return false;
+            var approachDualAp = (_lateralArmedMode == AutoFlightLateralMode.Loc || IsLocEngaged()) &&
+                                 (IsGsArmed() || IsGsEngaged());
+            var goAroundDualAp = _verticalActiveMode == AutoFlightVerticalMode.Srs && _isSrsGoAround;
+            return approachDualAp || goAroundDualAp;
+        }
+
+        private void EnforceDualApEligibility()
+        {
+            if (!IsApproachDualApAllowed() && _ap1Active && _ap2Active)
+            {
+                _ap2Active = false;
+            }
         }
 
         private bool CanEngageAp()
@@ -794,6 +821,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _srsTargetSpeedKt = 0f;
                 _srsBaseV2Kt = 0f;
                 _autoThrustRequestedMode = AutoThrustRequestedMode.Speed;
+                _memorizedApproachCapability = AutoFlightApproachCapability.None;
+                _rollOutExitTimer = 0f;
                 ClearApproachLatchAndTimers();
             }
             else
@@ -830,7 +859,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private void CheckApAutoDisconnect(float dt, bool grounded)
         {
-            if (grounded)
+            if (grounded && _lateralActiveMode != AutoFlightLateralMode.RollOut)
             {
                 DisconnectAllAp(ApDisconnectReason.Touchdown);
                 return;
@@ -882,27 +911,30 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 }
             }
 
-            var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
-            var protAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
-            if (protAoa > 1f && aoa >= protAoa)
+            if (!grounded)
             {
-                DisconnectAllAp(ApDisconnectReason.HighAoAProtection);
-                return;
-            }
+                var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
+                var protAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
+                if (protAoa > 1f && aoa >= protAoa)
+                {
+                    DisconnectAllAp(ApDisconnectReason.HighAoAProtection);
+                    return;
+                }
 
-            var ias = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed);
-            var vMax = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed);
-            if (vMax > 120f && ias >= vMax + 6f)
-            {
-                DisconnectAllAp(ApDisconnectReason.HighSpeedProtection);
-                return;
-            }
+                var ias = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed);
+                var vMax = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed);
+                if (vMax > 120f && ias >= vMax + 6f)
+                {
+                    DisconnectAllAp(ApDisconnectReason.HighSpeedProtection);
+                    return;
+                }
 
-            var pitch = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
-            var roll = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll);
-            if (pitch > apMaxPitchUpDeg || pitch < apMaxPitchDownDeg || Mathf.Abs(roll) > apMaxBankDeg)
-            {
-                DisconnectAllAp(ApDisconnectReason.AttitudeLimit);
+                var pitch = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch);
+                var roll = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Roll);
+                if (pitch > apMaxPitchUpDeg || pitch < apMaxPitchDownDeg || Mathf.Abs(roll) > apMaxBankDeg)
+                {
+                    DisconnectAllAp(ApDisconnectReason.AttitudeLimit);
+                }
             }
         }
 
@@ -947,8 +979,34 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
                 if (!isTogaDetent)
                 {
-                    ClearAllModesAndApproach();
+                    if (_lateralActiveMode == AutoFlightLateralMode.Flare ||
+                        _verticalActiveMode == AutoFlightVerticalMode.Flare)
+                    {
+                        _lateralActiveMode = AutoFlightLateralMode.RollOut;
+                        _verticalActiveMode = AutoFlightVerticalMode.RollOut;
+                        _lateralArmedMode = AutoFlightLateralMode.None;
+                        _verticalArmedMode = AutoFlightVerticalMode.None;
+                        _headingPreselectTimer = 0f;
+                        _rollOutExitTimer = 0f;
+                    }
+                    else if (_lateralActiveMode != AutoFlightLateralMode.RollOut &&
+                             _verticalActiveMode != AutoFlightVerticalMode.RollOut)
+                    {
+                        ClearAllModesAndApproach();
+                    }
                 }
+            }
+
+            if (grounded && !isTogaDetent &&
+                (_lateralActiveMode == AutoFlightLateralMode.Flare ||
+                 _verticalActiveMode == AutoFlightVerticalMode.Flare))
+            {
+                _lateralActiveMode = AutoFlightLateralMode.RollOut;
+                _verticalActiveMode = AutoFlightVerticalMode.RollOut;
+                _lateralArmedMode = AutoFlightLateralMode.None;
+                _verticalArmedMode = AutoFlightVerticalMode.None;
+                _headingPreselectTimer = 0f;
+                _rollOutExitTimer = 0f;
             }
 
             if (grounded)
@@ -978,7 +1036,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 EngageSrsGoAround(currAlt, selectedAlt);
             }
             // 4. 地面 SRS TO 接通与 RTO 中断清除
-            else if (grounded && (!_wasAirborneBeforeTouchdown || _groundedTime >= goAroundMaxGroundTimeSec))
+            else if (grounded && _lateralActiveMode != AutoFlightLateralMode.RollOut &&
+                     (!_wasAirborneBeforeTouchdown || _groundedTime >= goAroundMaxGroundTimeSec))
             {
                 if (isTakeoffThrust && flapsOrSlatsExtended && IsGuidanceChannelActive())
                 {
@@ -1071,6 +1130,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _capturedAltitudeFt = 0f;
             _altStarSettleTimer = 0f;
             _headingPreselectTimer = 0f;
+            _memorizedApproachCapability = AutoFlightApproachCapability.None;
+            _rollOutExitTimer = 0f;
             ClearApproachLatchAndTimers();
 
             if (_lateralActiveMode != AutoFlightLateralMode.Hdg)
@@ -1156,6 +1217,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _srsAccelAltFt = 0f;
             _srsTargetSpeedKt = 0f;
             _srsBaseV2Kt = 0f;
+            _memorizedApproachCapability = AutoFlightApproachCapability.None;
+            _rollOutExitTimer = 0f;
             ClearApproachLatchAndTimers();
         }
 
@@ -1212,14 +1275,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             var mmrFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
             var isBackCourse = (mmrFlags & (byte)MmrStatusFlags.BackCourse) != 0;
-            var locValid = (mmrFlags & (byte)MmrStatusFlags.LocalizerValid) != 0 && !isBackCourse;
+            var locBeamValid = (mmrFlags & (byte)MmrStatusFlags.LocalizerValid) != 0;
+            var locValid = locBeamValid && !isBackCourse;
             var gsValid = (mmrFlags & (byte)MmrStatusFlags.GlideSlopeValid) != 0 && !isBackCourse;
             var dmeValid = (mmrFlags & (byte)MmrStatusFlags.DmeValid) != 0;
 
             // 1. 信号丢失 / 反航道回退保护
-            if (IsLocEngaged())
+            if (IsLocEngaged() &&
+                _lateralActiveMode != AutoFlightLateralMode.Flare &&
+                _lateralActiveMode != AutoFlightLateralMode.RollOut)
             {
-                if (!locValid)
+                var locSignalOk = _lateralActiveMode == AutoFlightLateralMode.Land ? locBeamValid : locValid;
+                if (!locSignalOk)
                 {
                     _locLossTimer += dt;
                     if (_locLossTimer >= signalLossRevertSec)
@@ -1240,7 +1307,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _locLossTimer = 0f;
             }
 
-            if (IsGsEngaged())
+            if (IsGsEngaged() &&
+                _verticalActiveMode != AutoFlightVerticalMode.Flare &&
+                _verticalActiveMode != AutoFlightVerticalMode.RollOut)
             {
                 if (!gsValid)
                 {
@@ -1379,6 +1448,64 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _verticalArmedMode = AutoFlightVerticalMode.None;
                 _headingPreselectTimer = 0f;
             }
+
+            // 7. FLARE 公共方式（FCOM DSC-22_30-40-80-40 / DSC-22_30-40-10）
+            if (_lateralActiveMode == AutoFlightLateralMode.Land &&
+                _verticalActiveMode == AutoFlightVerticalMode.Land &&
+                IsRadioAltitudeValid(radioAlt))
+            {
+                var gearDown = !_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_LandingGear_Sync_GearLeverUp);
+                var flapsOrSlatsExtended =
+                    _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LeverIndex) >= 1 ||
+                    _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_SlatAngle) > 0.5f ||
+                    _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_FlapAngle) > 0.5f;
+
+                if (gearDown || flapsOrSlatsExtended)
+                {
+                    var vsFpm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_VerticalSpeedFeetPerMinute);
+                    var extraSinkFps = Mathf.Max(0f, -vsFpm - flareNominalSinkFpm) / 60f;
+                    var flareEngageRa = Mathf.Clamp(
+                        flareEngageBaseRaFt + extraSinkFps * flareVsLeadSec,
+                        flareEngageMinRaFt,
+                        flareEngageMaxRaFt
+                    );
+
+                    if (radioAlt <= flareEngageRa)
+                    {
+                        _lateralActiveMode = AutoFlightLateralMode.Flare;
+                        _verticalActiveMode = AutoFlightVerticalMode.Flare;
+                        _lateralArmedMode = AutoFlightLateralMode.None;
+                        _verticalArmedMode = AutoFlightVerticalMode.None;
+                        _headingPreselectTimer = 0f;
+                    }
+                }
+            }
+
+            // 8. ROLL OUT 偏离跑道退出检查（FCOM DSC-22_30-40-80-50：偏差 > 20° 时断开 AP 并退出）
+            if (_lateralActiveMode == AutoFlightLateralMode.RollOut)
+            {
+                var gsKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_GroundSpeedKt);
+                var currHdgDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
+                var refCourseDeg = gsKt >= rollOutTrackMinGsKt ? currTrackDeg : currHdgDeg;
+                if (Mathf.Abs(Mathf.DeltaAngle(locCourseDeg, refCourseDeg)) > rollOutExitTrackDiffDeg)
+                {
+                    _rollOutExitTimer += dt;
+                    if (_rollOutExitTimer >= rollOutExitHoldSec)
+                    {
+                        DisconnectAllAp(ApDisconnectReason.RollOutExit);
+                        ClearAllModesAndApproach();
+                        return;
+                    }
+                }
+                else
+                {
+                    _rollOutExitTimer = 0f;
+                }
+            }
+            else
+            {
+                _rollOutExitTimer = 0f;
+            }
         }
 
         private float EstimateApproachDistanceM(bool dmeValid, float dmeNm, float radioAltFt, float nominalGsAngleDeg)
@@ -1397,7 +1524,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         {
             if (_verticalActiveMode == AutoFlightVerticalMode.GsStar ||
                 _verticalActiveMode == AutoFlightVerticalMode.Gs ||
-                _verticalActiveMode == AutoFlightVerticalMode.Land)
+                _verticalActiveMode == AutoFlightVerticalMode.Land ||
+                _verticalActiveMode == AutoFlightVerticalMode.Flare ||
+                _verticalActiveMode == AutoFlightVerticalMode.RollOut)
             {
                 return;
             }
@@ -1590,42 +1719,120 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
         private void UpdateDerivedOutputs()
         {
+            var grounded = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
+            var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
+            var raValid = IsRadioAltitudeValid(radioAlt);
+            var anyAp = _ap1Active || _ap2Active;
+            var bothAp = _ap1Active && _ap2Active;
+
             if (_verticalActiveMode == AutoFlightVerticalMode.OpClb ||
                 _verticalActiveMode == AutoFlightVerticalMode.Srs)
+            {
                 _autoThrustRequestedMode = AutoThrustRequestedMode.ThrustClimb;
+            }
             else if (_verticalActiveMode == AutoFlightVerticalMode.OpDes)
+            {
                 _autoThrustRequestedMode = AutoThrustRequestedMode.ThrustIdle;
+            }
+            else if (_verticalActiveMode == AutoFlightVerticalMode.Flare &&
+                     anyAp &&
+                     raValid &&
+                     radioAlt <= retardIdleRaFt)
+            {
+                _autoThrustRequestedMode = AutoThrustRequestedMode.ThrustIdle;
+            }
             else
+            {
                 _autoThrustRequestedMode = AutoThrustRequestedMode.Speed;
+            }
 
-            // Phase 2: 仅提供 CAT 1 进近能力（Autoland 需飞控支持）
+            // Approach & Landing Capability（仅在预位/接通进近方式后显示）
+            var athrAvail = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise) ||
+                            _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed);
+            var approachGuidanceCaptured = IsLocEngaged() || IsGsEngaged();
+
+            var rawCap = AutoFlightApproachCapability.None;
             if (IsGsArmed() || IsGsEngaged())
             {
-                _approachCapability = AutoFlightApproachCapability.Cat1;
+                if (bothAp && athrAvail && raValid)
+                    rawCap = AutoFlightApproachCapability.Cat3Dual;
+                else if (bothAp && raValid)
+                    rawCap = AutoFlightApproachCapability.Cat2;
+                else if (anyAp && approachGuidanceCaptured && athrAvail && raValid)
+                    rawCap = AutoFlightApproachCapability.Cat3Single;
+                else if (anyAp && approachGuidanceCaptured && raValid)
+                    rawCap = AutoFlightApproachCapability.Cat2;
+                else
+                    rawCap = AutoFlightApproachCapability.Cat1;
+            }
+            else if (IsLocEngaged() || _lateralArmedMode == AutoFlightLateralMode.Loc)
+            {
+                rawCap = AutoFlightApproachCapability.Cat1;
+            }
+
+            if (IsAutolandCommonMode() && anyAp && raValid && radioAlt < capabilityMemorizeRaFt)
+            {
+                if (_memorizedApproachCapability == AutoFlightApproachCapability.None &&
+                    (rawCap == AutoFlightApproachCapability.Cat3Single ||
+                     rawCap == AutoFlightApproachCapability.Cat3Dual))
+                {
+                    _memorizedApproachCapability = rawCap;
+                }
+
+                if (_memorizedApproachCapability == AutoFlightApproachCapability.Cat3Dual && !bothAp)
+                {
+                    _memorizedApproachCapability = AutoFlightApproachCapability.Cat3Single;
+                }
+
+                _approachCapability = _memorizedApproachCapability != AutoFlightApproachCapability.None
+                    ? _memorizedApproachCapability
+                    : rawCap;
             }
             else
             {
-                _approachCapability = AutoFlightApproachCapability.None;
+                _memorizedApproachCapability = AutoFlightApproachCapability.None;
+                _approachCapability = rawCap;
             }
 
+            // FD Valid Flags（FCOM DSC-22_30-20-30/40）
             var flags = FdCommandValidFlags.None;
             if (_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode) &&
-                _verticalActiveMode != AutoFlightVerticalMode.Srs)
+                _verticalActiveMode != AutoFlightVerticalMode.Srs &&
+                _verticalActiveMode != AutoFlightVerticalMode.Flare &&
+                _verticalActiveMode != AutoFlightVerticalMode.RollOut &&
+                _lateralActiveMode != AutoFlightLateralMode.Flare &&
+                _lateralActiveMode != AutoFlightLateralMode.RollOut)
             {
                 flags = (byte)(flags | FdCommandValidFlags.FpdBirdMode);
             }
 
-            var grounded = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
-            var radioAlt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude);
-            if (!grounded)
+            var mmrFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
+            var yawGuidanceAvail = (mmrFlags & (byte)MmrStatusFlags.Tuned) != 0;
+
+            if (_lateralActiveMode == AutoFlightLateralMode.RollOut)
+            {
+                if (yawGuidanceAvail)
+                {
+                    flags = (byte)(flags | FdCommandValidFlags.YawBarValid);
+                }
+            }
+            else if (!grounded)
             {
                 if (_verticalActiveMode == AutoFlightVerticalMode.Srs ||
+                    _verticalActiveMode == AutoFlightVerticalMode.Flare ||
                     (_verticalActiveMode != AutoFlightVerticalMode.None && radioAlt >= fdMinRadioAltitudeFt))
                 {
                     flags = (byte)(flags | FdCommandValidFlags.PitchBarValid);
                 }
 
-                if (_lateralActiveMode != AutoFlightLateralMode.None && radioAlt >= fdMinRadioAltitudeFt)
+                if (_lateralActiveMode == AutoFlightLateralMode.Flare && radioAlt < fdYawBarMaxRaFt)
+                {
+                    if (yawGuidanceAvail)
+                    {
+                        flags = (byte)(flags | FdCommandValidFlags.YawBarValid);
+                    }
+                }
+                else if (_lateralActiveMode != AutoFlightLateralMode.None && radioAlt >= fdMinRadioAltitudeFt)
                 {
                     flags = (byte)(flags | FdCommandValidFlags.RollBarValid);
                 }
@@ -1650,14 +1857,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         {
             return _lateralActiveMode == AutoFlightLateralMode.LocStar ||
                    _lateralActiveMode == AutoFlightLateralMode.Loc ||
-                   _lateralActiveMode == AutoFlightLateralMode.Land;
+                   _lateralActiveMode == AutoFlightLateralMode.Land ||
+                   _lateralActiveMode == AutoFlightLateralMode.Flare ||
+                   _lateralActiveMode == AutoFlightLateralMode.RollOut;
         }
 
         private bool IsGsEngaged()
         {
             return _verticalActiveMode == AutoFlightVerticalMode.GsStar ||
                    _verticalActiveMode == AutoFlightVerticalMode.Gs ||
-                   _verticalActiveMode == AutoFlightVerticalMode.Land;
+                   _verticalActiveMode == AutoFlightVerticalMode.Land ||
+                   _verticalActiveMode == AutoFlightVerticalMode.Flare ||
+                   _verticalActiveMode == AutoFlightVerticalMode.RollOut;
         }
 
         private bool IsGsArmed()
@@ -1677,7 +1888,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private bool IsLandLocked()
         {
             return _lateralActiveMode == AutoFlightLateralMode.Land ||
-                   _verticalActiveMode == AutoFlightVerticalMode.Land;
+                   _verticalActiveMode == AutoFlightVerticalMode.Land ||
+                   _lateralActiveMode == AutoFlightLateralMode.Flare ||
+                   _verticalActiveMode == AutoFlightVerticalMode.Flare ||
+                   _lateralActiveMode == AutoFlightLateralMode.RollOut ||
+                   _verticalActiveMode == AutoFlightVerticalMode.RollOut;
+        }
+
+        private static bool IsRadioAltitudeValid(float radioAlt)
+        {
+            return radioAlt >= -5f && radioAlt < 2499f;
+        }
+
+        private bool IsAutolandCommonMode()
+        {
+            return _lateralActiveMode == AutoFlightLateralMode.Land ||
+                   _lateralActiveMode == AutoFlightLateralMode.Flare ||
+                   _lateralActiveMode == AutoFlightLateralMode.RollOut;
         }
 
         /// <summary>
@@ -1882,6 +2109,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _altStarSettleTimer = 0f;
             _altArmUnlocked = true;
             _headingPreselectTimer = 0f;
+            _memorizedApproachCapability = AutoFlightApproachCapability.None;
+            _rollOutExitTimer = 0f;
             ClearApproachLatchAndTimers();
         }
 

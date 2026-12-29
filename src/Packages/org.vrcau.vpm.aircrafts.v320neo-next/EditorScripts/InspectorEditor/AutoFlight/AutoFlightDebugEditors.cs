@@ -116,6 +116,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
 
             var fdVer = floats[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_PitchBarNormalized];
             var fdHor = floats[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollBarNormalized];
+            var fdYaw = floats[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized];
             var targetPitch = floats[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetPitchDeg];
             var currPitch = floats[(int)AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Pitch];
             var targetRoll = floats[(int)AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg];
@@ -131,6 +132,8 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), fdVer, $"FD_ver (Pitch Bar): {fdVer:F3}");
             EditorGUILayout.Space(2);
             EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), fdHor, $"FD_hor (Roll Bar): {fdHor:F3}");
+            EditorGUILayout.Space(2);
+            EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), Mathf.Clamp01((fdYaw + 1f) * 0.5f), $"FD_yaw (Yaw Bar): {fdYaw:F3}");
             EditorGUILayout.Space(4);
             EditorGUILayout.HelpBox(
                 $"Pitch: {currPitch:F2}° -> {targetPitch:F2}°\n" +

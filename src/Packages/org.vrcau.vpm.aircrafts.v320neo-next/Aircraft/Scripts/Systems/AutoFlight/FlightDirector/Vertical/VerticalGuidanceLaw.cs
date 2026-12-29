@@ -70,6 +70,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         public float minGsDistanceM = 1000f;
         public float maxGsDistanceM = 18000f;
 
+        [Header("--- Autoland Flare & Roll Out ---")]
+        public float flareTimeConstantSec = 4.5f;
+        public float flareTouchdownSinkFpm = 150f;
+        public float flareBiasSinkFpm = 90f;
+        public float flareMaxPitchUpDeg = 9.5f;
+        public float flareMinPitchDeg = -2.0f;
+        public float flareFpaRateDegPerSec = 2.5f;
+        public float flareMaxPitchRateDegPerSec = 3.5f;
+        public float rollOutTargetPitchDeg = 0f;
+        public float rollOutNoseDownRateDegPerSec = 1.8f;
+
         private AutoFlightVerticalMode _lastMode = AutoFlightVerticalMode.None;
         private float _smoothedTargetVsFpm;
         private float _fpaIntegrator;
@@ -80,6 +91,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         private float _filteredEffectiveAoA;
         private float _altStarEntrySign;
         private float _altStarEntryCapVsFpm;
+        private float _flareEntrySinkFpm;
 
         public void ResetLaw(float currentPitchDeg, float currentFpaDeg, float currentVsFpm)
         {
@@ -93,6 +105,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
             _filteredEffectiveAoA = currentPitchDeg - currentFpaDeg;
             _altStarEntrySign = 0f;
             _altStarEntryCapVsFpm = altStarMaxVsFpm;
+            _flareEntrySinkFpm = 700f;
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM, 0f);
         }
 
@@ -135,6 +148,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                 {
                     _altStarEntrySign = 0f;
                     _altStarEntryCapVsFpm = altStarMaxVsFpm;
+                }
+
+                if (mode == AutoFlightVerticalMode.Flare)
+                {
+                    _flareEntrySinkFpm = Mathf.Clamp(-currVsFpm, flareTouchdownSinkFpm, 1200f);
+                    _smoothedTargetVsFpm = currVsFpm;
                 }
 
                 if (!(wasGsFamily && isGsFamily))
@@ -352,14 +371,56 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
                     debugTargetVsFpm = gsMps * Mathf.Sin(targetFpaDeg * Mathf.Deg2Rad) * 60f * UnitConverterUtils.FeetPerMeter;
                     break;
 
+                case AutoFlightVerticalMode.Flare:
+                    var flareRaFt = Mathf.Max(0f, _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude));
+                    var flareGsKt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_GroundSpeedKt);
+                    var flareGsMps = Mathf.Max(flareGsKt / UnitConverterUtils.MetersPerSecondToKnots, 35f);
+                    var rawSinkFpm = (flareRaFt / Mathf.Max(flareTimeConstantSec, 1.5f)) * 60f + flareBiasSinkFpm;
+                    var targetSinkFpm = Mathf.Clamp(rawSinkFpm, flareTouchdownSinkFpm, _flareEntrySinkFpm);
+                    var desiredVsFpm = -targetSinkFpm;
+                    _smoothedTargetVsFpm = Mathf.MoveTowards(_smoothedTargetVsFpm, desiredVsFpm, maxVsRateFpmPerSec * dt);
+                    var rawFlareFpa = VsToFpaDeg(_smoothedTargetVsFpm, flareGsMps);
+                    targetFpaDeg = Mathf.MoveTowards(_lastTargetFpaDeg, rawFlareFpa, flareFpaRateDegPerSec * dt);
+                    debugTargetVsFpm = _smoothedTargetVsFpm;
+                    break;
+
+                case AutoFlightVerticalMode.RollOut:
+                    targetPitchDeg = Mathf.MoveTowards(_lastTargetPitchDeg, rollOutTargetPitchDeg, rollOutNoseDownRateDegPerSec * dt);
+                    targetFpaDeg = 0f;
+                    _lastTargetPitchDeg = targetPitchDeg;
+                    _lastTargetFpaDeg = 0f;
+                    WriteDebug(0f, 0f, 0f);
+                    _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_AutoFlightDebug_GsVertErrM, 0f);
+                    return;
+
                 default:
                     targetFpaDeg = currFpaDeg;
                     break;
             }
 
             // 内环：目标 FPA + 滤波有效迎角补偿 + 阻尼比例积分（带条件抗饱和）
-            var activeMaxPitchUp = mode == AutoFlightVerticalMode.Srs ? srsMaxPitchUpDeg : maxPitchUpDeg;
-            var activeMinPitch = mode == AutoFlightVerticalMode.Srs ? srsMinPitchDeg : maxPitchDownDeg;
+            float activeMaxPitchUp;
+            float activeMinPitch;
+            float activePitchRate;
+            if (mode == AutoFlightVerticalMode.Srs)
+            {
+                activeMaxPitchUp = srsMaxPitchUpDeg;
+                activeMinPitch = srsMinPitchDeg;
+                activePitchRate = maxPitchRateDegPerSec;
+            }
+            else if (mode == AutoFlightVerticalMode.Flare)
+            {
+                activeMaxPitchUp = flareMaxPitchUpDeg;
+                activeMinPitch = flareMinPitchDeg;
+                activePitchRate = flareMaxPitchRateDegPerSec;
+            }
+            else
+            {
+                activeMaxPitchUp = maxPitchUpDeg;
+                activeMinPitch = maxPitchDownDeg;
+                activePitchRate = maxPitchRateDegPerSec;
+            }
+
             var fpaError = targetFpaDeg - currFpaDeg;
             var unsatPitchDeg = targetFpaDeg + _filteredEffectiveAoA + fpaError * fpaFeedbackKp + _fpaIntegrator * fpaPitchKi;
             var isPitchSaturatedSameDir =
@@ -373,7 +434,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
 
             var rawTargetPitchDeg = targetFpaDeg + _filteredEffectiveAoA + fpaError * fpaFeedbackKp + _fpaIntegrator * fpaPitchKi;
             var clampedPitchDeg = Mathf.Clamp(rawTargetPitchDeg, activeMinPitch, activeMaxPitchUp);
-            targetPitchDeg = Mathf.MoveTowards(_lastTargetPitchDeg, clampedPitchDeg, maxPitchRateDegPerSec * dt);
+            targetPitchDeg = Mathf.MoveTowards(_lastTargetPitchDeg, clampedPitchDeg, activePitchRate * dt);
 
             _lastTargetFpaDeg = targetFpaDeg;
             _lastTargetPitchDeg = targetPitchDeg;
@@ -386,7 +447,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.Vertical
         {
             return mode == AutoFlightVerticalMode.GsStar ||
                    mode == AutoFlightVerticalMode.Gs ||
-                   mode == AutoFlightVerticalMode.Land;
+                   mode == AutoFlightVerticalMode.Land ||
+                   mode == AutoFlightVerticalMode.Flare;
         }
 
         private static float VsToFpaDeg(float vsFpm, float tasMps)

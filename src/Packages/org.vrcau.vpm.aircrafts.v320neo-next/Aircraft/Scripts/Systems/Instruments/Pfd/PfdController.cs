@@ -327,6 +327,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private float _lastStickY;
         private float _lastFdHY;
         private float _lastFdVX;
+        private bool _lastFdHActive;
+        private bool _lastFdVActive;
         private bool _lastFdYawActive;
         private float _lastFdYawX;
         private float _lastFpvX;
@@ -923,7 +925,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 }
             }
 
-            bool showFdBars = attValid && dataAdapter.fdActive && !dataAdapter.trkFpaMode && !decluttered;
+            bool showFdPitch = dataAdapter.showFdPitchBar;
+            bool showFdRoll = dataAdapter.showFdRollBar;
+            bool showYaw = dataAdapter.showYawBar;
+            bool showFdBars = attValid && dataAdapter.fdActive && !dataAdapter.trkFpaMode && !decluttered &&
+                              (showFdPitch || showFdRoll || showYaw);
             bool showBird = attValid && dataAdapter.trkFpaMode && !decluttered;
             bool wingsDim = showBird;
             if (SetActiveIfChanged(aircraftWings, ref _lastWingsDim, attValid, force)) dirty = true;
@@ -934,23 +940,36 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             if (SetActiveIfChanged(fdGroup, ref _lastFdGroup, showFdBars, force)) dirty = true;
             if (showFdBars)
             {
-                float hy = Mathf.Abs(dataAdapter.fdPitchOffsetPx) > 0.01f
-                    ? Mathf.Clamp(-dataAdapter.fdPitchOffsetPx, -100f, 100f)
-                    : Mathf.Clamp(PfdPitchToPx(dataAdapter.fdPitchDeg) - horizonPx, -100f, 100f);
-                float vx = Mathf.Clamp((dataAdapter.fdRollDeg - rollDeg) * 2.5f, -90f, 90f);
-                if (fdBarH != null && (force || Mathf.Abs(hy - _lastFdHY) > DIRTY_EPS))
+                if (fdBarH != null)
                 {
-                    _lastFdHY = hy;
-                    fdBarH.localPosition = new Vector3(0f, hy, 0f);
-                    dirty = true;
+                    if (SetActiveIfChanged(fdBarH.gameObject, ref _lastFdHActive, showFdPitch, force)) dirty = true;
+                    if (showFdPitch)
+                    {
+                        float hy = Mathf.Abs(dataAdapter.fdPitchOffsetPx) > 0.01f
+                            ? Mathf.Clamp(-dataAdapter.fdPitchOffsetPx, -100f, 100f)
+                            : Mathf.Clamp(PfdPitchToPx(dataAdapter.fdPitchDeg) - horizonPx, -100f, 100f);
+                        if (force || Mathf.Abs(hy - _lastFdHY) > DIRTY_EPS)
+                        {
+                            _lastFdHY = hy;
+                            fdBarH.localPosition = new Vector3(0f, hy, 0f);
+                            dirty = true;
+                        }
+                    }
                 }
-                if (fdBarV != null && (force || Mathf.Abs(vx - _lastFdVX) > DIRTY_EPS))
+                if (fdBarV != null)
                 {
-                    _lastFdVX = vx;
-                    fdBarV.localPosition = new Vector3(vx, 0f, 0f);
-                    dirty = true;
+                    if (SetActiveIfChanged(fdBarV.gameObject, ref _lastFdVActive, showFdRoll, force)) dirty = true;
+                    if (showFdRoll)
+                    {
+                        float vx = Mathf.Clamp((dataAdapter.fdRollDeg - rollDeg) * 2.5f, -90f, 90f);
+                        if (force || Mathf.Abs(vx - _lastFdVX) > DIRTY_EPS)
+                        {
+                            _lastFdVX = vx;
+                            fdBarV.localPosition = new Vector3(vx, 0f, 0f);
+                            dirty = true;
+                        }
+                    }
                 }
-                bool showYaw = dataAdapter.showYawBar;
                 if (fdYawBar != null)
                 {
                     if (SetActiveIfChanged(fdYawBar.gameObject, ref _lastFdYawActive, showYaw, force)) dirty = true;

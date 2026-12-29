@@ -16,7 +16,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
         RwyTrk = 7,
         GaTrk = 8,
         Land = 9,
-        RollOut = 10
+        RollOut = 10,
+        Flare = 11
     }
 
     /// <summary>
@@ -40,7 +41,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
         Exped = 12,
         Flare = 13,
         Land = 14,
-        AltGs = 15
+        AltGs = 15,
+        RollOut = 16
     }
 
     /// <summary>
@@ -103,7 +105,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
         HighAoAProtection = 4,
         HighSpeedProtection = 5,
         AttitudeLimit = 6,
-        OwnershipLost = 7
+        OwnershipLost = 7,
+        RollOutExit = 8
     }
 
     /// <summary>
