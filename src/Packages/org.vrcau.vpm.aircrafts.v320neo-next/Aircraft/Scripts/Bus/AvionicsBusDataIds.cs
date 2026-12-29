@@ -78,6 +78,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_FlyByWireDebug_NormalLawCurrentCStar,
         V32NN_Frequent_FlyByWireDebug_NormalLawIntegrator,
         V32NN_Frequent_FlyByWireDebug_PitchRateTarget,
+        V32NN_Frequent_FlyByWireDebug_AutoTrimFilteredElevator,
+        V32NN_Frequent_FlyByWireDebug_AutoTrimRateDegPerSec,
         
         V32NN_Frequent_FlyByWire_Internal_TargetRollRate,
 
@@ -90,11 +92,12 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_Flap_SlatAngle,
         V32NN_Frequent_Flap_FlapAngle,
 
-        // 配平位置（-1~1）：总线上的这个变量就是配平状态本身。
+        // 配平位置（THS 角度，单位 deg，-4.0 DN ~ +13.5 UP）：总线上的这个变量就是配平状态本身。
         // 自动配平控制律、桌面按键与菜单 bridge（ElevatorTrimFlightMenuController）都直接写它，
         // 非 owner 读到的是网络同步下来的值。每帧都可能变化，所以只写不 Notify，消费方轮询；
         // 网络镜像由 ElevatorTrimAvionicsBusContinuousSync 负责。
         V32NN_Frequent_ElevatorTrim_Sync_TrimPosition,
+        V32NN_Frequent_ElevatorTrim_ManualInputTimestamp,
 
         // ATA34. Navigation / MMR 1 (ILS + ILS-DME)
         // 跑道航向道物理磁航向（0~360°），换台时更新并 Notify
@@ -249,6 +252,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
 
         V32NN_Infrequent_EFIS_Left_Sync_BaroQnhHpa,
         V32NN_Infrequent_EFIS_Right_Sync_BaroQnhHpa,
+
+        // ATA27. Flight Control / FlyByWire Debug
+        V32NN_Frequent_FlyByWireDebug_AutoTrimFreezeReason,
 
         Count
     }

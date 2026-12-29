@@ -11,9 +11,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
     public sealed class PitchLaw : AbstractAvionicsBusClient
     {
         private PitchRateLaw _pitchRateLaw;
+        private AutoPitchTrimLaw _autoPitchTrimLaw;
 
         private SubPitchLaw _flareSubPitchLaw;
-        private SubPitchLaw _normalSubPitchLaw;
+        private NormalSubPitchLaw _normalSubPitchLaw;
         private SubPitchLaw _aoaSubPitchLaw;
 
         [NonSerialized] public float WeightDirectMode;
@@ -34,6 +35,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
         public void InitLaw()
         {
             _pitchRateLaw = GetComponentInChildren<PitchRateLaw>();
+            _autoPitchTrimLaw = GetComponentInChildren<AutoPitchTrimLaw>();
 
             _flareSubPitchLaw = GetComponentInChildren<FlareSubPitchLaw>();
             _normalSubPitchLaw = GetComponentInChildren<NormalSubPitchLaw>();
@@ -55,11 +57,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             WeightNormalLaw = 0;
 
             _lastPitchRateSaturation = 0;
-            _lastOnGroundAt = 0;
+            _groundPitchResetTimer = 0f;
             _pilotPitchInputLowerThanLowestExitAoAThresholdAt = 0;
             _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame = false;
 
             if (_pitchRateLaw != null) _pitchRateLaw.ResetLaw();
+            if (_autoPitchTrimLaw != null) _autoPitchTrimLaw.ResetLaw();
             if (_flareSubPitchLaw != null) _flareSubPitchLaw.ResetLaw();
             if (_normalSubPitchLaw != null) _normalSubPitchLaw.ResetLaw();
             if (_aoaSubPitchLaw != null) _aoaSubPitchLaw.ResetLaw();
@@ -98,6 +101,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateTarget, targetPitchRate);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlyByWireDebug_PitchRateOutput, outputFromPitchRateLaw);
 
+            if (_autoPitchTrimLaw != null)
+            {
+                _autoPitchTrimLaw.RunLaw(
+                    outputFromPitchRateLaw,
+                    pitchRateWeight,
+                    IsTargetPitchState(PitchLawState.Flight),
+                    IsTargetPitchState(PitchLawState.HighAoA) || WeightAoALaw > ActiveWeightThreshold,
+                    _normalSubPitchLaw != null && _normalSubPitchLaw.IsHighSpeedProtectionActive);
+            }
+
             var outputToSacc =
                 outputFromPitchRateLaw * pitchRateWeight +
                 pilotPitchInput * directWeight;
@@ -111,7 +124,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
         #region State Machine
 
-        private float _lastOnGroundAt;
+        private float _groundPitchResetTimer;
         private float _pilotPitchInputLowerThanLowestExitAoAThresholdAt;
         private bool _isPilotPitchInputLowerThanLowestExitAoAThresholdLastFrame;
 
@@ -123,16 +136,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
             var currentTime = Time.time;
 
-            if (_lastOnGroundAt == 0)
+            if (aircraftOnGround && pitch < 2.5f)
             {
-                if (aircraftOnGround)
-                {
-                    _lastOnGroundAt = currentTime;
-                }
-                else
-                {
-                    _lastOnGroundAt = 0;
-                }
+                _groundPitchResetTimer += Time.fixedDeltaTime;
+            }
+            else
+            {
+                _groundPitchResetTimer = 0f;
             }
 
             var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
@@ -221,10 +231,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Law.Pitch
 
                     break;
                 case PitchLawState.Flare:
-                    var onGroundFor = _lastOnGroundAt - currentTime;
-                    if (pitch < 2.5 && onGroundFor >= 5)
+                    if (_groundPitchResetTimer >= 5f)
                     {
+                        if (_pitchLawTargetState != PitchLawState.Ground && _autoPitchTrimLaw != null)
+                        {
+                            _autoPitchTrimLaw.RequestLandingTrimReset();
+                        }
+
                         RequestStateTransition(PitchLawState.Ground, 5);
+                        break;
                     }
 
                     if (shouldEnterHighAoAProtection)
