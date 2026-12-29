@@ -62520,6 +62520,9 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 4677778303981340630}
   _avionicsBus: {fileID: 0}
+  flareArmAltitudeFt: 60
+  flareEnterRaFt: 50
+  flareExitRaFt: 55
 --- !u!114 &4677778303981340630
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -71872,6 +71875,23 @@ MonoBehaviour:
   fbwFullStickRollRateDegPerSec: 15
   maxRollInput: 0.6
   rollCmdSlewRate: 2
+  alignYawKp: 0.08
+  alignYawKd: 0.03
+  alignLocDevGain: 0.15
+  maxAlignYawInput: 0.85
+  rollOutYawKp: 0.07
+  rollOutYawKd: 0.04
+  rollOutLocDevToHdgGain: 4
+  rollOutMaxLocHdgCorrDeg: 8
+  rollOutHighSpeedGsKt: 110
+  rollOutLowSpeedGsKt: 30
+  rollOutHighSpeedYawScale: 0.55
+  rollOutLowSpeedYawScale: 1
+  maxRollOutYawInput: 0.65
+  yawCmdSlewRate: 1.5
+  rollOutPitchKp: 0.06
+  rollOutPitchKd: 0.03
+  rollOutMaxPitchInput: 0.25
 --- !u!114 &8891999785198626724
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -71993,6 +72013,15 @@ MonoBehaviour:
   gsFpaRateDegPerSec: 1.5
   minGsDistanceM: 1000
   maxGsDistanceM: 18000
+  flareTimeConstantSec: 4.5
+  flareTouchdownSinkFpm: 150
+  flareBiasSinkFpm: 90
+  flareMaxPitchUpDeg: 9.5
+  flareMinPitchDeg: -2
+  flareFpaRateDegPerSec: 2.5
+  flareMaxPitchRateDegPerSec: 3.5
+  rollOutTargetPitchDeg: 0
+  rollOutNoseDownRateDegPerSec: 1.8
 --- !u!114 &5488013691198261592
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82815,7 +82844,7 @@ MonoBehaviour:
   Crash_Damage_Speed: 10
   Crash_Death_Speed: 50
   GroundEffectMaxDistance: 2.1
-  GroundEffectStrength: 60
+  GroundEffectStrength: 40
   GroundEffectLiftMax: 300000
   VTOLAngleTurnRate: 90
   VTOLDefaultValue: 0
@@ -88507,6 +88536,17 @@ MonoBehaviour:
   gsEstablishedDevDeg: 0.1333
   signalLossRevertSec: 1
   headingPreselectTimeoutSec: 45
+  flareEngageBaseRaFt: 40
+  flareEngageMinRaFt: 30
+  flareEngageMaxRaFt: 60
+  flareNominalSinkFpm: 700
+  flareVsLeadSec: 1
+  retardIdleRaFt: 30
+  fdYawBarMaxRaFt: 30
+  capabilityMemorizeRaFt: 200
+  rollOutExitTrackDiffDeg: 20
+  rollOutExitHoldSec: 0.3
+  rollOutTrackMinGsKt: 15
 --- !u!114 &450273578392239905
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -104399,6 +104439,13 @@ MonoBehaviour:
   landMaxInterceptDeg: 10
   locTrackMaxBankDeg: 18
   landMaxBankDeg: 10
+  flareMaxInterceptDeg: 5
+  flareMaxBankDeg: 5
+  flareYawFullScaleDeg: 10
+  flareYawLocDevGain: 2
+  rollOutYawFullScaleDeg: 10
+  rollOutLocDevToHdgGain: 4
+  rollOutMaxLocHdgCorrDeg: 8
   minLocDistanceM: 1200
   maxLocDistanceM: 25000
 --- !u!114 &8322578075948929356
@@ -125805,6 +125852,21 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 2033411457489006013}
   _avionicsBus: {fileID: 0}
+  stickGain: 0.85
+  memorizedPitchMinDeg: -2
+  memorizedPitchMaxDeg: 10
+  noseDownRampStartRaFt: 30
+  noseDownTargetPitchDeg: -2
+  noseDownRampDurationSec: 8
+  attitudeFeedbackKp: 0.06
+  attitudeFeedbackLimit: 0.35
+  pitchRateDampingKq: 0.04
+  loadFactorDampingKnz: 0.12
+  dampingOutputLimit: 0.25
+  dampingFilterTimeConstantSec: 0.08
+  groundNzFadeOutSec: 0.15
+  entryBiasDecaySec: 4
+  groundEntryBiasDecaySec: 0.5
 --- !u!114 &2033411457489006013
 MonoBehaviour:
   m_ObjectHideFlags: 0
