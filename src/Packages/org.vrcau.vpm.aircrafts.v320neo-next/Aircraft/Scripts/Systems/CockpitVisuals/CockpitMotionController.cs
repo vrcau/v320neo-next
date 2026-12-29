@@ -36,6 +36,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         [HideInInspector] public int[] discreteCounts;
         [HideInInspector] public int[] discreteInputValues;
         [HideInInspector] public float[] discreteOutputValues;
+        [HideInInspector] public int[] curveOffsets;
+        [HideInInspector] public int[] curveCounts;
+        [HideInInspector] public float[] curveInputValues;
+        [HideInInspector] public float[] curveOutputValues;
         [HideInInspector] public int[] motionTrackOffsets;
         [HideInInspector] public int[] motionTrackCounts;
 
@@ -327,7 +331,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
                 if (mode == CockpitMotionDriveModes.Continuous)
                 {
                     float mapped = hasBus
-                        ? MapLinear(busVal, inMins[m], inMaxs[m], outMins[m], outMaxs[m])
+                        ? MapContinuous(m, busVal)
                         : neutral;
                     _currentValues[m] = mapped;
                     _targetValues[m] = mapped;
@@ -383,7 +387,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
                 float val = ReadBusAsFloat(busType, dataId, vector3Axes[m]);
                 _lastBusValues[m] = val;
 
-                float target = MapLinear(val, inMins[m], inMaxs[m], outMins[m], outMaxs[m]);
+                float target = MapContinuous(m, val);
                 _targetValues[m] = target;
 
                 float cur = _currentValues[m];
@@ -845,6 +849,37 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
 
             _mappedFound = true;
             return MapLinear(busVal, inMins[motionIndex], inMaxs[motionIndex], outMins[motionIndex], outMaxs[motionIndex]);
+        }
+
+        private float MapContinuous(int motionIndex, float value)
+        {
+            if (curveCounts != null && motionIndex < curveCounts.Length && curveCounts[motionIndex] >= 2)
+            {
+                int start = curveOffsets[motionIndex];
+                int last = start + curveCounts[motionIndex] - 1;
+                if (value <= curveInputValues[start])
+                {
+                    return curveOutputValues[start];
+                }
+
+                if (value >= curveInputValues[last])
+                {
+                    return curveOutputValues[last];
+                }
+
+                for (int i = start; i < last; i++)
+                {
+                    if (value <= curveInputValues[i + 1])
+                    {
+                        float f = Mathf.InverseLerp(curveInputValues[i], curveInputValues[i + 1], value);
+                        return Mathf.Lerp(curveOutputValues[i], curveOutputValues[i + 1], f);
+                    }
+                }
+
+                return curveOutputValues[last];
+            }
+
+            return MapLinear(value, inMins[motionIndex], inMaxs[motionIndex], outMins[motionIndex], outMaxs[motionIndex]);
         }
 
         private float MapLinear(float value, float inMin, float inMax, float outMin, float outMax)

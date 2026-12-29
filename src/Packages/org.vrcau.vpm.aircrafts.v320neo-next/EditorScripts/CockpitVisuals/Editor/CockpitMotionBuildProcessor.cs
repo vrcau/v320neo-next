@@ -125,6 +125,10 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
             List<int> discreteCounts = new List<int>();
             List<int> discreteInputValues = new List<int>();
             List<float> discreteOutputValues = new List<float>();
+            List<int> curveOffsets = new List<int>();
+            List<int> curveCounts = new List<int>();
+            List<float> curveInputValues = new List<float>();
+            List<float> curveOutputValues = new List<float>();
             List<int> motionTrackOffsets = new List<int>();
             List<int> motionTrackCounts = new List<int>();
 
@@ -227,6 +231,66 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
 
                 discreteOffsets.Add(discreteStart);
                 discreteCounts.Add(discreteCount);
+
+                int curveStart = curveInputValues.Count;
+                int curveCount = 0;
+                if (entry.driveMode == CockpitMotionDriveMode.Continuous &&
+                    entry.curveInputs != null &&
+                    entry.curveOutputs != null &&
+                    (entry.curveInputs.Length > 0 || entry.curveOutputs.Length > 0))
+                {
+                    bool curveValid = true;
+                    if (entry.curveInputs.Length != entry.curveOutputs.Length)
+                    {
+                        if (logErrors)
+                        {
+                            Debug.LogError("CockpitMotionBuildProcessor: curve table length mismatch on motion '" + entry.motionId + "'.", profile);
+                        }
+                        hadErrors = true;
+                        curveValid = false;
+                    }
+
+                    int pairCount = Math.Min(entry.curveInputs.Length, entry.curveOutputs.Length);
+                    if (pairCount < 2)
+                    {
+                        if (logErrors)
+                        {
+                            Debug.LogError("CockpitMotionBuildProcessor: curve table requires at least 2 points on motion '" + entry.motionId + "'.", profile);
+                        }
+                        hadErrors = true;
+                        curveValid = false;
+                    }
+
+                    if (curveValid)
+                    {
+                        for (int c = 1; c < pairCount; c++)
+                        {
+                            if (!(entry.curveInputs[c] > entry.curveInputs[c - 1]))
+                            {
+                                if (logErrors)
+                                {
+                                    Debug.LogError("CockpitMotionBuildProcessor: curveInputs must be strictly increasing on motion '" + entry.motionId + "'.", profile);
+                                }
+                                hadErrors = true;
+                                curveValid = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (curveValid)
+                    {
+                        for (int c = 0; c < pairCount; c++)
+                        {
+                            curveInputValues.Add(entry.curveInputs[c]);
+                            curveOutputValues.Add(entry.curveOutputs[c]);
+                            curveCount++;
+                        }
+                    }
+                }
+
+                curveOffsets.Add(curveStart);
+                curveCounts.Add(curveCount);
 
                 if (entry.driveMode == CockpitMotionDriveMode.Continuous)
                 {
@@ -391,6 +455,10 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
             controller.discreteCounts = discreteCounts.ToArray();
             controller.discreteInputValues = discreteInputValues.ToArray();
             controller.discreteOutputValues = discreteOutputValues.ToArray();
+            controller.curveOffsets = curveOffsets.ToArray();
+            controller.curveCounts = curveCounts.ToArray();
+            controller.curveInputValues = curveInputValues.ToArray();
+            controller.curveOutputValues = curveOutputValues.ToArray();
             controller.motionTrackOffsets = motionTrackOffsets.ToArray();
             controller.motionTrackCounts = motionTrackCounts.ToArray();
 

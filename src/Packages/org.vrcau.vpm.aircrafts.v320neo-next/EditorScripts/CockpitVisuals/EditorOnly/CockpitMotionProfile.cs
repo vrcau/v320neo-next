@@ -30,5 +30,7 @@ namespace VAU.V320NeoNext.CockpitVisuals.EditorOnly
         public float rotaryStepsPerCycle = 30f;
         public int[] discreteInputs;
         public float[] discreteOutputs;
+        public float[] curveInputs;
+        public float[] curveOutputs;
     }
 }
