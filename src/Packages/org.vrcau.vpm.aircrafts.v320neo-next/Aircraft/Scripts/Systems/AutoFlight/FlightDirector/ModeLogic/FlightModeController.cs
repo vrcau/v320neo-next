@@ -41,6 +41,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         public float pilotOverrideThreshold = 0.5f;
         public float pilotOverrideYawThreshold = 0.6f;
         public float pilotOverrideHoldSec = 0.15f;
+        public float manualTrimOverrideHoldSec = 0.25f;
+        public float manualTrimOverrideDeltaDeg = 0.5f;
         public float apMaxPitchUpDeg = 25f;
         public float apMaxPitchDownDeg = -15f;
         public float apMaxBankDeg = 45f;
@@ -139,6 +141,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private float _srsBaseV2Kt;
         private float _srsAccelAltFt;
         private float _pilotOverrideTimer;
+        private float _manualTrimOverrideTimer;
+        private float _manualTrimOverrideStartDeg;
+        private bool _isTrackingManualTrimOverride;
         private float _altChangeInhibitTimer;
         private float _altStarSettleTimer;
         private bool _altArmUnlocked = true;
@@ -186,6 +191,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             SyncCacheFromBus();
             _wasGuidanceChannelActive = IsGuidanceChannelActive();
             _pilotOverrideTimer = 0f;
+            ResetManualTrimOverrideTracking();
         }
 
         public void _OnFlightDirectorSwitchChanged()
@@ -625,6 +631,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             _apDisconnectReason = ApDisconnectReason.None;
             _pilotOverrideTimer = 0f;
+            ResetManualTrimOverrideTracking();
 
             // 接通 AP 时若某通道为 None，自动进入 Basic Mode
             EngageMissingBasicModes();
@@ -846,6 +853,35 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 _pilotOverrideTimer = 0f;
             }
 
+            var manualTrimTs = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ElevatorTrim_ManualInputTimestamp);
+            var currentTrimDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ElevatorTrim_Sync_TrimPosition);
+            var isManualTrimRecent = manualTrimTs >= 0f && (Time.time - manualTrimTs) <= 0.12f;
+            if (isManualTrimRecent)
+            {
+                if (!_isTrackingManualTrimOverride)
+                {
+                    _isTrackingManualTrimOverride = true;
+                    _manualTrimOverrideStartDeg = currentTrimDeg;
+                    _manualTrimOverrideTimer = 0f;
+                }
+
+                _manualTrimOverrideTimer += dt;
+                var manualTrimDelta = Mathf.Abs(currentTrimDeg - _manualTrimOverrideStartDeg);
+                if (_manualTrimOverrideTimer >= manualTrimOverrideHoldSec || manualTrimDelta >= manualTrimOverrideDeltaDeg)
+                {
+                    DisconnectAllAp(ApDisconnectReason.PilotOverride);
+                    return;
+                }
+            }
+            else
+            {
+                _manualTrimOverrideTimer = 0f;
+                if (manualTrimTs < 0f || (Time.time - manualTrimTs) > 0.5f)
+                {
+                    _isTrackingManualTrimOverride = false;
+                }
+            }
+
             var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
             var protAoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa);
             if (protAoa > 1f && aoa >= protAoa)
@@ -876,6 +912,14 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _ap2Active = false;
             _apDisconnectReason = reason;
             _pilotOverrideTimer = 0f;
+            ResetManualTrimOverrideTracking();
+        }
+
+        private void ResetManualTrimOverrideTracking()
+        {
+            _manualTrimOverrideTimer = 0f;
+            _manualTrimOverrideStartDeg = 0f;
+            _isTrackingManualTrimOverride = false;
         }
 
         private void UpdateTakeoffGoAroundAndGroundLifecycle(float dt, bool grounded)
@@ -1833,6 +1877,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             _wasAirborneBeforeTouchdown = false;
             _wasTogaDetent = false;
             _pilotOverrideTimer = 0f;
+            ResetManualTrimOverrideTracking();
             _altChangeInhibitTimer = 0f;
             _altStarSettleTimer = 0f;
             _altArmUnlocked = true;
