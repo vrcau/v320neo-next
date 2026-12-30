@@ -67,6 +67,8 @@ namespace VAU.V320NeoNext.CockpitInteraction.EditorOnly
         [Header("VR Interaction")]
         [Tooltip("Optional lever drag direction in this control's local space (for AxisLever). Zero = aircraft forward (+Z of CockpitInteractionRoot).")]
         public Vector3 vrDragAxis = Vector3.zero;
+        [Tooltip("Allow VR wrist-twist speed multiplier (5x / 10x) on this RotaryEncoder / PushPullKnob. Leave false for 1x precision.")]
+        public bool vrTwistAcceleration;
 
         public string primaryPulseMotionId;
         public float primaryPulsePeak = 1f;
