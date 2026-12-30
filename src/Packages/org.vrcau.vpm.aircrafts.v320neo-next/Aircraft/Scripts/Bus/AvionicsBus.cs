@@ -50,6 +50,14 @@ namespace VAU.V320NeoNext.Runtime.Bus
         private UdonSharpBehaviour[][] _vector3SubscriberTargets;
         private string[][] _vector3SubscriberEvents;
 
+        private UdonSharpBehaviour[][] _localEventSubscriberTargets;
+        private string[][] _localEventSubscriberEvents;
+
+        private UdonSharpBehaviour[][] _ownerEventSubscriberTargets;
+        private string[][] _ownerEventSubscriberEvents;
+
+        private AvionicsBusOwnerEventRelay _ownerEventRelay;
+
         // Bus 管理的客户端，注意不要和上面的订阅者数组搞混了
         private AbstractAvionicsBusClient[] _clients = { };
 
@@ -69,6 +77,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         /// </summary>
         public void _AvionicsBusStart()
         {
+            _ownerEventRelay = null;
             _ClearSubscribers();
 
             _clients = GetComponentsInChildren<AbstractAvionicsBusClient>(true);
@@ -141,6 +150,12 @@ namespace VAU.V320NeoNext.Runtime.Bus
 
             _vector3SubscriberTargets = _CreateTargetTable((int)AvionicsBusVector3DataIds.Count);
             _vector3SubscriberEvents = _CreateEventTable((int)AvionicsBusVector3DataIds.Count);
+
+            _localEventSubscriberTargets = _CreateTargetTable((int)AvionicsBusLocalEventIds.Count);
+            _localEventSubscriberEvents = _CreateEventTable((int)AvionicsBusLocalEventIds.Count);
+
+            _ownerEventSubscriberTargets = _CreateTargetTable((int)AvionicsBusOwnerEventIds.Count);
+            _ownerEventSubscriberEvents = _CreateEventTable((int)AvionicsBusOwnerEventIds.Count);
         }
 
         private UdonSharpBehaviour[][] _CreateTargetTable(int count)
@@ -170,8 +185,12 @@ namespace VAU.V320NeoNext.Runtime.Bus
         public void _SubscribeByte(int id, UdonSharpBehaviour subscriber, string eventName) { _Subscribe(_byteSubscriberTargets, _byteSubscriberEvents, id, subscriber, eventName); }
         public void _SubscribeInt(int id, UdonSharpBehaviour subscriber, string eventName) { _Subscribe(_intSubscriberTargets, _intSubscriberEvents, id, subscriber, eventName); }
         public void _SubscribeBool(int id, UdonSharpBehaviour subscriber, string eventName) { _Subscribe(_boolSubscriberTargets, _boolSubscriberEvents, id, subscriber, eventName); }
+        public void _RegisterOwnerEventRelay(AvionicsBusOwnerEventRelay relay) { _ownerEventRelay = relay; }
+
         public void _SubscribeString(int id, UdonSharpBehaviour subscriber, string eventName) { _Subscribe(_stringSubscriberTargets, _stringSubscriberEvents, id, subscriber, eventName); }
         public void _SubscribeVector3(int id, UdonSharpBehaviour subscriber, string eventName) { _Subscribe(_vector3SubscriberTargets, _vector3SubscriberEvents, id, subscriber, eventName); }
+        public void _SubscribeLocalEvent(int id, UdonSharpBehaviour subscriber, string eventName) { _Subscribe(_localEventSubscriberTargets, _localEventSubscriberEvents, id, subscriber, eventName); }
+        public void _SubscribeOwnerEvent(int id, UdonSharpBehaviour subscriber, string eventName) { _Subscribe(_ownerEventSubscriberTargets, _ownerEventSubscriberEvents, id, subscriber, eventName); }
 
         private void _Subscribe(UdonSharpBehaviour[][] targets, string[][] events, int id, UdonSharpBehaviour subscriber, string eventName)
         {
@@ -194,6 +213,23 @@ namespace VAU.V320NeoNext.Runtime.Bus
         public void _NotifyBool(int id) { _Notify(_boolSubscriberTargets, _boolSubscriberEvents, id); }
         public void _NotifyString(int id) { _Notify(_stringSubscriberTargets, _stringSubscriberEvents, id); }
         public void _NotifyVector3(int id) { _Notify(_vector3SubscriberTargets, _vector3SubscriberEvents, id); }
+
+        public void _PublishLocalEvent(int id) { _Notify(_localEventSubscriberTargets, _localEventSubscriberEvents, id); }
+
+        public void _PublishOwnerEvent(int id)
+        {
+            if (id < 0 || id >= (int)AvionicsBusOwnerEventIds.Count) return;
+
+            if (_ownerEventRelay != null)
+            {
+                _ownerEventRelay._RouteOwnerEvent(id);
+                return;
+            }
+
+            _NotifyOwnerEvent(id);
+        }
+
+        public void _NotifyOwnerEvent(int id) { _Notify(_ownerEventSubscriberTargets, _ownerEventSubscriberEvents, id); }
 
         private void _Notify(UdonSharpBehaviour[][] targets, string[][] events, int id)
         {
