@@ -7,7 +7,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         Int = 2,
         Byte = 3,
         Float = 4,
-        Vector3 = 5
+        Vector3 = 5,
+        LocalEvent = 6,
+        OwnerEvent = 7
     }
 
     public static class CockpitMotionBusTypes
@@ -18,6 +20,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         public const byte Byte = 3;
         public const byte Float = 4;
         public const byte Vector3 = 5;
+        public const byte LocalEvent = 6;
+        public const byte OwnerEvent = 7;
     }
 
     public enum CockpitMotionDriveMode : byte

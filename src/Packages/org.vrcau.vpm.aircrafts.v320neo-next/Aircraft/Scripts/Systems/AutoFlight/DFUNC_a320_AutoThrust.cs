@@ -61,8 +61,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight
 
             // FlightMenu bridge 的命令入口。接通状态只在 owner 本地有意义，
             // 因此在总线上**不做网络同步**：谁按谁本地应用，只有飞机 owner 会生效。
-            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_EngageRequest,
-                nameof(_OnEngageRequested));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_AutoThrust_Toggle,
+                nameof(_OnAutoThrustToggle));
         }
 
         #region FlightMenu bridge
@@ -70,24 +70,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight
         private bool _hasPublishedAutoThrustState;
         private bool _lastPublishedCruise, _lastPublishedArmed;
 
-        /// <summary>
-        /// 目标接通状态由 bridge 解读「Toggle A/THR」后写出。
-        /// 命令只由飞机 owner 处理；如何到达目标（先预位、起飞后自动接通）仍由本系统决定。
-        /// </summary>
-        public void _OnEngageRequested()
+        public void _OnAutoThrustToggle()
         {
             if (!_ReadBool(AvionicsBusBoolDataIds.Sim_Infrequent_HaveAircraftOwnership)) return;
-
-            var requested = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_EngageRequest);
-            if (requested)
-            {
-                if (isAutoThrustArm || Cruise) return;
-                isAutoThrustArm = true;
-                return;
-            }
-
-            isAutoThrustArm = false;
-            SetCruiseOff();
+            KeyboardInput();
         }
 
         private void Update()

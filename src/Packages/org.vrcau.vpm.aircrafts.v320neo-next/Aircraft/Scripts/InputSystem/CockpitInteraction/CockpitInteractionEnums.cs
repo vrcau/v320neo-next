@@ -21,7 +21,9 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         BusFloat = 3,
         BusByte = 4,
         Handler = 5,
-        LegacyEvents = 6
+        LegacyEvents = 6,
+        BusLocalEvent = 7,
+        BusOwnerEvent = 8
     }
 
     public enum CockpitControlAction : byte
@@ -92,6 +94,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         public const byte BusByte = 4;
         public const byte Handler = 5;
         public const byte LegacyEvents = 6;
+        public const byte BusLocalEvent = 7;
+        public const byte BusOwnerEvent = 8;
     }
 
     public static class CockpitControlActions

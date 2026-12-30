@@ -17,8 +17,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.AutoThrust
     /// 因此本类不需要 Update()。
     /// </para>
     /// <para>
-    /// Toggle A/THR 由本类解读成**目标接通状态** <c>V32NN_Infrequent_AutoThrust_Sync_Engage</c>：
-    /// 是否需要预位/断开由系统决定（arm → 起飞后自动接通），bridge 只判断当前是否已预位或已在巡航。
+    /// Toggle A/THR 通过 <c>V32NN_Event_AutoThrust_Toggle</c> Owner 事件交给飞机 owner 裁决。
     /// </para>
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
@@ -39,24 +38,15 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.AutoThrust
 
         private float _speedAccumulator;
 
-        private const AvionicsBusBoolDataIds EngageRequestId =
-            AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_EngageRequest;
-
         private const AvionicsBusBoolDataIds CruiseId =
             AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Cruise;
-
-        private const AvionicsBusBoolDataIds ArmedId =
-            AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_Armed;
 
         private const AvionicsBusIntDataIds SelectedAirspeedId =
             AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt;
 
-        private bool _armed;
-
         protected override void _OnAvionicsBusStart()
         {
             _SubscribeBool(CruiseId, nameof(_OnAutoThrustStatusChanged));
-            _SubscribeBool(ArmedId, nameof(_OnAutoThrustStatusChanged));
             _SubscribeInt(SelectedAirspeedId, nameof(_OnAutoThrustStatusChanged));
             _OnAutoThrustStatusChanged();
         }
@@ -64,7 +54,6 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.AutoThrust
         public void _OnAutoThrustStatusChanged()
         {
             Cruise = _ReadBool(CruiseId);
-            _armed = _ReadBool(ArmedId);
             SetSpeed = _ReadInt(SelectedAirspeedId);
         }
 
@@ -102,11 +91,11 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.AutoThrust
             _WriteAndNotifyInt(SelectedAirspeedId, SetSpeed);
         }
 
-        /// <summary>菜单项 triggerEventName：Toggle A/THR，写出目标接通状态。</summary>
+        /// <summary>菜单项 triggerEventName：Toggle A/THR。</summary>
         [PublicAPI]
         public void KeyboardInput()
         {
-            _WriteAndNotifyBool(EngageRequestId, !(_armed || Cruise));
+            _PublishOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_AutoThrust_Toggle);
         }
     }
 }

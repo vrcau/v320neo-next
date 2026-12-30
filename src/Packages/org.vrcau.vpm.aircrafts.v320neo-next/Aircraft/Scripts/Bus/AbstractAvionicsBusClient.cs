@@ -177,6 +177,11 @@ namespace VAU.V320NeoNext.Runtime.Bus
         protected void _SubscribeBool(AvionicsBusBoolDataIds id, string eventName) { _avionicsBus._SubscribeBool((int)id, this, eventName); }
         protected void _SubscribeString(AvionicsBusStringDataIds id, string eventName) { _avionicsBus._SubscribeString((int)id, this, eventName); }
         protected void _SubscribeVector3(AvionicsBusVector3DataIds id, string eventName) { _avionicsBus._SubscribeVector3((int)id, this, eventName); }
+        protected void _SubscribeLocalEvent(AvionicsBusLocalEventIds id, string eventName) { _avionicsBus._SubscribeLocalEvent((int)id, this, eventName); }
+        protected void _SubscribeOwnerEvent(AvionicsBusOwnerEventIds id, string eventName) { _avionicsBus._SubscribeOwnerEvent((int)id, this, eventName); }
+
+        protected void _PublishLocalEvent(AvionicsBusLocalEventIds id) { _avionicsBus._PublishLocalEvent((int)id); }
+        protected void _PublishOwnerEvent(AvionicsBusOwnerEventIds id) { _avionicsBus._PublishOwnerEvent((int)id); }
 
         #endregion
     }

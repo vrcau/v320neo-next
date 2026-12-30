@@ -43,6 +43,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [HideInInspector] public string[] stateLabelTables;
 
         [HideInInspector] public int[] busDataIds;
+        [HideInInspector] public int[] secondaryBusEventIds;
         [HideInInspector] public int[] guardBusDataIds;
         [HideInInspector] public float[] minValues;
         [HideInInspector] public float[] maxValues;
@@ -333,6 +334,12 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
                 case CockpitBindingModes.LegacyEvents:
                     executed = ExecuteLegacyEvent(index, action);
                     break;
+                case CockpitBindingModes.BusLocalEvent:
+                    executed = ExecuteBusEvent(index, action, false);
+                    break;
+                case CockpitBindingModes.BusOwnerEvent:
+                    executed = ExecuteBusEvent(index, action, true);
+                    break;
             }
 
             if (executed)
@@ -521,6 +528,34 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
 
             _WriteAndNotifyFloat(id, next);
             return action != CockpitControlActions.SetAxisDelta;
+        }
+
+        private bool ExecuteBusEvent(int index, byte action, bool isOwnerEvent)
+        {
+            if (!_busReady) return false;
+
+            int eventId = -1;
+            if (action == CockpitControlActions.PrimaryPress)
+            {
+                if (busDataIds != null && index < busDataIds.Length) eventId = busDataIds[index];
+            }
+            else if (action == CockpitControlActions.SecondaryPress)
+            {
+                if (secondaryBusEventIds != null && index < secondaryBusEventIds.Length) eventId = secondaryBusEventIds[index];
+            }
+
+            if (eventId < 0) return false;
+
+            if (isOwnerEvent)
+            {
+                _PublishOwnerEvent((AvionicsBusOwnerEventIds)eventId);
+            }
+            else
+            {
+                _PublishLocalEvent((AvionicsBusLocalEventIds)eventId);
+            }
+
+            return true;
         }
 
         private bool ExecuteLegacyEvent(int index, byte action)

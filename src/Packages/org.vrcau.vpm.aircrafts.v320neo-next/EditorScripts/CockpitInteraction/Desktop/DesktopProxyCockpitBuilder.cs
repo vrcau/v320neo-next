@@ -103,6 +103,14 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                     {
                         issues.Add($"[Control] {path}: Invalid or missing busDataKey '{auth.busDataKey}' for {auth.bindingMode}.");
                     }
+
+                    if (IsBusEventBinding(auth.bindingMode) && !string.IsNullOrEmpty(auth.secondaryBusEventKey))
+                    {
+                        if (!TryResolveBusKey(auth.bindingMode, auth.secondaryBusEventKey, out _))
+                        {
+                            issues.Add($"[Control] {path}: Invalid secondaryBusEventKey '{auth.secondaryBusEventKey}' for {auth.bindingMode}.");
+                        }
+                    }
                 }
                 else if (auth.bindingMode == CockpitBindingMode.Handler && auth.handler == null)
                 {
@@ -201,6 +209,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             var displayNames = new string[count];
             var stateLabelTables = new string[count];
             var busDataIds = new int[count];
+            var secondaryBusEventIds = new int[count];
             var guardBusDataIds = new int[count];
             var minValues = new float[count];
             var maxValues = new float[count];
@@ -309,6 +318,22 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                 }
 
                 bindingModes[i] = (byte)effectiveMode;
+
+                secondaryBusEventIds[i] = -1;
+                if (IsBusEventBinding(effectiveMode) && !string.IsNullOrEmpty(control.secondaryBusEventKey))
+                {
+                    if (TryResolveBusKey(effectiveMode, control.secondaryBusEventKey, out int secId))
+                    {
+                        secondaryBusEventIds[i] = secId;
+                    }
+                    else
+                    {
+                        ReportError(
+                            $"{GetHierarchyPath(control.transform)}: Failed to resolve secondaryBusEventKey '{control.secondaryBusEventKey}' for {effectiveMode}.",
+                            throwOnBuildError,
+                            ref summary);
+                    }
+                }
 
                 // Guard Bus Key
                 guardBusDataIds[i] = -1;
@@ -442,6 +467,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             registry.displayNames = displayNames;
             registry.stateLabelTables = stateLabelTables;
             registry.busDataIds = busDataIds;
+            registry.secondaryBusEventIds = secondaryBusEventIds;
             registry.guardBusDataIds = guardBusDataIds;
             registry.minValues = minValues;
             registry.maxValues = maxValues;
@@ -508,6 +534,8 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                 case CockpitBindingMode.BusInt: return typeof(AvionicsBusIntDataIds);
                 case CockpitBindingMode.BusFloat: return typeof(AvionicsBusFloatDataIds);
                 case CockpitBindingMode.BusByte: return typeof(AvionicsBusByteDataIds);
+                case CockpitBindingMode.BusLocalEvent: return typeof(AvionicsBusLocalEventIds);
+                case CockpitBindingMode.BusOwnerEvent: return typeof(AvionicsBusOwnerEventIds);
                 default: return null;
             }
         }
@@ -517,7 +545,15 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
             return mode == CockpitBindingMode.BusBool ||
                    mode == CockpitBindingMode.BusInt ||
                    mode == CockpitBindingMode.BusFloat ||
-                   mode == CockpitBindingMode.BusByte;
+                   mode == CockpitBindingMode.BusByte ||
+                   mode == CockpitBindingMode.BusLocalEvent ||
+                   mode == CockpitBindingMode.BusOwnerEvent;
+        }
+
+        public static bool IsBusEventBinding(CockpitBindingMode mode)
+        {
+            return mode == CockpitBindingMode.BusLocalEvent ||
+                   mode == CockpitBindingMode.BusOwnerEvent;
         }
 
         private static Collider CreateFlattenedProxyCollider(

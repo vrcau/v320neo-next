@@ -2,7 +2,6 @@ using System;
 using UdonSharp;
 using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
-using VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common;
 
 namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
 {
@@ -195,11 +194,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
 
         private void _DisconnectAutoPilot()
         {
-            _WriteByte(
-                AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand,
-                Convert.ToByte(FcuCommandType.DisconnectAp));
-            var nextSeq = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_CommandSequence) + 1;
-            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_CommandSequence, nextSeq);
+            _PublishOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_AutoFlight_DisconnectAp);
         }
 
         private void _ToggleParkBrake()
