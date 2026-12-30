@@ -19,7 +19,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
     /// </summary>
     public enum AvionicsBusFloatDataIds
     {
-        Sim_Frequent_IndicatedAirSpeedInMeter,
+        Sim_Frequent_Sync_IndicatedAirSpeedInMeter,
 
         // ATA22_40. Auto Flight / Flight Augmentation / FAC
         V32NN_Frequent_FAC_1_Stall_Warning_Speed,
@@ -174,6 +174,11 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA22_40. Auto Flight / Flight Augmentation / FAC (appended to preserve enum ids)
         // VFE Next (kt, <= 0 when hidden)
         V32NN_Frequent_FAC_1_VfeNext,
+
+        // Sim / SaccAirVehicle (appended to preserve enum ids)
+        // 由 AvionicsBusSaccAirVehicleAdapter 在 owner 端写入，SaccSimBusContinuousSync 同步给远端
+        Sim_Frequent_Sync_AngleOfAttackPitch,
+        Sim_Frequent_Sync_AngleOfAttackYaw,
 
         // Avionics Bus
         Count

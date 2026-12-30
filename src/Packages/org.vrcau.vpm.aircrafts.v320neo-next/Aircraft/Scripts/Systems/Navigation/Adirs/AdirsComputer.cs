@@ -84,7 +84,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             var airVehicleVelocity = airVehicle.CurrentVel;
 
             var altitudeInMeter = entityPositionY - airVehicle.SeaLevel;
-            var airSpeedInMeter = _ReadFloat(AvionicsBusFloatDataIds.Sim_Frequent_IndicatedAirSpeedInMeter);
+            var airSpeedInMeter = _ReadFloat(AvionicsBusFloatDataIds.Sim_Frequent_Sync_IndicatedAirSpeedInMeter);
 
             _WriteFloat(_altitudeId, altitudeInMeter * UnitConverterUtils.FeetPerMeter);
 
@@ -96,7 +96,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla, deltaAirSpeed);
 
             _WriteFloat(_verticalSpeedId, airVehicleVelocity.y * 60f * UnitConverterUtils.FeetPerMeter);
-            _WriteFloat(_aoaId, airVehicle.AngleOfAttackPitch);
+            _WriteFloat(_aoaId, _ReadFloat(AvionicsBusFloatDataIds.Sim_Frequent_Sync_AngleOfAttackPitch));
 
             if (altitudeInMeter < 11000)
             {
@@ -138,7 +138,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_RollRateInDegPerSecond,
                 rollRateInDegPerSecond);
 
-            var beta = airVehicle.AirSpeed > 10f ? airVehicle.AngleOfAttackYaw : 0f;
+            var beta = airSpeedInMeter > 10f ? _ReadFloat(AvionicsBusFloatDataIds.Sim_Frequent_Sync_AngleOfAttackYaw) : 0f;
             _WriteFloat(_betaId, beta);
 
             if (_vehicleRigidbody == null)
@@ -153,7 +153,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
 
             var magneticDeclination = _navaidDatabase != null ? _navaidDatabase.magneticDeclination : 0f;
 
-            var trueAirspeedKt = airVehicle.AirSpeed * UnitConverterUtils.MetersPerSecondToKnots;
+            var trueAirspeedKt = airSpeedInMeter * UnitConverterUtils.MetersPerSecondToKnots;
             _WriteFloat(_trueAirspeedId, trueAirspeedKt);
 
             var horizSpeedMps = Mathf.Sqrt(
