@@ -316,6 +316,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private bool _lastSidestick;
         private bool _lastFdGroup;
         private bool _lastBirdGroup;
+        private bool _lastFpdActive;
         private bool _lastRaActive;
         private int _lastRaIdx;
         private bool _lastRaAmber;
@@ -550,6 +551,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         {
             _lastRaRollDeg = INVALID_FLOAT;
             _lastAdiLadderParams = new Vector4(-1f, -1f, -1f, -1f);
+            _lastSpdBand0 = Vector4.zero;
+            _lastSpdBand1 = Vector4.zero;
             _lastV1OvfVal = int.MinValue;
             _lastMetricTgtIdx = int.MinValue;
             _lastBrightness = INVALID_FLOAT;
@@ -885,7 +888,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             }
 
             bool isAlt = dataAdapter.isAltLaw;
-            bool showProt = attValid && !decluttered;
+            bool showProt = attValid;
             if (SetActiveIfChanged(protNormalGroup, ref _lastProtNorm, showProt && !isAlt, force)) dirty = true;
             if (SetActiveIfChanged(protAltGroup, ref _lastProtAlt, showProt && isAlt, force)) dirty = true;
 
@@ -928,9 +931,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             bool showFdPitch = dataAdapter.showFdPitchBar;
             bool showFdRoll = dataAdapter.showFdRollBar;
             bool showYaw = dataAdapter.showYawBar;
-            bool showFdBars = attValid && dataAdapter.fdActive && !dataAdapter.trkFpaMode && !decluttered &&
+            bool showFdBars = attValid && dataAdapter.fdActive && !dataAdapter.isFpdBirdMode && !decluttered &&
                               (showFdPitch || showFdRoll || showYaw);
             bool showBird = attValid && dataAdapter.trkFpaMode && !decluttered;
+            bool showFpd = showBird && dataAdapter.fdActive && dataAdapter.isFpdBirdMode &&
+                           (showFdPitch || showFdRoll);
             bool wingsDim = showBird;
             if (SetActiveIfChanged(aircraftWings, ref _lastWingsDim, attValid, force)) dirty = true;
             if (SetActiveIfChanged(aircraftFixedDim, ref _lastWingsDimAlt, false, force)) dirty = true;
@@ -984,6 +989,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             }
 
             if (SetActiveIfChanged(birdGroup, ref _lastBirdGroup, showBird, force)) dirty = true;
+            if (fpdCircle != null && SetActiveIfChanged(fpdCircle.gameObject, ref _lastFpdActive, showFpd, force)) dirty = true;
             if (showBird)
             {
                 float fpvY = Mathf.Clamp(PfdPitchToPx(dataAdapter.fpvPitchDeg) - horizonPx, -100f, 100f);
@@ -995,14 +1001,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                     fpvBird.localPosition = new Vector3(fpvX, fpvY, 0f);
                     dirty = true;
                 }
-                float fpdY = Mathf.Clamp(PfdPitchToPx(dataAdapter.fpdPitchDeg) - horizonPx, -100f, 100f);
-                float fpdX = Mathf.Clamp(fpvX + dataAdapter.fpdBankDeg * 1.5f, -90f, 90f);
-                if (fpdCircle != null && (force || Mathf.Abs(fpdX - _lastFpdX) > DIRTY_EPS || Mathf.Abs(fpdY - _lastFpdY) > DIRTY_EPS))
+                if (fpdCircle != null && showFpd)
                 {
-                    _lastFpdX = fpdX;
-                    _lastFpdY = fpdY;
-                    fpdCircle.localPosition = new Vector3(fpdX, fpdY, 0f);
-                    dirty = true;
+                    float fpdY = Mathf.Clamp(PfdPitchToPx(dataAdapter.fpdPitchDeg) - horizonPx, -100f, 100f);
+                    float fpdX = Mathf.Clamp(fpvX + dataAdapter.fpdBankDeg * 1.5f, -90f, 90f);
+                    if (force || Mathf.Abs(fpdX - _lastFpdX) > DIRTY_EPS || Mathf.Abs(fpdY - _lastFpdY) > DIRTY_EPS)
+                    {
+                        _lastFpdX = fpdX;
+                        _lastFpdY = fpdY;
+                        fpdCircle.localPosition = new Vector3(fpdX, fpdY, 0f);
+                        dirty = true;
+                    }
                 }
             }
 
@@ -1052,8 +1061,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             Vector4 sp0 = new Vector4(centerV, PfdTextureMetrics.SpdVisibleSpanUv, PfdTextureMetrics.SpdUvAtMin, uvAtMax);
             Vector4 sp1 = new Vector4(uMin, 1.0f, halfTexU, spdValid ? 0f : 1f);
-            Vector4 sb0 = new Vector4(clampedIas, dataAdapter.vmaxKt, dataAdapter.vlsKt, dataAdapter.vAlphaProtKt);
-            Vector4 sb1 = new Vector4(dataAdapter.vAlphaMaxKt, dataAdapter.vswKt, PfdTextureMetrics.SpdMinKt, PfdTextureMetrics.SpdUvPerKt);
+            Vector4 sb0 = new Vector4(clampedIas, SanitizeFinite(dataAdapter.vmaxKt), SanitizeFinite(dataAdapter.vlsKt), SanitizeFinite(dataAdapter.vAlphaProtKt));
+            Vector4 sb1 = new Vector4(SanitizeFinite(dataAdapter.vAlphaMaxKt), SanitizeFinite(dataAdapter.vswKt), PfdTextureMetrics.SpdMinKt, PfdTextureMetrics.SpdUvPerKt);
             Vector4 sbf = new Vector4(spdValid ? 1f : 0f, dataAdapter.onGround ? 1f : 0f, dataAdapter.isAltLaw ? 1f : 0f, 9.0f);
 
             if (speedTapeMaterial != null)
@@ -1711,6 +1720,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             return px * sign;
         }
 
+        private static float SanitizeFinite(float v) { return (v >= -1e9f && v <= 1e9f) ? v : 0f; }
         private static float Wrap01(float v) { return v - Mathf.Floor(v); }
         private static float Wrap360(float d) { float r = d - Mathf.Floor(d / 360f) * 360f; return r >= 360f ? 0f : r; }
 

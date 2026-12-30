@@ -22,6 +22,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
         private const float Vfe2 = 200;
         private const float Vfe3 = 185;
         private const float VfeFull = 170;
+        private const float VfeNextMaxAltFt = 20000f;
 
         private float _lastValidVStall;
         private float _lastValidAlphaProtectSpeed;
@@ -99,6 +100,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
             _WriteFloat(AvionicsBusFloatDataIds.v32NN_Frequent_FAC_1_LowestSelectableSpeed, lowestSelectableSpeed);
 
             UpdateVMax();
+            UpdateVfeNext();
         }
 
         private void UpdateVMax()
@@ -130,6 +132,37 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
             }
 
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed, vMax);
+        }
+
+        private void UpdateVfeNext()
+        {
+            var altFt = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
+            var vfeNext = 0f;
+            if (altFt < VfeNextMaxAltFt)
+            {
+                var targetFlapIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LevelerPosition);
+                switch (targetFlapIndex)
+                {
+                    case 0:
+                        vfeNext = Vfe1;
+                        break;
+                    case 1:
+                    case 2:
+                        vfeNext = Vfe2;
+                        break;
+                    case 3:
+                        vfeNext = Vfe3;
+                        break;
+                    case 4:
+                        vfeNext = VfeFull;
+                        break;
+                    default:
+                        vfeNext = 0f;
+                        break;
+                }
+            }
+
+            _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_VfeNext, vfeNext);
         }
 
         private float GetMaxAoa()

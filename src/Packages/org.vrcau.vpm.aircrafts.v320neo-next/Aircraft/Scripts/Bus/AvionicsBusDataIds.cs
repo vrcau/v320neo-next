@@ -171,6 +171,10 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_FlyByWireDebug_FlareDampingCmd,
         V32NN_Frequent_FlyByWireDebug_FlareOutput,
 
+        // ATA22_40. Auto Flight / Flight Augmentation / FAC (appended to preserve enum ids)
+        // VFE Next (kt, <= 0 when hidden)
+        V32NN_Frequent_FAC_1_VfeNext,
+
         // Avionics Bus
         Count
     }
