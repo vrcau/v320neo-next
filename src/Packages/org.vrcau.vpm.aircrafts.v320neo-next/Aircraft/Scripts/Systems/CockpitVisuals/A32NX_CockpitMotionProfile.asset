@@ -4375,16 +4375,16 @@ MonoBehaviour:
     curveInputs: []
     curveOutputs: []
   - motionId: SWITCH_ENGINES_ENG1
-    driveMode: 5
-    busType: 0
-    busDataKey: 
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_Engine_Engine_1_MasterSwitchOn
     vector3Axis: 0
     inMin: 0
     inMax: 1
     outMin: 0
     outMax: 1
     neutralValue: 0
-    useLibraryNeutral: 0
+    useLibraryNeutral: 1
     smoothSpeed: 8
     pulseUpDuration: 0.06
     pulseDownDuration: 0.08
@@ -4394,16 +4394,16 @@ MonoBehaviour:
     curveInputs: []
     curveOutputs: []
   - motionId: SWITCH_ENGINES_ENG2
-    driveMode: 5
-    busType: 0
-    busDataKey: 
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_Engine_Engine_2_MasterSwitchOn
     vector3Axis: 0
     inMin: 0
     inMax: 1
     outMin: 0
     outMax: 1
     neutralValue: 0
-    useLibraryNeutral: 0
+    useLibraryNeutral: 1
     smoothSpeed: 8
     pulseUpDuration: 0.06
     pulseDownDuration: 0.08

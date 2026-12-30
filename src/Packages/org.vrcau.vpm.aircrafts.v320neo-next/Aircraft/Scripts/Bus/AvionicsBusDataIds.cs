@@ -396,6 +396,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_APU_MasterOn,
         V32NN_Infrequent_APU_StarterOn,
         V32NN_Infrequent_APU_Avail,
+        V32NN_Infrequent_Engine_Engine_1_MasterSwitchOn,
+        V32NN_Infrequent_Engine_Engine_2_MasterSwitchOn,
 
         // Avionics Bus
         Count

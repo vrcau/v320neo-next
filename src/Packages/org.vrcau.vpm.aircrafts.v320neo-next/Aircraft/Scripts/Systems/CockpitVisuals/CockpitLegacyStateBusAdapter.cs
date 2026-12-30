@@ -34,6 +34,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         [NonSerialized] private bool _lastApuMaster;
         [NonSerialized] private bool _lastApuStarter;
         [NonSerialized] private bool _lastApuAvail;
+        [NonSerialized] private bool _lastEng1Master;
+        [NonSerialized] private bool _lastEng2Master;
         [NonSerialized] private byte _lastEcamPage;
         [NonSerialized] private byte _lastGearFlags;
 
@@ -65,6 +67,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
             bool eng2Fire = fws != null && fws.isEng2FireLit;
             bool eng1Disch = engine1 != null && engine1.dished;
             bool eng2Disch = engine2 != null && engine2.dished;
+            bool eng1Master = engine1 != null && (engine1.fuel || engine1.starter);
+            bool eng2Master = engine2 != null && (engine2.fuel || engine2.starter);
 
             bool apuRunning = aircraftSystemData != null && aircraftSystemData.isApuRunning;
             bool apuStarted = aircraftSystemData != null && aircraftSystemData.isApuStarted;
@@ -144,6 +148,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
             {
                 _lastApuAvail = apuAvail;
                 _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_APU_Avail, apuAvail);
+            }
+
+            if (force || eng1Master != _lastEng1Master)
+            {
+                _lastEng1Master = eng1Master;
+                _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_Engine_Engine_1_MasterSwitchOn, eng1Master);
+            }
+
+            if (force || eng2Master != _lastEng2Master)
+            {
+                _lastEng2Master = eng2Master;
+                _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_Engine_Engine_2_MasterSwitchOn, eng2Master);
             }
 
             if (force || ecamPage != _lastEcamPage)
