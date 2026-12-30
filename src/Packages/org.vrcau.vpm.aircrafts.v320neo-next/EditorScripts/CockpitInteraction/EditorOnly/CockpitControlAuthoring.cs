@@ -59,11 +59,18 @@ namespace VAU.V320NeoNext.CockpitInteraction.EditorOnly
         [Tooltip("Enable only for controls whose Collider moves significantly at runtime (e.g. Flaps/Speedbrake/Thrust levers).")]
         public bool syncDynamicCollider;
 
+        public Transform dynamicFollowTarget;
+
         [Tooltip("Disable source Collider at build time so it adds zero physics cost to the moving aircraft Rigidbody.")]
         public bool disableSourceCollider = true;
 
         [Header("VR Interaction")]
         [Tooltip("Optional lever drag direction in this control's local space (for AxisLever). Zero = aircraft forward (+Z of CockpitInteractionRoot).")]
         public Vector3 vrDragAxis = Vector3.zero;
+
+        public string primaryPulseMotionId;
+        public float primaryPulsePeak = 1f;
+        public string secondaryPulseMotionId;
+        public float secondaryPulsePeak;
     }
 }

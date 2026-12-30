@@ -1,0 +1,4433 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a620687a8c18b840aa03c2df01d1a32, type: 3}
+  m_Name: A32NX_CockpitMotionProfile
+  m_EditorClassIdentifier: 
+  entries:
+  - motionId: yoke_lever_stick1_l_r
+    driveMode: 0
+    busType: 5
+    busDataKey: V32NN_Frequent_FlightControl_LocalPilotInput
+    vector3Axis: 2
+    inMin: -1
+    inMax: 1
+    outMin: 1
+    outMax: 0
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 18
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: yoke_lever_stick2_l_r
+    driveMode: 0
+    busType: 5
+    busDataKey: V32NN_Frequent_FlightControl_LocalPilotInput
+    vector3Axis: 2
+    inMin: -1
+    inMax: 1
+    outMin: 1
+    outMax: 0
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 18
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: yoke_lever_stick_fore1_aft
+    driveMode: 0
+    busType: 5
+    busDataKey: V32NN_Frequent_FlightControl_LocalPilotInput
+    vector3Axis: 0
+    inMin: -1
+    inMax: 1
+    outMin: 1
+    outMax: 0
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 18
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: yoke_lever_stick_fore2_aft
+    driveMode: 0
+    busType: 5
+    busDataKey: V32NN_Frequent_FlightControl_LocalPilotInput
+    vector3Axis: 0
+    inMin: -1
+    inMax: 1
+    outMin: 1
+    outMax: 0
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 18
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: pedals_lever_l_r
+    driveMode: 0
+    busType: 5
+    busDataKey: V32NN_Frequent_FlightControl_LocalPilotInput
+    vector3Axis: 1
+    inMin: -1
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 14
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: HANDLING_RudderPedals_brake_l
+    driveMode: 0
+    busType: 4
+    busDataKey: V32NN_Frequent_Brake_Sync_PedalInput
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 14
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: HANDLING_RudderPedals_brake_r
+    driveMode: 0
+    busType: 4
+    busDataKey: V32NN_Frequent_Brake_Sync_PedalInput
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 14
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: throttle_lever_0
+    driveMode: 0
+    busType: 4
+    busDataKey: V32NN_Frequent_Engine_Both_ThrustLever
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.25
+    useLibraryNeutral: 0
+    smoothSpeed: 14
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs:
+    - 0
+    - 0.375
+    - 0.895
+    - 0.955
+    - 1
+    curveOutputs:
+    - 0
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1
+  - motionId: throttle_lever_1
+    driveMode: 0
+    busType: 4
+    busDataKey: V32NN_Frequent_Engine_Both_ThrustLever
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.25
+    useLibraryNeutral: 0
+    smoothSpeed: 14
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs:
+    - 0
+    - 0.375
+    - 0.895
+    - 0.955
+    - 1
+    curveOutputs:
+    - 0
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1
+  - motionId: flaps_lever
+    driveMode: 0
+    busType: 2
+    busDataKey: V32NN_Frequent_Flap_LeverIndex
+    vector3Axis: 0
+    inMin: 0
+    inMax: 4
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 4
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: LEVER_ELEVATORTRIM_DECAL_NEO
+    driveMode: 0
+    busType: 4
+    busDataKey: V32NN_Frequent_ElevatorTrim_Sync_TrimPosition
+    vector3Axis: 0
+    inMin: -4
+    inMax: 13.5
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 6
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: lever_trimtab_elevator_key_pct
+    driveMode: 0
+    busType: 4
+    busDataKey: V32NN_Frequent_ElevatorTrim_Sync_TrimPosition
+    vector3Axis: 0
+    inMin: -4
+    inMax: 13.5
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 6
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: lever_trimtab_elevator_key_pct_2
+    driveMode: 0
+    busType: 4
+    busDataKey: V32NN_Frequent_ElevatorTrim_Sync_TrimPosition
+    vector3Axis: 0
+    inMin: -4
+    inMax: 13.5
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 6
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: lever_landing_gear
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_LandingGear_Sync_GearLeverUp
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 1
+    outMax: 0
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 4
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: lever_parking_brake
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_Brake_Sync_ParkBrakeSet
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 3
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: LEVER_THROTTLE_1_LOCK
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_Engine_Engine_1_Sync_ReverserLeverOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: LEVER_THROTTLE_2_LOCK
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_Engine_Engine_2_Sync_ReverserLeverOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_SELECTOR_ALT
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_FCU_Sync_AltitudeStepIs100
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 1
+    outMax: 0
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_QNH_L
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_BaroIsInHg
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_QNH_R
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_BaroIsInHg
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_ROSE_L
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayPage
+    vector3Axis: 0
+    inMin: 0
+    inMax: 4
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 0000000001000000020000000300000004000000
+    discreteOutputs:
+    - 0
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_ROSE_R
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayPage
+    vector3Axis: 0
+    inMin: 0
+    inMax: 4
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 0000000001000000020000000300000004000000
+    discreteOutputs:
+    - 0
+    - 0.25
+    - 0.5
+    - 0.75
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_L1
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayRange
+    vector3Axis: 0
+    inMin: 0
+    inMax: 5
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000030000000400000005000000
+    discreteOutputs:
+    - 0
+    - 0.2
+    - 0.4
+    - 0.6
+    - 0.8
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_R1
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayRange
+    vector3Axis: 0
+    inMin: 0
+    inMax: 5
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000030000000400000005000000
+    discreteOutputs:
+    - 0
+    - 0.2
+    - 0.4
+    - 0.6
+    - 0.8
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_SWITCH_AUTOPILOT_ADF1_L
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayVorAdfSelector
+    vector3Axis: 0
+    inMin: 0
+    inMax: 2
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 010000000000000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_SWITCH_AUTOPILOT_ADF1_R
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector
+    vector3Axis: 0
+    inMin: 0
+    inMax: 2
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 010000000000000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: AUTOPILOT_Knob_SpeedMach
+    driveMode: 3
+    busType: 2
+    busDataKey: V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_HDG
+    driveMode: 3
+    busType: 2
+    busDataKey: V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 36
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_KNOB_ALT
+    driveMode: 3
+    busType: 2
+    busDataKey: V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 3000
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_UPDN
+    driveMode: 3
+    busType: 2
+    busDataKey: V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 1200
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_BARO_L
+    driveMode: 3
+    busType: 2
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_BaroQnhHpa
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 24
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_BARO_R
+    driveMode: 3
+    busType: 2
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_BaroQnhHpa
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 24
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_ISIS_BARO
+    driveMode: 3
+    busType: 2
+    busDataKey: V32NN_Infrequent_ISIS_Sync_BaroQnhHpa
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 24
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_AP1
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_AutoFlight_Sync_Ap1Active
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_AP2
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_AutoFlight_Sync_Ap2Active
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_ATHR
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_AutoThrust_Armed
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_LOC
+    driveMode: 2
+    busType: 3
+    busDataKey: V32NN_Infrequent_AutoFlight_Sync_LateralArmedMode
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_APPR
+    driveMode: 2
+    busType: 3
+    busDataKey: V32NN_Infrequent_AutoFlight_Sync_VerticalArmedMode
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_EXPED
+    driveMode: 2
+    busType: 3
+    busDataKey: V32NN_Infrequent_AutoFlight_Sync_VerticalActiveMode
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: AUTOPILOT_Push_SpeedToggle_1
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_FCU_Sync_IsMachMode
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_HDGTRK
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_FCU_Sync_IsTrkFpaMode
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_METRICALT
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_MetricAltOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_FD_L
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_FD_R
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_LS_L
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_LandingSystemOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_LS_R
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_LandingSystemOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ISIS_LS
+    driveMode: 2
+    busType: 1
+    busDataKey: V32NN_Infrequent_ISIS_Sync_IsLsEnabled
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_SPD_PULLER
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_HDG_PULLER
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_KNOB_ALT_PULLER
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_UPDN_PULLER
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_BARO_L_PULLER
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_KNOB_AUTOPILOT_BARO_R_PULLER
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_CSTR_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_CSTR_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_WPT_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_WPT_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_VORD_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_VORD_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_NDB_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_NDB_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_ARPT_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_AUTOPILOT_ARPT_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUTOBKR_LO
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUTOBKR_MED
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUTOBKR_MAX
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ISIS_BUGS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ISIS_PLUS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ISIS_MINUS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ISIS_RST
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ECAM_ENG
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ECAM_APU
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_ECAM_STS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_WARN_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_WARN_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_CAUTION_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_PUSH_CAUTION_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_APU_MASTERSW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_APU_START
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_0
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_4
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_5
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_6
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_7
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_8
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_9
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_A
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_AIRPORT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_ATC
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_B
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_BRT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_C
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_CLR
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_D
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_DARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_DATA
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_DIR
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_DOT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_E
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_EMPTY1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_EMPTY2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_F
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_FPLN
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_FUEL
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_G
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_H
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_I
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_INIT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_J
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_K
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_L1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_L2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_L3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_L4
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_L5
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_L6
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_LARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_M
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_MENU
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_N
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_O
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_OVFY
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_P
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_PERF
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_PLUSMINUS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_PROG
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_Q
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_R1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_R2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_R3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_R4
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_R5
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_R6
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_RAD
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_RARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_S
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_SEC
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_SLASH
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_SP
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_T
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_U
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_UARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_V
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_W
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_X
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_Y
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUL_Z
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_0
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_4
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_5
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_6
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_7
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_8
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_9
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_A
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_AIRPORT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_ATC
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_B
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_BRT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_C
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_CLR
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_D
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_DARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_DATA
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_DIR
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_DOT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_E
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_EMPTY1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_EMPTY2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_F
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_FPLN
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_FUEL
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_G
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_H
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_I
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_INIT
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_J
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_K
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_L
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_L1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_L2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_L3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_L4
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_L5
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_L6
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_LARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_M
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_MENU
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_N
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_O
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_OVFY
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_P
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_PERF
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_PLUSMINUS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_PROG
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_Q
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_R
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_R1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_R2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_R3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_R4
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_R5
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_R6
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_RAD
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_RARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_S
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_SEC
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_SLASH
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_SP
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_T
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_U
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_UARROW
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_V
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_W
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_X
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_Y
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_MCDUR_Z
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: WINDOW_L_OPEN
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 0.6
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: WINDOW_R_OPEN
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 0.6
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_ENGINES_ENG1
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_Engine_Engine_1_MasterSwitchOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_ENGINES_ENG2
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_Engine_Engine_2_MasterSwitchOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 8
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: LOCK_FLAPS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.08
+    pulseDownDuration: 0.1
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []

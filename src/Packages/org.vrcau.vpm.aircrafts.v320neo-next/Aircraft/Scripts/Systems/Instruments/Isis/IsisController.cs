@@ -53,6 +53,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
 
         [Header("3D Cockpit Screen Brightness (no Canvas rebuild)")]
         public Material screenMaterial;
+        public MeshRenderer screenRenderer;
+        public int screenMaterialIndex = -1;
+        [ColorUsage(false, true)] public Color screenBaseEmissionColor = new Color(1.977f, 1.977f, 1.977f, 1f);
 
         [Header("Gated Static Symbol Groups")]
         public GameObject attStaticGroup;
@@ -117,6 +120,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private int _idParams0;
         private int _idParams1;
         private int _idColor;
+        private int _idEmissionColor;
+        private MaterialPropertyBlock _screenMpb;
 
         private string[] _altPadded3Table;
         private string[] _spdBugTable;
@@ -209,6 +214,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _idParams0 = VRCShader.PropertyToID("_Params0");
             _idParams1 = VRCShader.PropertyToID("_Params1");
             _idColor = VRCShader.PropertyToID("_Color");
+            _idEmissionColor = VRCShader.PropertyToID("_EmissionColor");
+            _screenMpb = new MaterialPropertyBlock();
 
             _altPadded3Table = BuildPadded3Table(501);
             _spdBugTable = BuildPadded3Table(IsisDataAdapter.SPD_BUG_MAX_KT + 1);
@@ -349,10 +356,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             bool gsValid = lsOn && dataAdapter.gsValid;
 
             float brt = powered ? dataAdapter.brightness : 0f;
-            if (screenMaterial != null && (force || Mathf.Abs(brt - _lastBrightness) > DIRTY_EPS))
+            if (force || Mathf.Abs(brt - _lastBrightness) > DIRTY_EPS)
             {
                 _lastBrightness = brt;
-                screenMaterial.SetColor(_idColor, new Color(brt, brt, brt, 1f));
+                if (screenRenderer != null && screenMaterialIndex >= 0 && _screenMpb != null)
+                {
+                    _screenMpb.Clear();
+                    _screenMpb.SetColor(_idEmissionColor, new Color(
+                        screenBaseEmissionColor.r * brt,
+                        screenBaseEmissionColor.g * brt,
+                        screenBaseEmissionColor.b * brt,
+                        1f));
+                    screenRenderer.SetPropertyBlock(_screenMpb, screenMaterialIndex);
+                }
+                else if (screenMaterial != null)
+                {
+                    screenMaterial.SetColor(_idColor, new Color(brt, brt, brt, 1f));
+                }
             }
 
             float pitchDeg = dataAdapter.pitchDeg;

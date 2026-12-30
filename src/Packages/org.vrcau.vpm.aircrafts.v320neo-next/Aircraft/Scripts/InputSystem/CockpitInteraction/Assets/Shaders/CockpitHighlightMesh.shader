@@ -55,10 +55,11 @@ Shader "VAU/CockpitInteraction/HighlightMesh"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
-                float3 expanded = v.vertex.xyz + normalize(v.normal) * _Expand;
-                float4 worldPos = mul(unity_ObjectToWorld, float4(expanded, 1.0));
-                o.pos = UnityObjectToClipPos(float4(expanded, 1.0));
-                o.worldNormal = UnityObjectToWorldNormal(v.normal);
+                float3 worldNormal = normalize(UnityObjectToWorldNormal(v.normal));
+                float4 worldPos = mul(unity_ObjectToWorld, v.vertex);
+                worldPos.xyz += worldNormal * _Expand;
+                o.pos = UnityWorldToClipPos(worldPos.xyz);
+                o.worldNormal = worldNormal;
                 o.worldViewDir = UnityWorldSpaceViewDir(worldPos.xyz);
                 return o;
             }

@@ -25,6 +25,12 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         [NonSerialized] private int _currentIndex = -1;
         [NonSerialized] private Transform _activeTransform;
         [NonSerialized] private bool _isDynamicFollow;
+        [NonSerialized] private Material _baseOverlayMaterial;
+        [NonSerialized] private Material[] _overlayMats1;
+        [NonSerialized] private Material[] _overlayMats2;
+        [NonSerialized] private Material[] _overlayMats3;
+        [NonSerialized] private Material[] _overlayMats4;
+        [NonSerialized] private int _lastOverlaySubmeshCount;
 
         private void Start()
         {
@@ -56,9 +62,10 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
             if (shape == CockpitHighlightShapes.CustomMesh)
             {
                 MeshFilter sourceMf = registry.highlightMeshes != null ? registry.highlightMeshes[index] : null;
-                if (sourceMf != null && highlightMeshOverlay != null && highlightMeshOverlayRenderer != null)
+                if (sourceMf != null && sourceMf.sharedMesh != null && highlightMeshOverlay != null && highlightMeshOverlayRenderer != null)
                 {
                     highlightMeshOverlay.sharedMesh = sourceMf.sharedMesh;
+                    ApplyOverlaySubmeshMaterials(sourceMf.sharedMesh.subMeshCount);
                     _activeTransform = highlightMeshOverlay.transform;
                     ApplyHighlightTransform(index, _activeTransform);
                     highlightMeshOverlayRenderer.enabled = true;
@@ -132,6 +139,39 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
             targetTransform.localPosition = registry.highlightLocalPositions[index];
             targetTransform.localRotation = registry.highlightLocalRotations[index];
             targetTransform.localScale = registry.highlightLocalScales[index];
+        }
+
+        private void ApplyOverlaySubmeshMaterials(int subMeshCount)
+        {
+            if (_baseOverlayMaterial == null)
+            {
+                _baseOverlayMaterial = highlightMeshOverlayRenderer.sharedMaterial;
+                if (_baseOverlayMaterial == null) return;
+                _overlayMats1 = new Material[] { _baseOverlayMaterial };
+                _overlayMats2 = new Material[] { _baseOverlayMaterial, _baseOverlayMaterial };
+                _overlayMats3 = new Material[] { _baseOverlayMaterial, _baseOverlayMaterial, _baseOverlayMaterial };
+                _overlayMats4 = new Material[] { _baseOverlayMaterial, _baseOverlayMaterial, _baseOverlayMaterial, _baseOverlayMaterial };
+            }
+
+            int clamped = Mathf.Clamp(subMeshCount, 1, 4);
+            if (_lastOverlaySubmeshCount == clamped) return;
+            _lastOverlaySubmeshCount = clamped;
+
+            switch (clamped)
+            {
+                case 1:
+                    highlightMeshOverlayRenderer.sharedMaterials = _overlayMats1;
+                    break;
+                case 2:
+                    highlightMeshOverlayRenderer.sharedMaterials = _overlayMats2;
+                    break;
+                case 3:
+                    highlightMeshOverlayRenderer.sharedMaterials = _overlayMats3;
+                    break;
+                default:
+                    highlightMeshOverlayRenderer.sharedMaterials = _overlayMats4;
+                    break;
+            }
         }
 
         private void HideAllPrimitives()

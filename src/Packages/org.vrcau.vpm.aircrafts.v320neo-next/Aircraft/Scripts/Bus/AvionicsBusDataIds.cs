@@ -304,6 +304,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags,
         V32NN_Infrequent_AutoFlight_Sync_ApDisconnectReason,
         V32NN_Infrequent_AutoFlight_Sync_ApproachCapability,
+        V32NN_Infrequent_LandingGear_IndicatorFlags,
+        V32NN_Infrequent_ECAM_ActivePage,
 
         // Avionics Bus
         Count
@@ -385,6 +387,17 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA34. Navigation / Standby Instruments / ISIS
         V32NN_Infrequent_ISIS_Sync_IsStdBaro,
         V32NN_Infrequent_ISIS_Sync_IsLsEnabled,
+        V32NN_Infrequent_FWS_MasterWarningLight,
+        V32NN_Infrequent_FWS_MasterCautionLight,
+        V32NN_Infrequent_FWS_Eng1FireLight,
+        V32NN_Infrequent_FWS_Eng2FireLight,
+        V32NN_Infrequent_Engine_Engine_1_Agent1Disch,
+        V32NN_Infrequent_Engine_Engine_2_Agent1Disch,
+        V32NN_Infrequent_APU_MasterOn,
+        V32NN_Infrequent_APU_StarterOn,
+        V32NN_Infrequent_APU_Avail,
+        V32NN_Infrequent_Engine_Engine_1_MasterSwitchOn,
+        V32NN_Infrequent_Engine_Engine_2_MasterSwitchOn,
 
         // Avionics Bus
         Count

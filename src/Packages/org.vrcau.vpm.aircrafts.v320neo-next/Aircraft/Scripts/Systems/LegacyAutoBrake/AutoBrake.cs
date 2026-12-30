@@ -351,17 +351,26 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyAutoBrake
                     break;
             }
 
-            indicatorAnimator.SetFloat(AUTO_BRK_MODE, animationValue / 3f);
+            if (indicatorAnimator != null)
+            {
+                indicatorAnimator.SetFloat(AUTO_BRK_MODE, animationValue / 3f);
+            }
 
             if (!isAutoBrakeActive)
             {
-                indicatorAnimator.SetBool(DECELERATION_HASH, false);
+                if (indicatorAnimator != null)
+                {
+                    indicatorAnimator.SetBool(DECELERATION_HASH, false);
+                }
                 return;
             }
 
             isReachDecelerationRateTarget = IsReachDecelerationRateTarget(decelerationRate);
 
-            indicatorAnimator.SetBool(DECELERATION_HASH, isReachDecelerationRateTarget);
+            if (indicatorAnimator != null)
+            {
+                indicatorAnimator.SetBool(DECELERATION_HASH, isReachDecelerationRateTarget);
+            }
         }
 
         #endregion
