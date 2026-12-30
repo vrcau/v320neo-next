@@ -138,6 +138,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction
         public const byte Holdable = 1 << 1;
         public const byte HasGuardBus = 1 << 2;
         public const byte FollowTargetTransform = 1 << 3;
+        public const byte VrTwistAcceleration = 1 << 4;
     }
 
     public static class CockpitVrHandModes

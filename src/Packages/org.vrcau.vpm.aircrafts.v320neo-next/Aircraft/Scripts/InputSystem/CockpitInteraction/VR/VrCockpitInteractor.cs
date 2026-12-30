@@ -68,11 +68,21 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
 
         [Header("Wrist Rotation & Movement Thresholds")]
         public float twistEngageDegrees = 10f;
-        public float twistStepDegrees = 12f;
-        public float mediumTwistDegPerSec = 90f;
+        public float twistStepDegrees = 15f;
+        public float mediumTwistDegPerSec = 130f;
         public float mediumTwistMultiplier = 5f;
-        public float fastTwistDegPerSec = 160f;
+        public float fastTwistDegPerSec = 220f;
         public float fastTwistMultiplier = 10f;
+        public float twistHoldTriggerThreshold = 0.55f;
+        public float twistReleaseSlopePerSec = 4.0f;
+        public float twistSmoothMinRate = 18f;
+        public float twistSmoothMaxRate = 55f;
+        public float twistVelAttackTau = 0.10f;
+        public float twistVelReleaseTau = 0.025f;
+        public int twistAccelMinSteps = 2;
+        public float twistIdleVelDegPerSec = 6f;
+        public float twistIdleRecenterDelay = 0.20f;
+        public float twistIdleRecenterRate = 6f;
         public float pushPullThresholdMeters = 0.035f;
         public float guardClosePullMeters = 0.04f;
         public float leverDragSensitivity = 4.0f;
@@ -113,6 +123,15 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
         [NonSerialized] private Quaternion[] _prevHandRotLocal;
         [NonSerialized] private float[] _twistAccumDeg;
         [NonSerialized] private float[] _dragAccum;
+        [NonSerialized] private float[] _prevTriggerValue;
+        [NonSerialized] private float[] _rawTwistAngleDeg;
+        [NonSerialized] private float[] _filteredTwistAngleDeg;
+        [NonSerialized] private float[] _filteredTwistVelDegPerSec;
+        [NonSerialized] private float[] _twistIdleTime;
+        [NonSerialized] private int[] _twistStepDir;
+        [NonSerialized] private int[] _twistConsecutiveSteps;
+        [NonSerialized] private int[] _twistMultTier;
+        [NonSerialized] private bool[] _twistReleaseFrozen;
         [NonSerialized] private string[] _lastHudValue;
         [NonSerialized] private string[] _activeGestureHint;
         [NonSerialized] private bool[] _lastSuppressedTriggerAction;
@@ -149,6 +168,15 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             _prevHandRotLocal = new Quaternion[2];
             _twistAccumDeg = new float[2];
             _dragAccum = new float[2];
+            _prevTriggerValue = new float[2];
+            _rawTwistAngleDeg = new float[2];
+            _filteredTwistAngleDeg = new float[2];
+            _filteredTwistVelDegPerSec = new float[2];
+            _twistIdleTime = new float[2];
+            _twistStepDir = new int[2];
+            _twistConsecutiveSteps = new int[2];
+            _twistMultTier = new int[2];
+            _twistReleaseFrozen = new bool[2];
             _lastHudValue = new string[2] { "", "" };
             _activeGestureHint = new string[2] { "", "" };
             _lastSuppressedTriggerAction = new bool[2];
@@ -253,6 +281,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             _triggerPressedBeforeHover[h] = false;
             _triggerSuppressLatched[h] = false;
             _hasSmoothRay[h] = false;
+            _prevTriggerValue[h] = 0f;
             ApplyTriggerSuppression(h, false);
             if (feedbackController != null) feedbackController._HideHand(h);
         }
@@ -310,10 +339,15 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
                 _triggerPressedBeforeHover[h] = false;
                 _triggerSuppressLatched[h] = false;
                 _hasSmoothRay[h] = false;
+                _prevTriggerValue[h] = 0f;
                 ApplyTriggerSuppression(h, false);
                 if (feedbackController != null) feedbackController._HideHand(h);
                 return;
             }
+
+            float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+            float triggerDropRate = (_prevTriggerValue[h] - trigger) / dt;
+            _prevTriggerValue[h] = trigger;
 
             VRCPlayerApi.TrackingDataType trackingType = h == HandLeft
                 ? VRCPlayerApi.TrackingDataType.LeftHand
@@ -364,7 +398,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
 
             if (_lockedIndex[h] >= 0)
             {
-                ProcessLockedHand(h, localHandPos, localHandRot, triggerJustReleased, headData);
+                ProcessLockedHand(h, localHandPos, localHandRot, trigger, triggerDropRate, dt, triggerJustReleased, headData);
                 ApplyTriggerSuppression(h, true);
                 return;
             }
@@ -468,6 +502,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             _prevHandRotLocal[h] = localHandRot;
             _twistAccumDeg[h] = 0f;
             _dragAccum[h] = 0f;
+            ResetTwistFilterState(h);
             _activeGestureHint[h] = "";
 
             byte kind = registry.controlKinds[idx];
@@ -537,6 +572,9 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             int h,
             Vector3 localHandPos,
             Quaternion localHandRot,
+            float trigger,
+            float triggerDropRate,
+            float dt,
             bool triggerJustReleased,
             VRCPlayerApi.TrackingData headData)
         {
@@ -561,72 +599,120 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             Vector3 frameDispLocal = localHandPos - _prevHandPosLocal[h];
             _prevHandPosLocal[h] = localHandPos;
 
+            if (triggerJustReleased || !_triggerDown[h])
+            {
+                _twistReleaseFrozen[h] = true;
+            }
+            else if (_gestureState[h] == GestureRotating)
+            {
+                if (trigger < twistHoldTriggerThreshold ||
+                    (trigger < 0.85f && triggerDropRate >= twistReleaseSlopePerSec))
+                {
+                    _twistReleaseFrozen[h] = true;
+                }
+                else if (_twistReleaseFrozen[h] && trigger >= pressTriggerThreshold && triggerDropRate <= 0.5f)
+                {
+                    _twistReleaseFrozen[h] = false;
+                    _rawTwistAngleDeg[h] = _filteredTwistAngleDeg[h];
+                    _filteredTwistVelDegPerSec[h] = 0f;
+                    _twistMultTier[h] = 0;
+                    _twistConsecutiveSteps[h] = 0;
+                }
+            }
+
+            bool allowSpeedMultiplier = (registry.flags[idx] & CockpitControlFlags.VrTwistAcceleration) != 0;
+
             switch (kind)
             {
                 case CockpitControlKinds.MultiSwitch:
                     if (_gestureState[h] == GesturePending)
                     {
-                        _twistAccumDeg[h] += clockwiseDeg;
-                        if (Mathf.Abs(_twistAccumDeg[h]) >= twistEngageDegrees)
-                        {
-                            _gestureState[h] = GestureRotating;
-                            _activeGestureHint[h] = "[Twisting]";
-                            StepTwistControl(h, idx, clockwiseDeg, false);
-                        }
-                        else if (triggerJustReleased)
+                        if (triggerJustReleased)
                         {
                             registry._ExecuteAction(idx, CockpitControlActions.PrimaryPress, 1f);
                             PlayHandHaptic(h, clickHapticDuration, clickHapticAmplitude, clickHapticFrequency);
                             _gestureState[h] = GestureCompleted;
                             PushTooltip(h, idx, controlCenterWorld, headData);
                         }
+                        else if (trigger >= twistHoldTriggerThreshold)
+                        {
+                            AdvanceFilteredTwist(h, clockwiseDeg, dt);
+                            if (Mathf.Abs(_twistAccumDeg[h]) >= twistEngageDegrees)
+                            {
+                                _gestureState[h] = GestureRotating;
+                                _activeGestureHint[h] = "[Twisting]";
+                                _twistConsecutiveSteps[h] = 0;
+                                _twistStepDir[h] = 0;
+                                _twistMultTier[h] = 0;
+                                StepTwistControl(h, idx, false);
+                            }
+                        }
                     }
                     else if (_gestureState[h] == GestureRotating)
                     {
-                        _twistAccumDeg[h] += clockwiseDeg;
-                        StepTwistControl(h, idx, clockwiseDeg, false);
+                        if (!_twistReleaseFrozen[h])
+                        {
+                            AdvanceFilteredTwist(h, clockwiseDeg, dt);
+                            StepTwistControl(h, idx, false);
+                        }
                     }
                     break;
 
                 case CockpitControlKinds.RotaryEncoder:
                     if (_gestureState[h] == GestureRotating)
                     {
-                        _twistAccumDeg[h] += clockwiseDeg;
-                        StepTwistControl(h, idx, clockwiseDeg, true);
+                        if (!_twistReleaseFrozen[h])
+                        {
+                            AdvanceFilteredTwist(h, clockwiseDeg, dt);
+                            StepTwistControl(h, idx, allowSpeedMultiplier);
+                        }
                     }
                     break;
 
                 case CockpitControlKinds.PushPullKnob:
                     if (_gestureState[h] == GesturePending)
                     {
-                        _twistAccumDeg[h] += clockwiseDeg;
-                        if (Mathf.Abs(_twistAccumDeg[h]) >= twistEngageDegrees)
+                        if (!triggerJustReleased)
                         {
-                            _gestureState[h] = GestureRotating;
-                            _activeGestureHint[h] = "[Twisting]";
-                            StepTwistControl(h, idx, clockwiseDeg, true);
-                        }
-                        else if (axialDelta >= pushPullThresholdMeters)
-                        {
-                            registry._ExecuteAction(idx, CockpitControlActions.PrimaryPress, 1f);
-                            PlayHandHaptic(h, detentHapticDuration, detentHapticAmplitude, detentHapticFrequency);
-                            _gestureState[h] = GestureCompleted;
-                            _activeGestureHint[h] = "PUSHED";
-                            PushTooltip(h, idx, controlCenterWorld, headData);
-                        }
-                        else if (axialDelta <= -pushPullThresholdMeters)
-                        {
-                            registry._ExecuteAction(idx, CockpitControlActions.SecondaryPress, 1f);
-                            PlayHandHaptic(h, detentHapticDuration, detentHapticAmplitude, detentHapticFrequency);
-                            _gestureState[h] = GestureCompleted;
-                            _activeGestureHint[h] = "PULLED";
-                            PushTooltip(h, idx, controlCenterWorld, headData);
+                            if (trigger >= twistHoldTriggerThreshold)
+                            {
+                                AdvanceFilteredTwist(h, clockwiseDeg, dt);
+                            }
+
+                            if (Mathf.Abs(_twistAccumDeg[h]) >= twistEngageDegrees)
+                            {
+                                _gestureState[h] = GestureRotating;
+                                _activeGestureHint[h] = "[Twisting]";
+                                _twistConsecutiveSteps[h] = 0;
+                                _twistStepDir[h] = 0;
+                                _twistMultTier[h] = 0;
+                                StepTwistControl(h, idx, allowSpeedMultiplier);
+                            }
+                            else if (axialDelta >= pushPullThresholdMeters)
+                            {
+                                registry._ExecuteAction(idx, CockpitControlActions.PrimaryPress, 1f);
+                                PlayHandHaptic(h, detentHapticDuration, detentHapticAmplitude, detentHapticFrequency);
+                                _gestureState[h] = GestureCompleted;
+                                _activeGestureHint[h] = "PUSHED";
+                                PushTooltip(h, idx, controlCenterWorld, headData);
+                            }
+                            else if (axialDelta <= -pushPullThresholdMeters)
+                            {
+                                registry._ExecuteAction(idx, CockpitControlActions.SecondaryPress, 1f);
+                                PlayHandHaptic(h, detentHapticDuration, detentHapticAmplitude, detentHapticFrequency);
+                                _gestureState[h] = GestureCompleted;
+                                _activeGestureHint[h] = "PULLED";
+                                PushTooltip(h, idx, controlCenterWorld, headData);
+                            }
                         }
                     }
                     else if (_gestureState[h] == GestureRotating)
                     {
-                        _twistAccumDeg[h] += clockwiseDeg;
-                        StepTwistControl(h, idx, clockwiseDeg, true);
+                        if (!_twistReleaseFrozen[h])
+                        {
+                            AdvanceFilteredTwist(h, clockwiseDeg, dt);
+                            StepTwistControl(h, idx, allowSpeedMultiplier);
+                        }
                     }
                     break;
 
@@ -708,32 +794,83 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             RefreshTooltipValueIfChanged(h, idx, controlCenterWorld, headData);
         }
 
-        private void StepTwistControl(int h, int idx, float frameClockwiseDeg, bool allowSpeedMultiplier)
+        private void ResetTwistFilterState(int h)
+        {
+            _rawTwistAngleDeg[h] = 0f;
+            _filteredTwistAngleDeg[h] = 0f;
+            _filteredTwistVelDegPerSec[h] = 0f;
+            _twistIdleTime[h] = 0f;
+            _twistStepDir[h] = 0;
+            _twistConsecutiveSteps[h] = 0;
+            _twistMultTier[h] = 0;
+            _twistReleaseFrozen[h] = false;
+        }
+
+        private void AdvanceFilteredTwist(int h, float rawClockwiseDeg, float dt)
+        {
+            _rawTwistAngleDeg[h] += rawClockwiseDeg;
+            float speedT = Mathf.Clamp01((Mathf.Abs(_filteredTwistVelDegPerSec[h]) - 15f) / 180f);
+            float smoothRate = Mathf.Lerp(twistSmoothMinRate, twistSmoothMaxRate, speedT);
+            float angleAlpha = 1f - Mathf.Exp(-smoothRate * dt);
+            float prevFiltered = _filteredTwistAngleDeg[h];
+            float nextFiltered = Mathf.Lerp(prevFiltered, _rawTwistAngleDeg[h], angleAlpha);
+            _filteredTwistAngleDeg[h] = nextFiltered;
+            float filteredDeltaDeg = nextFiltered - prevFiltered;
+            _twistAccumDeg[h] += filteredDeltaDeg;
+
+            float instSignedVel = filteredDeltaDeg / dt;
+            float prevVel = _filteredTwistVelDegPerSec[h];
+            if (prevVel * instSignedVel < 0f)
+            {
+                prevVel = 0f;
+                _twistMultTier[h] = 0;
+                _twistConsecutiveSteps[h] = 0;
+            }
+
+            float tau = Mathf.Abs(instSignedVel) > Mathf.Abs(prevVel)
+                ? Mathf.Max(twistVelAttackTau, 0.001f)
+                : Mathf.Max(twistVelReleaseTau, 0.001f);
+            float velAlpha = 1f - Mathf.Exp(-dt / tau);
+            float nextVel = Mathf.Lerp(prevVel, instSignedVel, velAlpha);
+            _filteredTwistVelDegPerSec[h] = nextVel;
+
+            if (Mathf.Abs(nextVel) < twistIdleVelDegPerSec)
+            {
+                _twistIdleTime[h] += dt;
+                if (_twistIdleTime[h] >= twistIdleRecenterDelay)
+                {
+                    _twistAccumDeg[h] *= Mathf.Exp(-Mathf.Max(twistIdleRecenterRate, 0.1f) * dt);
+                    _twistMultTier[h] = 0;
+                    _twistConsecutiveSteps[h] = 0;
+                }
+            }
+            else
+            {
+                _twistIdleTime[h] = 0f;
+            }
+        }
+
+        private void StepTwistControl(int h, int idx, bool allowSpeedMultiplier)
         {
             float stepDeg = Mathf.Max(twistStepDegrees, 2f);
-            float mult = 1f;
-            if (allowSpeedMultiplier)
-            {
-                float angVel = Mathf.Abs(frameClockwiseDeg) / Mathf.Max(Time.deltaTime, 0.001f);
-                if (angVel >= fastTwistDegPerSec) mult = fastTwistMultiplier;
-                else if (angVel >= mediumTwistDegPerSec) mult = mediumTwistMultiplier;
-            }
-
             bool stepped = false;
             int guard = 0;
-            while (_twistAccumDeg[h] >= stepDeg && guard < 8)
+            while (Mathf.Abs(_twistAccumDeg[h]) >= stepDeg && guard < 8)
             {
-                _twistAccumDeg[h] -= stepDeg;
-                registry._ExecuteAction(idx, CockpitControlActions.Increment, mult);
-                PlayHandHaptic(h, clickHapticDuration, clickHapticAmplitude, clickHapticFrequency);
-                stepped = true;
-                guard++;
-            }
+                int dir = _twistAccumDeg[h] > 0f ? 1 : -1;
+                _twistAccumDeg[h] -= dir * stepDeg;
 
-            while (_twistAccumDeg[h] <= -stepDeg && guard < 8)
-            {
-                _twistAccumDeg[h] += stepDeg;
-                registry._ExecuteAction(idx, CockpitControlActions.Decrement, mult);
+                if (dir != _twistStepDir[h])
+                {
+                    _twistStepDir[h] = dir;
+                    _twistConsecutiveSteps[h] = 0;
+                    _twistMultTier[h] = 0;
+                }
+
+                _twistConsecutiveSteps[h]++;
+                float mult = ResolveTwistMultiplier(h, allowSpeedMultiplier);
+                byte action = dir > 0 ? CockpitControlActions.Increment : CockpitControlActions.Decrement;
+                registry._ExecuteAction(idx, action, mult);
                 PlayHandHaptic(h, clickHapticDuration, clickHapticAmplitude, clickHapticFrequency);
                 stepped = true;
                 guard++;
@@ -745,6 +882,41 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
                 VRCPlayerApi.TrackingData headData = _localPlayer.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
                 PushTooltip(h, idx, controlCenterWorld, headData);
             }
+        }
+
+        private float ResolveTwistMultiplier(int h, bool allowSpeedMultiplier)
+        {
+            if (!allowSpeedMultiplier || _twistConsecutiveSteps[h] <= twistAccelMinSteps)
+            {
+                _twistMultTier[h] = 0;
+                return 1f;
+            }
+
+            float absVel = Mathf.Abs(_filteredTwistVelDegPerSec[h]);
+            float medExit = mediumTwistDegPerSec * 0.8f;
+            float fastExit = fastTwistDegPerSec * 0.8f;
+            int tier = _twistMultTier[h];
+
+            if (tier == 2)
+            {
+                if (absVel < medExit) tier = 0;
+                else if (absVel < fastExit) tier = 1;
+            }
+            else if (tier == 1)
+            {
+                if (absVel >= fastTwistDegPerSec) tier = 2;
+                else if (absVel < medExit) tier = 0;
+            }
+            else
+            {
+                if (absVel >= fastTwistDegPerSec) tier = 2;
+                else if (absVel >= mediumTwistDegPerSec) tier = 1;
+            }
+
+            _twistMultTier[h] = tier;
+            if (tier == 2) return fastTwistMultiplier;
+            if (tier == 1) return mediumTwistMultiplier;
+            return 1f;
         }
 
         private static float ExtractClockwiseTwistDegrees(Quaternion dRot)
@@ -776,6 +948,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
             _gestureState[h] = GestureNone;
             _twistAccumDeg[h] = 0f;
             _dragAccum[h] = 0f;
+            ResetTwistFilterState(h);
         }
 
         private void ClearHandHover(int h)

@@ -282,6 +282,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Desktop
                 if (control.wrapAround) f |= CockpitControlFlags.WrapAround;
                 if (control.holdable) f |= CockpitControlFlags.Holdable;
                 if (control.followTargetTransform) f |= CockpitControlFlags.FollowTargetTransform;
+                if (control.vrTwistAcceleration) f |= CockpitControlFlags.VrTwistAcceleration;
 
                 // Resolve Bus Keys
                 int resolvedId = -1;
