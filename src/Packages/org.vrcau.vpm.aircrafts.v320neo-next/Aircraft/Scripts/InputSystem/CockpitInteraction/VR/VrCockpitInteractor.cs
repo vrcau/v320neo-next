@@ -1,6 +1,7 @@
 using System;
 using UdonSharp;
 using UnityEngine;
+using UnityEngine.Serialization;
 using VAU.V320NeoNext.Runtime.InputSystem.TriggerAction;
 using VRC.SDKBase;
 
@@ -38,7 +39,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
         public VrInteractionFeedbackController feedbackController;
 
         [Header("TriggerAction Conflict Suppression")]
-        public BrakeTriggerAction brakeTriggerAction;
+        [FormerlySerializedAs("brakeTriggerAction")]
+        public BrakeAndAutoPilotDisconnectTriggerAction brakeAndApTriggerAction;
         public ReverserAndAutoThrustSpeedTriggerAction reverserTriggerAction;
 
         [Header("Raycast & Calibration")]
@@ -965,7 +967,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.VR
 
             if (h == HandLeft)
             {
-                if (brakeTriggerAction != null) brakeTriggerAction._SetVrTriggerSuppressed(suppressed);
+                if (brakeAndApTriggerAction != null) brakeAndApTriggerAction._SetVrTriggerSuppressed(suppressed);
             }
             else
             {

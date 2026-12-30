@@ -79,9 +79,9 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
                 issues.Add("[Warning] Only one hand CockpitHighlightController is assigned. Observer BothHands mode requires both Left and Right rigs.");
             }
 
-            if (vrInteractor.brakeTriggerAction == null)
+            if (vrInteractor.brakeAndApTriggerAction == null)
             {
-                issues.Add("[Warning] brakeTriggerAction is not assigned (left-hand trigger clicks will not suppress BrakeTriggerAction).");
+                issues.Add("[Warning] brakeAndApTriggerAction is not assigned (left-hand trigger clicks will not suppress BrakeAndAutoPilotDisconnectTriggerAction).");
             }
 
             if (vrInteractor.reverserTriggerAction == null)
