@@ -90,7 +90,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
         PressExped = 14,
         TurnHeading = 15,
         TurnAltitude = 16,
-        TurnVerticalSpeed = 17
+        TurnVerticalSpeed = 17,
+        DisconnectAp = 18
     }
 
     /// <summary>
@@ -106,7 +107,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
         HighSpeedProtection = 5,
         AttitudeLimit = 6,
         OwnershipLost = 7,
-        RollOutExit = 8
+        RollOutExit = 8,
+        InstinctiveDisconnect = 9
     }
 
     /// <summary>

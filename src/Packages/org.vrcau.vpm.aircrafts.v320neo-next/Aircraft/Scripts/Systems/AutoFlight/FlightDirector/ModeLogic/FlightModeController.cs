@@ -363,6 +363,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 case FcuCommandType.PressExped:
                     // Phase 3 预留：EXPED
                     break;
+
+                case FcuCommandType.DisconnectAp:
+                    if (_ap1Active || _ap2Active)
+                    {
+                        DisconnectAllAp(ApDisconnectReason.InstinctiveDisconnect);
+                    }
+                    break;
             }
         }
 
