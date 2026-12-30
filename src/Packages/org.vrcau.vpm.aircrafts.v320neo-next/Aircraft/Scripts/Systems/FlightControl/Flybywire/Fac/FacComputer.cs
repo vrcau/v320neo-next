@@ -23,9 +23,31 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
         private const float Vfe3 = 185;
         private const float VfeFull = 170;
 
+        private float _lastValidVStall;
+        private float _lastValidAlphaProtectSpeed;
+        private float _lastValidLowestSelectableSpeed;
+
+        protected override void _OnAvionicsBusRespawn_RunInOwner()
+        {
+            ResetCachedSpeeds();
+        }
+
+        protected override void _OnAvionicsBusRespawn_RunInRemote()
+        {
+            ResetCachedSpeeds();
+        }
+
+        private void ResetCachedSpeeds()
+        {
+            _lastValidVStall = 0f;
+            _lastValidAlphaProtectSpeed = 0f;
+            _lastValidLowestSelectableSpeed = 0f;
+        }
+
         private void FixedUpdate()
         {
-            var ias = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed);
+            var grounded = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
+            var ias = Mathf.Max(0f, _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed));
             var aoa = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AoA);
             var gLoad = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_Vertical_G_Load);
 
@@ -33,10 +55,40 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
             var protectionAoa = maxAoa - 1f;
             var vlsAoa = maxAoa - 2f;
 
-            var vs1g = ias * Mathf.Sqrt(aoa / maxAoa);
-            var vStall = vs1g;
-            var alphaProtectSpeed = ias * Mathf.Sqrt(aoa / protectionAoa);
-            var lowestSelectableSpeed = ias * Mathf.Sqrt(aoa / vlsAoa);
+            float vStall;
+            float alphaProtectSpeed;
+            float lowestSelectableSpeed;
+
+            if (aoa > 0f)
+            {
+                vStall = ias * Mathf.Sqrt(aoa / maxAoa);
+                alphaProtectSpeed = ias * Mathf.Sqrt(aoa / protectionAoa);
+                lowestSelectableSpeed = ias * Mathf.Sqrt(aoa / vlsAoa);
+
+                if (!grounded)
+                {
+                    _lastValidVStall = vStall;
+                    _lastValidAlphaProtectSpeed = alphaProtectSpeed;
+                    _lastValidLowestSelectableSpeed = lowestSelectableSpeed;
+                }
+                else
+                {
+                    ResetCachedSpeeds();
+                }
+            }
+            else if (grounded)
+            {
+                ResetCachedSpeeds();
+                vStall = 0f;
+                alphaProtectSpeed = 0f;
+                lowestSelectableSpeed = 0f;
+            }
+            else
+            {
+                vStall = _lastValidVStall;
+                alphaProtectSpeed = _lastValidAlphaProtectSpeed;
+                lowestSelectableSpeed = _lastValidLowestSelectableSpeed;
+            }
 
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxAoa, maxAoa);
             _WriteFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_ProtectionAoa, protectionAoa);
