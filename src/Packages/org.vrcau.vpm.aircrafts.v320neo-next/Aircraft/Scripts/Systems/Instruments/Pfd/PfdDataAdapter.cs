@@ -214,6 +214,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         [HideInInspector] public bool showFdRollBar;
         [HideInInspector] public bool showYawBar;
         [HideInInspector] public bool trkFpaMode;
+        [HideInInspector] public bool isFpdBirdMode;
         [HideInInspector] public float fpvPitchDeg;
         [HideInInspector] public float fpvDriftDeg;
         [HideInInspector] public float fpdPitchDeg;
@@ -470,7 +471,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             greenDotKt = fallbackGreenDotKt;
             fSpdKt = fallbackFSpdKt;
             sSpdKt = fallbackSSpdKt;
-            vfeNextKt = fallbackVfeNextKt;
+            float facVfeNext = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_VfeNext);
+            vfeNextKt = facVfeNext > 0f ? facVfeNext : fallbackVfeNextKt;
             if ((onGround || raFt < 50f) && _fmgc != null && _fmgc.performance != null && _fmgc.performance.v1 > 0)
             {
                 v1Kt = _fmgc.performance.v1;
@@ -559,6 +561,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             showFdPitchBar = (fdFlags & FdCommandValidFlags.PitchBarValid) != 0;
             showFdRollBar = (fdFlags & FdCommandValidFlags.RollBarValid) != 0;
             showYawBar = (fdFlags & FdCommandValidFlags.YawBarValid) != 0;
+            isFpdBirdMode = (fdFlags & FdCommandValidFlags.FpdBirdMode) != 0;
 
             Vector3 pilotIn = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_LocalPilotInput);
             sidestickX = -Mathf.Clamp(pilotIn.z, -1f, 1f);
@@ -928,6 +931,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             showFdRollBar = testShowFdRollBar;
             showYawBar = testShowYawBar;
             trkFpaMode = testTrkFpaMode;
+            isFpdBirdMode = testTrkFpaMode;
             fpvPitchDeg = testFpvPitchDeg;
             fpvDriftDeg = testFpvDriftDeg;
             fpdPitchDeg = testFpdPitchDeg;
@@ -1004,6 +1008,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             showFdPitchBar = false;
             showFdRollBar = false;
             showYawBar = false;
+            isFpdBirdMode = false;
+            vfeNextKt = 0f;
             showSidestick = false;
             _filteredSpdTrend = 0f;
             vrKt = 0f;
