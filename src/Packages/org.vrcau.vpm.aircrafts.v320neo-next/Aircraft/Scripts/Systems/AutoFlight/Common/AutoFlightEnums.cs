@@ -69,32 +69,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Common
     }
 
     /// <summary>
-    /// FCU 面板向 Owner 侧 <c>FlightModeController</c> 发送的操作意图类型。
-    /// </summary>
-    public enum FcuCommandType
-    {
-        None = 0,
-        PullHeading = 1,
-        PushHeading = 2,
-        PullAltitude = 3,
-        PushAltitude = 4,
-        PullVerticalSpeed = 5,
-        PushVerticalSpeed = 6,
-        PullSpeed = 7,
-        PushSpeed = 8,
-        ToggleTrkFpa = 9,
-        PressAp1 = 10,
-        PressAp2 = 11,
-        PressLoc = 12,
-        PressAppr = 13,
-        PressExped = 14,
-        TurnHeading = 15,
-        TurnAltitude = 16,
-        TurnVerticalSpeed = 17,
-        DisconnectAp = 18
-    }
-
-    /// <summary>
     /// 自动驾驶断开原因，供告警、音效与调试监视使用。
     /// </summary>
     public enum ApDisconnectReason

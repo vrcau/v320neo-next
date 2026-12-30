@@ -171,14 +171,51 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         private int _latchedIlsCourseDeg;
         private AutoFlightApproachCapability _memorizedApproachCapability;
         private float _rollOutExitTimer;
+        private int _lastSelectedHeadingOrTrackDeg;
+        private int _lastSelectedAltitudeFt;
+        private bool _isWritingOwnFcuSelection;
 
         protected override void _OnAvionicsBusStart()
         {
             ResetStateToDefault();
             PublishIfChanged(true);
 
-            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_CommandSequence,
-                nameof(_OnFcuCommandReceived));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
+                nameof(_OnSelectedHeadingChanged));
+            _SubscribeInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt,
+                nameof(_OnSelectedAltitudeChanged));
+
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushHeading,
+                nameof(_OnFcuPushHeading));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullHeading,
+                nameof(_OnFcuPullHeading));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushAltitude,
+                nameof(_OnFcuPushAltitude));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullAltitude,
+                nameof(_OnFcuPullAltitude));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushSpeed,
+                nameof(_OnFcuPushSpeed));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullSpeed,
+                nameof(_OnFcuPullSpeed));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushVerticalSpeed,
+                nameof(_OnFcuPushVerticalSpeed));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullVerticalSpeed,
+                nameof(_OnFcuPullVerticalSpeed));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_ToggleTrkFpa,
+                nameof(_OnFcuToggleTrkFpa));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAp1,
+                nameof(_OnFcuPressAp1));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAp2,
+                nameof(_OnFcuPressAp2));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressLoc,
+                nameof(_OnFcuPressLoc));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAppr,
+                nameof(_OnFcuPressAppr));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressExped,
+                nameof(_OnFcuPressExped));
+            _SubscribeOwnerEvent(AvionicsBusOwnerEventIds.V32NN_Event_AutoFlight_DisconnectAp,
+                nameof(_OnAutoFlightDisconnectAp));
+
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn,
                 nameof(_OnFlightDirectorSwitchChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_FlightDirectorOn,
@@ -219,17 +256,151 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             PublishIfChanged(false);
         }
 
-        public void _OnFcuCommandReceived()
+        private void FinalizeFcuInteraction()
         {
-            if (!_isPostStarted) return;
-            if (!IsOwner()) return;
-
-            var cmd = (FcuCommandType)Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand));
-            HandleFcuCommand(cmd);
             EvaluateGuidanceChannelTransition();
             EnforceDualApEligibility();
             UpdateDerivedOutputs();
             PublishIfChanged(false);
+        }
+
+        public void _OnSelectedHeadingChanged()
+        {
+            if (!_isPostStarted || _isWritingOwnFcuSelection) return;
+            var next = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg);
+            if (next == _lastSelectedHeadingOrTrackDeg) return;
+            _lastSelectedHeadingOrTrackDeg = next;
+            if (!IsOwner()) return;
+
+            HandleTurnHeading();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnSelectedAltitudeChanged()
+        {
+            if (!_isPostStarted) return;
+            var next = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+            if (next == _lastSelectedAltitudeFt) return;
+            _lastSelectedAltitudeFt = next;
+            if (!IsOwner()) return;
+
+            HandleTurnAltitude();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPushHeading()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            if (IsDashedLateralMode(_lateralActiveMode) && _headingPreselectTimer > 0f)
+            {
+                _headingPreselectTimer = 0f;
+            }
+            else if (!CanEngageManagedLateral())
+            {
+                return;
+            }
+
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPushAltitude()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            if (!CanEngageManagedVertical()) return;
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPushSpeed()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            if (!CanEngageManagedSpeed()) return;
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPullSpeed()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePullSpeed();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPullHeading()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePullHeading();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPullAltitude()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePullAltitude();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPullVerticalSpeed()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePullVerticalSpeed();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPushVerticalSpeed()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePushVerticalSpeed();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuToggleTrkFpa()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandleToggleTrkFpa();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPressAp1()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePressAp(true);
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPressAp2()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePressAp(false);
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPressLoc()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePressLoc();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPressAppr()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            HandlePressAppr();
+            FinalizeFcuInteraction();
+        }
+
+        public void _OnFcuPressExped()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+        }
+
+        public void _OnAutoFlightDisconnectAp()
+        {
+            if (!_isPostStarted || !IsOwner()) return;
+            if (_ap1Active || _ap2Active)
+            {
+                DisconnectAllAp(ApDisconnectReason.InstinctiveDisconnect);
+            }
+
+            FinalizeFcuInteraction();
         }
 
         private void FixedUpdate()
@@ -289,89 +460,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
         }
 
         #region Command Handling
-
-        private void HandleFcuCommand(FcuCommandType cmd)
-        {
-            switch (cmd)
-            {
-                case FcuCommandType.PushHeading:
-                    if (IsDashedLateralMode(_lateralActiveMode) && _headingPreselectTimer > 0f)
-                    {
-                        _headingPreselectTimer = 0f;
-                        return;
-                    }
-                    // Phase 1 无 FMS：通过钩子忽略 Managed 请求，保持 Selected 模式与窗口
-                    if (!CanEngageManagedLateral()) return;
-                    break;
-
-                case FcuCommandType.PushAltitude:
-                    if (!CanEngageManagedVertical()) return;
-                    break;
-
-                case FcuCommandType.PushSpeed:
-                    if (!CanEngageManagedSpeed()) return;
-                    break;
-
-                case FcuCommandType.PullSpeed:
-                    HandlePullSpeed();
-                    break;
-
-                case FcuCommandType.PullHeading:
-                    HandlePullHeading();
-                    break;
-
-                case FcuCommandType.PullAltitude:
-                    HandlePullAltitude();
-                    break;
-
-                case FcuCommandType.PullVerticalSpeed:
-                    HandlePullVerticalSpeed();
-                    break;
-
-                case FcuCommandType.PushVerticalSpeed:
-                    HandlePushVerticalSpeed();
-                    break;
-
-                case FcuCommandType.TurnHeading:
-                    HandleTurnHeading();
-                    break;
-
-                case FcuCommandType.TurnAltitude:
-                    HandleTurnAltitude();
-                    break;
-
-                case FcuCommandType.ToggleTrkFpa:
-                    HandleToggleTrkFpa();
-                    break;
-
-                case FcuCommandType.PressAp1:
-                    HandlePressAp(true);
-                    break;
-
-                case FcuCommandType.PressAp2:
-                    HandlePressAp(false);
-                    break;
-
-                case FcuCommandType.PressLoc:
-                    HandlePressLoc();
-                    break;
-
-                case FcuCommandType.PressAppr:
-                    HandlePressAppr();
-                    break;
-
-                case FcuCommandType.PressExped:
-                    // Phase 3 预留：EXPED
-                    break;
-
-                case FcuCommandType.DisconnectAp:
-                    if (_ap1Active || _ap2Active)
-                    {
-                        DisconnectAllAp(ApDisconnectReason.InstinctiveDisconnect);
-                    }
-                    break;
-            }
-        }
 
         // 未来 FMS/LNAV 接入时扩展这三个钩子
         private bool CanEngageManagedLateral() => false;
@@ -1144,8 +1232,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             if (_lateralActiveMode != AutoFlightLateralMode.Hdg)
             {
                 var currHdg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
-                _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
-                    NormalizeDegInt(currHdg));
+                WriteSelectedHeading(NormalizeDegInt(currHdg));
                 _lateralActiveMode = AutoFlightLateralMode.Hdg;
             }
 
@@ -1993,13 +2080,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                    mode != AutoFlightLateralMode.Trk;
         }
 
+        private void WriteSelectedHeading(int headingDeg)
+        {
+            _lastSelectedHeadingOrTrackDeg = headingDeg;
+            _isWritingOwnFcuSelection = true;
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg, headingDeg);
+            _isWritingOwnFcuSelection = false;
+        }
+
         private void SyncHeadingWindowToCurrent(bool isTrkFpa)
         {
             var refDeg = isTrkFpa
                 ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg)
                 : _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg);
-            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg,
-                NormalizeDegInt(refDeg));
+            WriteSelectedHeading(NormalizeDegInt(refDeg));
         }
 
         private void RevertLateralToBasic(bool isTrkFpa)
@@ -2161,7 +2255,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 ? headingPreselectTimeoutSec
                 : 0f;
 
+            _lastSelectedHeadingOrTrackDeg = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg);
             var targetAlt = (float)_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
+            _lastSelectedAltitudeFt = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt);
             if (_verticalActiveMode == AutoFlightVerticalMode.Alt)
             {
                 _altArmUnlocked = Mathf.Abs(targetAlt - _capturedAltitudeFt) >= 1f;

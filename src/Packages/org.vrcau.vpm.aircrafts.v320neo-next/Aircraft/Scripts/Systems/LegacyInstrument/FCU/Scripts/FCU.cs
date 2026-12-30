@@ -212,12 +212,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100, false);
         }
 
-        private void _SendFcuCommand(FcuCommandType command)
+        private void PublishFcuEvent(AvionicsBusOwnerEventIds id)
         {
             if (!_isBusReady) return;
-            _WriteByte(AvionicsBusByteDataIds.V32NN_Infrequent_FCU_PendingCommand, Convert.ToByte(command));
-            var nextSeq = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_CommandSequence) + 1;
-            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_CommandSequence, nextSeq);
+            _PublishOwnerEvent(id);
         }
 
         #endregion
@@ -241,8 +239,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             }
         }
 
-        public void PushSpeedKnob() => _SendFcuCommand(FcuCommandType.PushSpeed);
-        public void PullSpeedKnob() => _SendFcuCommand(FcuCommandType.PullSpeed);
+        public void PushSpeedKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushSpeed);
+        public void PullSpeedKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullSpeed);
 
         public void TurnSpeedKnobPlus10() => TurnSpeedKnob(10f);
         public void TurnSpeedKnobPlus1() => TurnSpeedKnob(1f);
@@ -290,18 +288,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             var next = (baseDeg + Mathf.RoundToInt(delta)) % 360;
             if (next < 0) next += 360;
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg, next);
-            _SendFcuCommand(FcuCommandType.TurnHeading);
         }
 
-        public void PushHeadingKnob() => _SendFcuCommand(FcuCommandType.PushHeading);
-        public void PullHeadingKnob() => _SendFcuCommand(FcuCommandType.PullHeading);
+        public void PushHeadingKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushHeading);
+        public void PullHeadingKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullHeading);
 
         public void TurnHeadingKnobPlus10() => TurnHeadingKnob(10f);
         public void TurnHeadingKnobPlus1() => TurnHeadingKnob(1f);
         public void TurnHeadingKnobMinus10() => TurnHeadingKnob(-10f);
         public void PushHeadingKnobMinus1() => TurnHeadingKnob(-1f);
 
-        public void ToggleHdgTrkMode() => _SendFcuCommand(FcuCommandType.ToggleTrkFpa);
+        public void ToggleHdgTrkMode() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_ToggleTrkFpa);
 
         #endregion
 
@@ -317,7 +314,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
                 MaxAltitudeFt
             );
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt, nextAlt);
-            _SendFcuCommand(FcuCommandType.TurnAltitude);
         }
 
         public void ToggleAltitudeStep()
@@ -327,8 +323,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100, !currentIs100);
         }
 
-        public void PushAltitudeKnob() => _SendFcuCommand(FcuCommandType.PushAltitude);
-        public void PullAltitudeKnob() => _SendFcuCommand(FcuCommandType.PullAltitude);
+        public void PushAltitudeKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushAltitude);
+        public void PullAltitudeKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullAltitude);
 
         public void TurnVSKnob(float delta)
         {
@@ -350,11 +346,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
                 _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm, nextVs);
             }
 
-            _SendFcuCommand(FcuCommandType.TurnVerticalSpeed);
         }
 
-        public void PushVSKnobToLevelOff() => _SendFcuCommand(FcuCommandType.PushVerticalSpeed);
-        public void PullVSKnob() => _SendFcuCommand(FcuCommandType.PullVerticalSpeed);
+        public void PushVSKnobToLevelOff() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushVerticalSpeed);
+        public void PullVSKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PullVerticalSpeed);
 
         public void TurnAltitudeKnobPlus1k() => TurnAltitudeKnob(AltitudeStepFt == 1000 ? 1f : 10f);
         public void TurnAltitudeKnobMinus1k() => TurnAltitudeKnob(AltitudeStepFt == 1000 ? -1f : -10f);
@@ -370,8 +365,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
 
         #region FCU Buttons
 
-        public void PressAP1() => _SendFcuCommand(FcuCommandType.PressAp1);
-        public void PressAP2() => _SendFcuCommand(FcuCommandType.PressAp2);
+        public void PressAP1() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAp1);
+        public void PressAP2() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAp2);
 
         public void PressATHR()
         {
@@ -380,9 +375,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_EngageRequest, !currentlyActive);
         }
 
-        public void PressLOC() => _SendFcuCommand(FcuCommandType.PressLoc);
-        public void PressAPPR() => _SendFcuCommand(FcuCommandType.PressAppr);
-        public void PressEXPED() => _SendFcuCommand(FcuCommandType.PressExped);
+        public void PressLOC() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressLoc);
+        public void PressAPPR() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAppr);
+        public void PressEXPED() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressExped);
 
         #endregion
 
