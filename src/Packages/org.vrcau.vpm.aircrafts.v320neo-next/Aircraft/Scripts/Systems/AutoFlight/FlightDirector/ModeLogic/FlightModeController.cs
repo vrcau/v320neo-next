@@ -1670,7 +1670,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
 
             var vls = _ReadFloat(AvionicsBusFloatDataIds.v32NN_Frequent_FAC_1_LowestSelectableSpeed);
             var vMax = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FAC_1_MaxSpeed);
-            if (vls <= 80f || vMax <= 120f) return;
+            var hasValidVls = vls > 80f;
+            var hasValidVmax = vMax > 120f;
+            if (!hasValidVls && !hasValidVmax) return;
 
             var ias = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeed);
             var iasTrend = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_IndicatedAirspeedDetla);
@@ -1685,7 +1687,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 ? _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm) < 0
                 : _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg) < 0f;
 
-            if (isClimbing && ias < vls + lowSpeedReversionMarginKt && iasTrend < -speedTrendTriggerKt)
+            if (hasValidVls && isClimbing && ias < vls + lowSpeedReversionMarginKt && iasTrend < -speedTrendTriggerKt)
             {
                 if (targetAlt > currAlt)
                 {
@@ -1708,7 +1710,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
                 return;
             }
 
-            if (isDescending && ias > vMax - highSpeedReversionMarginKt && iasTrend > speedTrendTriggerKt)
+            if (hasValidVmax && isDescending && ias > vMax - highSpeedReversionMarginKt && iasTrend > speedTrendTriggerKt)
             {
                 if (targetAlt < currAlt)
                 {
