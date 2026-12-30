@@ -40948,6 +40948,7 @@ Transform:
   - {fileID: 4619238593450044865}
   - {fileID: 6082378711014308638}
   - {fileID: 3792937029892363063}
+  - {fileID: 1315321752979593587}
   m_Father: {fileID: 5696284320420448613}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2207489105085352352
@@ -49949,6 +49950,38 @@ CapsuleCollider:
   m_Height: 0.02199173
   m_Direction: 2
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &2947354782210148591
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1315321752979593587}
+  m_Layer: 0
+  m_Name: LandingGear
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1315321752979593587
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2947354782210148591}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2371297387139511751}
+  m_Father: {fileID: 232867788408333286}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2947864367415937187
 GameObject:
   m_ObjectHideFlags: 0
@@ -77631,6 +77664,103 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_renderer: {fileID: 708582258156099863}
   m_maskType: 0
+--- !u!1 &5411649901128633173
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2371297387139511751}
+  - component: {fileID: 7644055817965046832}
+  - component: {fileID: 6759897202577510851}
+  m_Layer: 0
+  m_Name: Ctrl_LandingGearLever
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2371297387139511751
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5411649901128633173}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.8571674, y: -0, z: -0, w: 0.5150379}
+  m_LocalPosition: {x: 0.16011368, y: 1.5093479, z: 11.8386345}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1315321752979593587}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7644055817965046832
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5411649901128633173}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.036, y: 0.08, z: 0.072828755}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6759897202577510851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5411649901128633173}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e88b26b3c437a844b77741da756df4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  displayName: LANDING GEAR
+  controlKind: 1
+  soundType: 4
+  bindingMode: 1
+  busDataKey: V32NN_Infrequent_LandingGear_Sync_GearLeverUp
+  guardBusDataKey: 
+  minValue: 0
+  maxValue: 1
+  stepValue: 1
+  wrapAround: 0
+  holdable: 0
+  stateLabels: DOWN|UP
+  handler: {fileID: 0}
+  handlerControlId: 0
+  legacyTarget: {fileID: 0}
+  legacyNetworkTarget: 0
+  legacyPrimaryEvent: 
+  legacyPrimaryReleaseEvent: 
+  legacySecondaryEvent: 
+  legacyIncrementEvent: 
+  legacyDecrementEvent: 
+  overrideHighlightMesh: {fileID: 7813795746848320437}
+  followTargetTransform: 1
+  syncDynamicCollider: 1
+  dynamicFollowTarget: {fileID: 8745443243695791854}
+  disableSourceCollider: 1
+  vrDragAxis: {x: 0, y: 0, z: 0}
+  primaryPulseMotionId: 
+  primaryPulsePeak: 1
+  secondaryPulseMotionId: 
+  secondaryPulsePeak: 0
 --- !u!1 &5418106348657425476
 GameObject:
   m_ObjectHideFlags: 0
@@ -171601,6 +171731,11 @@ Transform:
 --- !u!23 &7793215927926899766 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 7027794137529639077, guid: 60140853e25380948ba042e0923d3329, type: 3}
+  m_PrefabInstance: {fileID: 981975003601380499}
+  m_PrefabAsset: {fileID: 0}
+--- !u!33 &7813795746848320437 stripped
+MeshFilter:
+  m_CorrespondingSourceObject: {fileID: 7048275001465835302, guid: 60140853e25380948ba042e0923d3329, type: 3}
   m_PrefabInstance: {fileID: 981975003601380499}
   m_PrefabAsset: {fileID: 0}
 --- !u!33 &7821002201332032648 stripped
