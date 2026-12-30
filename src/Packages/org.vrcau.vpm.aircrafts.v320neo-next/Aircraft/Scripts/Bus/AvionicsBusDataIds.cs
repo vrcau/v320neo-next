@@ -349,10 +349,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoStart_IndicatorActivated,
 
         // ATA22. Auto Flight / Auto Thrust (FlightMenu)
-        // Engage 只是「按了一次 Toggle A/THR」的目标状态：接通状态只在 owner 本地有意义，
-        // 因此 **不做网络同步**（无 _Sync_、无 Sync 类），谁按谁本地应用、只有 owner 生效。
         V32NN_Infrequent_AutoPilot_Engaged,
-        V32NN_Infrequent_AutoThrust_EngageRequest,
         V32NN_Infrequent_AutoThrust_Cruise,
 
         // Armed：本机「已预位或已在巡航」状态，bridge 用它算反值

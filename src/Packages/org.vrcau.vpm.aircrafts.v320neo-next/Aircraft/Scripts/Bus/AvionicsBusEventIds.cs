@@ -22,6 +22,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Event_FCU_PressAppr,
         V32NN_Event_FCU_PressExped,
         V32NN_Event_AutoFlight_DisconnectAp,
+        V32NN_Event_AutoThrust_Toggle,
 
         Count
     }

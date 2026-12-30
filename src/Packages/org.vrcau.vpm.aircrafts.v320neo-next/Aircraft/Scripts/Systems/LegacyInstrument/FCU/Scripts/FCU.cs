@@ -368,12 +368,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
         public void PressAP1() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAp1);
         public void PressAP2() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAp2);
 
-        public void PressATHR()
-        {
-            if (!_isBusReady) return;
-            var currentlyActive = IsAthrActive;
-            _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoThrust_EngageRequest, !currentlyActive);
-        }
+        public void PressATHR() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_AutoThrust_Toggle);
 
         public void PressLOC() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressLoc);
         public void PressAPPR() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PressAppr);
