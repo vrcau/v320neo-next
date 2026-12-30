@@ -25,6 +25,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
         [NonSerialized] public readonly string[] stringData = new string[(int)AvionicsBusStringDataIds.Count];
         [NonSerialized] public readonly Vector3[] vector3Data = new Vector3[(int)AvionicsBusVector3DataIds.Count];
 
+        [NonSerialized] public int lastLocalEventId = -1;
+        [NonSerialized] public int lastOwnerEventId = -1;
+
         #endregion
 
         #region Subscribers
@@ -214,7 +217,15 @@ namespace VAU.V320NeoNext.Runtime.Bus
         public void _NotifyString(int id) { _Notify(_stringSubscriberTargets, _stringSubscriberEvents, id); }
         public void _NotifyVector3(int id) { _Notify(_vector3SubscriberTargets, _vector3SubscriberEvents, id); }
 
-        public void _PublishLocalEvent(int id) { _Notify(_localEventSubscriberTargets, _localEventSubscriberEvents, id); }
+        public void _PublishLocalEvent(int id)
+        {
+            if (id < 0 || id >= (int)AvionicsBusLocalEventIds.Count) return;
+
+            int prev = lastLocalEventId;
+            lastLocalEventId = id;
+            _Notify(_localEventSubscriberTargets, _localEventSubscriberEvents, id);
+            lastLocalEventId = prev;
+        }
 
         public void _PublishOwnerEvent(int id)
         {
@@ -229,7 +240,15 @@ namespace VAU.V320NeoNext.Runtime.Bus
             _NotifyOwnerEvent(id);
         }
 
-        public void _NotifyOwnerEvent(int id) { _Notify(_ownerEventSubscriberTargets, _ownerEventSubscriberEvents, id); }
+        public void _NotifyOwnerEvent(int id)
+        {
+            if (id < 0 || id >= (int)AvionicsBusOwnerEventIds.Count) return;
+
+            int prev = lastOwnerEventId;
+            lastOwnerEventId = id;
+            _Notify(_ownerEventSubscriberTargets, _ownerEventSubscriberEvents, id);
+            lastOwnerEventId = prev;
+        }
 
         private void _Notify(UdonSharpBehaviour[][] targets, string[][] events, int id)
         {

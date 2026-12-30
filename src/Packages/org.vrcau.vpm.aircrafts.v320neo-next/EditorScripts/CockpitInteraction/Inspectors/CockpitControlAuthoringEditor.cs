@@ -20,6 +20,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
         private SerializedProperty _bindingMode;
 
         private SerializedProperty _busDataKey;
+        private SerializedProperty _secondaryBusEventKey;
         private SerializedProperty _guardBusDataKey;
         private SerializedProperty _minValue;
         private SerializedProperty _maxValue;
@@ -49,7 +50,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
 
         private string _busSearch = "";
         private bool _showBusPicker;
-        private bool _pickingGuardKey;
+        private int _pickingSlot;
 
         private void OnEnable()
         {
@@ -59,6 +60,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             _bindingMode = serializedObject.FindProperty("bindingMode");
 
             _busDataKey = serializedObject.FindProperty("busDataKey");
+            _secondaryBusEventKey = serializedObject.FindProperty("secondaryBusEventKey");
             _guardBusDataKey = serializedObject.FindProperty("guardBusDataKey");
             _minValue = serializedObject.FindProperty("minValue");
             _maxValue = serializedObject.FindProperty("maxValue");
@@ -110,7 +112,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
 
             if (kind == CockpitControlKind.GuardedButton)
             {
-                DrawBusKeyField(_guardBusDataKey, CockpitBindingMode.BusBool, "Guard Bus Key (Optional)", true);
+                DrawBusKeyField(_guardBusDataKey, CockpitBindingMode.BusBool, "Guard Bus Key (Optional)", true, 1);
             }
 
             if (DesktopProxyCockpitBuilder.IsBusBinding(mode))
@@ -173,7 +175,14 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
 
         private void DrawBusBindingSection(CockpitBindingMode mode, CockpitControlKind kind)
         {
-            DrawBusKeyField(_busDataKey, mode, "Bus Data Key", false);
+            if (DesktopProxyCockpitBuilder.IsBusEventBinding(mode))
+            {
+                DrawBusKeyField(_busDataKey, mode, "Primary Event Key", false, 0);
+                DrawBusKeyField(_secondaryBusEventKey, mode, "Secondary Event Key (Optional)", true, 2);
+                return;
+            }
+
+            DrawBusKeyField(_busDataKey, mode, "Bus Data Key", false, 0);
 
             if (mode == CockpitBindingMode.BusInt || mode == CockpitBindingMode.BusByte || mode == CockpitBindingMode.BusFloat)
             {
@@ -192,20 +201,20 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             }
         }
 
-        private void DrawBusKeyField(SerializedProperty prop, CockpitBindingMode mode, string label, bool isGuard)
+        private void DrawBusKeyField(SerializedProperty prop, CockpitBindingMode mode, string label, bool optional, int slot)
         {
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.PropertyField(prop, new GUIContent(label));
             if (GUILayout.Button("Pick", GUILayout.Width(48f)))
             {
-                if (_showBusPicker && _pickingGuardKey == isGuard)
+                if (_showBusPicker && _pickingSlot == slot)
                 {
                     _showBusPicker = false;
                 }
                 else
                 {
                     _showBusPicker = true;
-                    _pickingGuardKey = isGuard;
+                    _pickingSlot = slot;
                     _busSearch = "";
                 }
             }
@@ -214,7 +223,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
             if (!prop.hasMultipleDifferentValues)
             {
                 string key = prop.stringValue;
-                bool optionalEmpty = isGuard && string.IsNullOrEmpty(key);
+                bool optionalEmpty = optional && string.IsNullOrEmpty(key);
                 if (!optionalEmpty && !DesktopProxyCockpitBuilder.TryResolveBusKey(mode, key, out int resolvedId))
                 {
                     EditorGUILayout.HelpBox($"Key '{key}' not found in {DesktopProxyCockpitBuilder.GetBusEnumType(mode)?.Name}.", MessageType.Error);
@@ -225,7 +234,7 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
                 }
             }
 
-            if (_showBusPicker && _pickingGuardKey == isGuard)
+            if (_showBusPicker && _pickingSlot == slot)
             {
                 DrawInlineBusPicker(prop, mode);
             }
@@ -233,36 +242,70 @@ namespace VAU.V320NeoNext.Editor.CockpitInteraction.Inspectors
 
         private void DrawInlineBusPicker(SerializedProperty prop, CockpitBindingMode mode)
         {
-            int targetDataType = ToAvionicsDataType(mode);
-            List<AvionicsBusEditorUtil.DataIdInfo> catalog = AvionicsBusEditorUtil.GetCatalog();
-
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             _busSearch = EditorGUILayout.TextField("Search Key", _busSearch);
 
             int shown = 0;
-            for (int i = 0; i < catalog.Count; i++)
+            if (DesktopProxyCockpitBuilder.IsBusEventBinding(mode))
             {
-                AvionicsBusEditorUtil.DataIdInfo info = catalog[i];
-                if (info.DataType != targetDataType) continue;
-                if (!string.IsNullOrEmpty(_busSearch) &&
-                    info.Name.IndexOf(_busSearch, StringComparison.OrdinalIgnoreCase) < 0)
+                Type enumType = DesktopProxyCockpitBuilder.GetBusEnumType(mode);
+                string[] names = enumType != null ? Enum.GetNames(enumType) : Array.Empty<string>();
+                for (int i = 0; i < names.Length; i++)
                 {
-                    continue;
-                }
+                    string name = names[i];
+                    if (name == "Count") continue;
+                    if (!string.IsNullOrEmpty(_busSearch) &&
+                        name.IndexOf(_busSearch, StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        continue;
+                    }
 
-                if (GUILayout.Button($"{info.Name}  (#{info.Id})", EditorStyles.miniButtonLeft))
-                {
-                    prop.stringValue = info.Name;
-                    _showBusPicker = false;
-                    GUI.FocusControl(null);
-                    break;
-                }
+                    int id = (int)Enum.Parse(enumType, name, false);
+                    if (GUILayout.Button($"{name}  (#{id})", EditorStyles.miniButtonLeft))
+                    {
+                        prop.stringValue = name;
+                        _showBusPicker = false;
+                        GUI.FocusControl(null);
+                        break;
+                    }
 
-                shown++;
-                if (shown >= 15)
+                    shown++;
+                    if (shown >= 15)
+                    {
+                        EditorGUILayout.LabelField("... narrow search to see more ...", EditorStyles.miniLabel);
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                int targetDataType = ToAvionicsDataType(mode);
+                List<AvionicsBusEditorUtil.DataIdInfo> catalog = AvionicsBusEditorUtil.GetCatalog();
+
+                for (int i = 0; i < catalog.Count; i++)
                 {
-                    EditorGUILayout.LabelField("... narrow search to see more ...", EditorStyles.miniLabel);
-                    break;
+                    AvionicsBusEditorUtil.DataIdInfo info = catalog[i];
+                    if (info.DataType != targetDataType) continue;
+                    if (!string.IsNullOrEmpty(_busSearch) &&
+                        info.Name.IndexOf(_busSearch, StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        continue;
+                    }
+
+                    if (GUILayout.Button($"{info.Name}  (#{info.Id})", EditorStyles.miniButtonLeft))
+                    {
+                        prop.stringValue = info.Name;
+                        _showBusPicker = false;
+                        GUI.FocusControl(null);
+                        break;
+                    }
+
+                    shown++;
+                    if (shown >= 15)
+                    {
+                        EditorGUILayout.LabelField("... narrow search to see more ...", EditorStyles.miniLabel);
+                        break;
+                    }
                 }
             }
 

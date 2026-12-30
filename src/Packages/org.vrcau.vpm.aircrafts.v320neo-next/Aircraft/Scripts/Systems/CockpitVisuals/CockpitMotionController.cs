@@ -47,8 +47,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         [HideInInspector] public int[] subscribedIntIds;
         [HideInInspector] public int[] subscribedByteIds;
         [HideInInspector] public int[] subscribedFloatIds;
+        [HideInInspector] public int[] subscribedLocalEventIds;
+        [HideInInspector] public int[] subscribedOwnerEventIds;
         [HideInInspector] public int[] continuousMotionIndices;
         [HideInInspector] public int[] infrequentMotionIndices;
+        [HideInInspector] public int[] localEventMotionIndices;
+        [HideInInspector] public int[] ownerEventMotionIndices;
 
         [HideInInspector] public int[] trackBoneIndices;
         [HideInInspector] public int[] trackChannels;
@@ -100,6 +104,33 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         public void _OnInfrequentBusChanged()
         {
             _infrequentDirty = true;
+        }
+
+        public void _OnLocalEvent()
+        {
+            if (!_busReady || !_pulsesArmed || _avionicsBus == null) return;
+            TriggerEventPulses(localEventMotionIndices, _avionicsBus.lastLocalEventId);
+        }
+
+        public void _OnOwnerEvent()
+        {
+            if (!_busReady || !_pulsesArmed || _avionicsBus == null) return;
+            TriggerEventPulses(ownerEventMotionIndices, _avionicsBus.lastOwnerEventId);
+        }
+
+        private void TriggerEventPulses(int[] motionIndices, int eventId)
+        {
+            if (motionIndices == null || eventId < 0) return;
+
+            int count = motionIndices.Length;
+            for (int i = 0; i < count; i++)
+            {
+                int m = motionIndices[i];
+                if (busDataIds[m] == eventId)
+                {
+                    StartPulse(m, outMaxs[m]);
+                }
+            }
         }
 
         private void LateUpdate()
@@ -304,6 +335,30 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
                     }
                 }
             }
+
+            if (subscribedLocalEventIds != null)
+            {
+                for (int i = 0; i < subscribedLocalEventIds.Length; i++)
+                {
+                    int id = subscribedLocalEventIds[i];
+                    if (id >= 0)
+                    {
+                        _SubscribeLocalEvent((AvionicsBusLocalEventIds)id, nameof(_OnLocalEvent));
+                    }
+                }
+            }
+
+            if (subscribedOwnerEventIds != null)
+            {
+                for (int i = 0; i < subscribedOwnerEventIds.Length; i++)
+                {
+                    int id = subscribedOwnerEventIds[i];
+                    if (id >= 0)
+                    {
+                        _SubscribeOwnerEvent((AvionicsBusOwnerEventIds)id, nameof(_OnOwnerEvent));
+                    }
+                }
+            }
         }
 
         private void SyncInitialState()
@@ -318,7 +373,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
                 byte busType = busTypes[m];
                 int dataId = busDataIds[m];
                 float busVal = 0f;
-                bool hasBus = busType != CockpitMotionBusTypes.None && dataId >= 0;
+                bool isEventBus = busType == CockpitMotionBusTypes.LocalEvent || busType == CockpitMotionBusTypes.OwnerEvent;
+                bool hasBus = busType != CockpitMotionBusTypes.None && !isEventBus && dataId >= 0;
                 if (hasBus)
                 {
                     busVal = ReadBusAsFloat(busType, dataId, vector3Axes[m]);

@@ -24,6 +24,8 @@ namespace VAU.V320NeoNext.CockpitInteraction.EditorOnly
         [Tooltip("Enum member name from AvionicsBus*DataIds (resolved to int at build time).")]
         public string busDataKey;
 
+        public string secondaryBusEventKey;
+
         [Tooltip("Optional AvionicsBusBoolDataIds member name for GuardedButton cover state.")]
         public string guardBusDataKey;
 

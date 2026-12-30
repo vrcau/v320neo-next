@@ -145,8 +145,12 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
             HashSet<int> subIntSet = new HashSet<int>();
             HashSet<int> subByteSet = new HashSet<int>();
             HashSet<int> subFloatSet = new HashSet<int>();
+            HashSet<int> subLocalEventSet = new HashSet<int>();
+            HashSet<int> subOwnerEventSet = new HashSet<int>();
             List<int> continuousMotionIndices = new List<int>();
             List<int> infrequentMotionIndices = new List<int>();
+            List<int> localEventMotionIndices = new List<int>();
+            List<int> ownerEventMotionIndices = new List<int>();
 
             for (int e = 0; e < entries.Length; e++)
             {
@@ -292,7 +296,32 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
                 curveOffsets.Add(curveStart);
                 curveCounts.Add(curveCount);
 
-                if (entry.driveMode == CockpitMotionDriveMode.Continuous)
+                if (resolvedBusType == CockpitMotionBusType.LocalEvent ||
+                    resolvedBusType == CockpitMotionBusType.OwnerEvent)
+                {
+                    if (entry.driveMode != CockpitMotionDriveMode.MomentaryPulse)
+                    {
+                        if (logErrors)
+                        {
+                            Debug.LogError("CockpitMotionBuildProcessor: bus type " + resolvedBusType + " only supports MomentaryPulse on motion '" + entry.motionId + "'.", profile);
+                        }
+                        hadErrors = true;
+                    }
+                    else if (resolvedBusId >= 0)
+                    {
+                        if (resolvedBusType == CockpitMotionBusType.LocalEvent)
+                        {
+                            subLocalEventSet.Add(resolvedBusId);
+                            localEventMotionIndices.Add(motionIndex);
+                        }
+                        else
+                        {
+                            subOwnerEventSet.Add(resolvedBusId);
+                            ownerEventMotionIndices.Add(motionIndex);
+                        }
+                    }
+                }
+                else if (entry.driveMode == CockpitMotionDriveMode.Continuous)
                 {
                     if (resolvedBusId >= 0)
                     {
@@ -466,8 +495,12 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
             controller.subscribedIntIds = ToSortedArray(subIntSet);
             controller.subscribedByteIds = ToSortedArray(subByteSet);
             controller.subscribedFloatIds = ToSortedArray(subFloatSet);
+            controller.subscribedLocalEventIds = ToSortedArray(subLocalEventSet);
+            controller.subscribedOwnerEventIds = ToSortedArray(subOwnerEventSet);
             controller.continuousMotionIndices = continuousMotionIndices.ToArray();
             controller.infrequentMotionIndices = infrequentMotionIndices.ToArray();
+            controller.localEventMotionIndices = localEventMotionIndices.ToArray();
+            controller.ownerEventMotionIndices = ownerEventMotionIndices.ToArray();
 
             controller.trackBoneIndices = trackBoneIndices.ToArray();
             controller.trackChannels = trackChannels.ToArray();
@@ -572,6 +605,26 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
                     {
                         id = (int)value;
                         return id >= 0 && id < (int)AvionicsBusVector3DataIds.Count;
+                    }
+                    return false;
+                }
+                case CockpitMotionBusType.LocalEvent:
+                {
+                    AvionicsBusLocalEventIds value;
+                    if (Enum.TryParse(key, false, out value) && value != AvionicsBusLocalEventIds.Count)
+                    {
+                        id = (int)value;
+                        return id >= 0 && id < (int)AvionicsBusLocalEventIds.Count;
+                    }
+                    return false;
+                }
+                case CockpitMotionBusType.OwnerEvent:
+                {
+                    AvionicsBusOwnerEventIds value;
+                    if (Enum.TryParse(key, false, out value) && value != AvionicsBusOwnerEventIds.Count)
+                    {
+                        id = (int)value;
+                        return id >= 0 && id < (int)AvionicsBusOwnerEventIds.Count;
                     }
                     return false;
                 }
