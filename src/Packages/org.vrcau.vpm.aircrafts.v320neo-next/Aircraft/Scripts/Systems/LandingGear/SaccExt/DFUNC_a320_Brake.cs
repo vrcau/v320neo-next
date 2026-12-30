@@ -133,7 +133,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LandingGear.SaccExt
             BrakeAnimator.SetFloat(BRAKE_STRING, AirbrakeLerper);
             if (Airbrake_snd)
             {
-                var ias = _ReadFloat(AvionicsBusFloatDataIds.Sim_Frequent_IndicatedAirSpeedInMeter)
+                var ias = _ReadFloat(AvionicsBusFloatDataIds.Sim_Frequent_Sync_IndicatedAirSpeedInMeter)
                           / UnitConverterUtils.MetersPerSecondToKnots;
                 Airbrake_snd.pitch = AirbrakeLerper * .2f + .9f;
                 Airbrake_snd.volume = AirbrakeLerper * Mathf.Min(ias * RotMultiMaxSpeedDivider, 1);
