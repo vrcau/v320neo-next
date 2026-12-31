@@ -270,6 +270,19 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA27. Flight Control / FlyByWire Debug
         V32NN_Frequent_FlyByWireDebug_AutoTrimFreezeReason,
 
+        V32NN_Infrequent_RMP_Sync_Vhf1ActiveKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf1StandbyKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf2ActiveKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf2StandbyKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf3ActiveKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf3StandbyKhz,
+        V32NN_Infrequent_ACP_1_Sync_RxEnabledMask,
+        V32NN_Infrequent_ACP_2_Sync_RxEnabledMask,
+        V32NN_Infrequent_ACP_3_Sync_RxEnabledMask,
+        V32NN_Infrequent_ACP_1_Sync_RxVolumePacked,
+        V32NN_Infrequent_ACP_2_Sync_RxVolumePacked,
+        V32NN_Infrequent_ACP_3_Sync_RxVolumePacked,
+
         Count
     }
 
@@ -312,6 +325,18 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoFlight_Sync_ApproachCapability,
         V32NN_Infrequent_LandingGear_IndicatorFlags,
         V32NN_Infrequent_ECAM_ActivePage,
+
+        V32NN_Infrequent_RMP_1_Sync_SelectedRadio,
+        V32NN_Infrequent_RMP_2_Sync_SelectedRadio,
+        V32NN_Infrequent_ACP_1_Sync_TxSelectedChannel,
+        V32NN_Infrequent_ACP_2_Sync_TxSelectedChannel,
+        V32NN_Infrequent_ACP_3_Sync_TxSelectedChannel,
+        V32NN_Infrequent_ACP_1_Sync_IntRadSwitch,
+        V32NN_Infrequent_ACP_2_Sync_IntRadSwitch,
+        V32NN_Infrequent_ACP_3_Sync_IntRadSwitch,
+        V32NN_Infrequent_COMM_Sync_AudioSwitchingMode,
+        V32NN_Infrequent_COMM_Sync_CaptLoudspeakerVol,
+        V32NN_Infrequent_COMM_Sync_FoLoudspeakerVol,
 
         // Avionics Bus
         Count
@@ -401,6 +426,10 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_APU_Avail,
         V32NN_Infrequent_Engine_Engine_1_MasterSwitchOn,
         V32NN_Infrequent_Engine_Engine_2_MasterSwitchOn,
+
+        V32NN_Infrequent_RMP_1_Sync_PowerOn,
+        V32NN_Infrequent_RMP_2_Sync_PowerOn,
+        V32NN_Infrequent_RMP_SelIndicatorOn,
 
         // Avionics Bus
         Count
