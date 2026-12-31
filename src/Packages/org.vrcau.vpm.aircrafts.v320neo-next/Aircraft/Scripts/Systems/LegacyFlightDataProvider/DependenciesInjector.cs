@@ -5,7 +5,6 @@ using UnityEngine;
 using VAU.V320NeoNext.Runtime.Systems.AutoFlight;
 using VAU.V320NeoNext.Runtime.Systems.AuxiliaryPowerUnit;
 using VAU.V320NeoNext.Runtime.Systems.Engine.SaccExt;
-using VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt;
 using VAU.V320NeoNext.Runtime.Systems.Gpws;
 using VAU.V320NeoNext.Runtime.Systems.LandingGear.SaccExt;
 using VAU.V320NeoNext.Runtime.Systems.LandingLight;
@@ -32,8 +31,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider {
         public SFEXT_a320_AdvancedEngine engine2;
 
         public SFEXT_AuxiliaryPowerUnit apu;
-
-        public DFUNC_a320_FlapController flaps;
 
         public DFUNC_Gear gear;
         public SFEXT_a320_AdvancedGear leftLadingGear;
@@ -94,7 +91,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider {
 
             flightData = GetComponentInChildren<YFI_FlightDataInterface>(true);
             apu = GetComponentInChildren<SFEXT_AuxiliaryPowerUnit>(true);
-            flaps = GetComponentInChildren<DFUNC_a320_FlapController>(true);
 
             brake = GetComponentInChildren<DFUNC_a320_Brake>(true);
             landingLight = GetComponentInChildren<A320LandingLightToggle>(true);

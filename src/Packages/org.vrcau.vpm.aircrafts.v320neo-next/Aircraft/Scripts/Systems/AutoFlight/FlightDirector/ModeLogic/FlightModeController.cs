@@ -1061,7 +1061,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             var isTogaDetent = !isReversing && thrustLever >= togaDetentThreshold;
             var isTakeoffThrust = !isReversing && thrustLever >= flxMctDetentThreshold;
 
-            var flapLeverIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LeverIndex);
+            var flapLeverIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_LeverIndex);
             var slatAngle = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_SlatAngle);
             var flapAngle = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_FlapAngle);
             var flapsOrSlatsExtended = flapLeverIndex >= 1 || slatAngle > 0.5f || flapAngle > 0.5f;
@@ -1550,7 +1550,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.FlightDirector.ModeLogic
             {
                 var gearDown = !_ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_LandingGear_Sync_GearLeverUp);
                 var flapsOrSlatsExtended =
-                    _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LeverIndex) >= 1 ||
+                    _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_LeverIndex) >= 1 ||
                     _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_SlatAngle) > 0.5f ||
                     _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_FlapAngle) > 0.5f;
 

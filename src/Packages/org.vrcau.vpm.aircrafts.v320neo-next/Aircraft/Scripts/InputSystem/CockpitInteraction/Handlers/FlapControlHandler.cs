@@ -63,11 +63,11 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
 
             if (stepDelta == 0) return;
 
-            int current = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LeverIndex);
+            int current = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_LeverIndex);
             int next = Mathf.Clamp(current + stepDelta, 0, 4);
             if (next == current) return;
 
-            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_RequestedLeverIndex, next);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_LeverIndex, next);
 
             if (soundPlayer != null)
             {
@@ -84,8 +84,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
         {
             if (_avionicsBus == null) return "";
 
-            int lever = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LeverIndex);
-            int targetDetent = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LevelerPosition);
+            int lever = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_LeverIndex);
+            int targetDetent = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_TargetDetentIndex);
             int actualDetent = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_SFCC_1_ActualFlapPosition);
 
             string leverLabel = FormatLeverLabel(lever, targetDetent);

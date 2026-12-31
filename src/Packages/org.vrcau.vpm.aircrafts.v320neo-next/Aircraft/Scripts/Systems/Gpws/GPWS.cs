@@ -1,6 +1,5 @@
 ﻿using UdonSharp;
 using UnityEngine;
-using VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider;
 using VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider.LegacyADRIRU;
 
@@ -75,7 +74,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Gpws {
 
         private ADIRU _adiru;
         private RadioAltimeter.RadioAltimeter _radioAltimeter;
-        private DFUNC_a320_FlapController advancedFlaps;
 
         private AircraftSystemData _aircraftSystemData;
         private bool initialClimbing;
@@ -92,7 +90,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Gpws {
             var injector = DependenciesInjector.GetInstance(this);
             _aircraftSystemData = injector.equipmentData;
 
-            advancedFlaps = injector.flaps;
             _adiru = injector.adiru;
             _radioAltimeter = injector.radioAltimeter;
         }
@@ -108,8 +105,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Gpws {
 
             var airspeed = _adiru.adr.instrumentAirSpeed;
 
-            var advancedFlapsDown = advancedFlaps && advancedFlaps.leverIndex > 0;
-            var anyFlapsDown = !advancedFlaps || advancedFlapsDown;
+            var anyFlapsDown = _aircraftSystemData == null || _aircraftSystemData.flapLeverIndex > 0;
             var gearDown = _aircraftSystemData.isGearsDownLock;
 
             var landingConfiguration = gearDown && anyFlapsDown;

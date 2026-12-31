@@ -6,46 +6,31 @@ using VAU.V320NeoNext.Runtime.Bus;
 
 namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.Flap
 {
-    /// <summary>
-    /// FlightMenu 与襟翼（DFUNC_a320_FlapController）之间的 bridge。
-    /// 只读写 AvionicsBus，不持有任何飞机系统引用。
-    /// <para>
-    /// 菜单的 Flaps 项是 FlightMenuSliderItem：滑块的索引变量是 <c>flapLeverIndex</c>，
-    /// 索引变化时回调 <c>ApplyFlapLeverIndex()</c>。
-    /// </para>
-    /// <para>
-    /// 状态文本是 UI 特有逻辑，在这里根据总线上的原始值（档位 / 角度）生成，不放到总线上。
-    /// leverIndex 的网络同步由 DFUNC_a320_FlapController 自己维护，总线不重复同步。
-    /// </para>
-    /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public sealed class FlapFlightMenuController : AbstractAvionicsBusClient
     {
-        // 滑块索引变量（FlightMenuSliderItem.sliderIndexVariableName）
         [NonSerialized] public int flapLeverIndex;
-
-        // 菜单标题 + 滑块描述（FlightMenuItemBase.titleVariableName / sliderDescriptionVariableName）
         [NonSerialized] public string flapStatusText;
 
-        /// <summary>
-        /// 用于把当前位置换算成档位文字。必须与 <c>DFUNC_a320_FlapController</c> 的
-        /// <c>flapDetents</c> / <c>slatDetents</c> 保持一致。
-        /// </summary>
         public float[] flapDetents = { 0, 0, 10, 15, 20, 35 };
         public float[] slatDetents = { 0, 18, 18, 22, 22, 27 };
 
-        private int _lastSeenLeverIndex;
-        private bool _hasSeenLeverIndex;
+        public KeyCode desktopKey = KeyCode.F;
+        public KeyCode desktopFlapUpKey = KeyCode.Alpha1;
+        public KeyCode desktopFlapDownKey = KeyCode.Alpha2;
+        public int flapLeverDetent = 5;
+
+        private bool _busReady;
         private string _lastStatusText;
 
-        private const AvionicsBusIntDataIds LeverIndexRequestId =
-            AvionicsBusIntDataIds.V32NN_Infrequent_Flap_RequestedLeverIndex;
+        private const AvionicsBusBoolDataIds IsPilotId =
+            AvionicsBusBoolDataIds.Sim_Infrequent_IsPilot;
 
-        private const AvionicsBusIntDataIds LeverIndexStatusId =
-            AvionicsBusIntDataIds.V32NN_Frequent_Flap_LeverIndex;
+        private const AvionicsBusIntDataIds LeverIndexId =
+            AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_LeverIndex;
 
-        private const AvionicsBusIntDataIds FlapLevelerPositionId =
-            AvionicsBusIntDataIds.V32NN_Frequent_Flap_LevelerPosition;
+        private const AvionicsBusIntDataIds TargetDetentIndexId =
+            AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_TargetDetentIndex;
 
         private const AvionicsBusIntDataIds FlapActualPositionId =
             AvionicsBusIntDataIds.V32NN_Frequent_Flap_SFCC_1_ActualFlapPosition;
@@ -56,16 +41,26 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.Flap
         private const AvionicsBusFloatDataIds FlapAngleId =
             AvionicsBusFloatDataIds.V32NN_Frequent_Flap_FlapAngle;
 
+        protected override void _OnAvionicsBusStart()
+        {
+            _SubscribeInt(LeverIndexId, nameof(_OnLeverIndexChanged));
+            _busReady = true;
+            _OnLeverIndexChanged();
+        }
+
+        public void _OnLeverIndexChanged()
+        {
+            if (!_busReady) return;
+            flapLeverIndex = _ReadInt(LeverIndexId);
+        }
+
         private void Update()
         {
-            // 只在总线值真的变化时回写 flapLeverIndex：滑块刚设好值、系统还没回读时，
-            // 如果无条件覆盖会把滑块弹回旧档位。
-            var leverIndex = _ReadInt(LeverIndexStatusId);
-            if (!_hasSeenLeverIndex || leverIndex != _lastSeenLeverIndex)
+            if (!_busReady) return;
+
+            if (_ReadBool(IsPilotId))
             {
-                _hasSeenLeverIndex = true;
-                _lastSeenLeverIndex = leverIndex;
-                flapLeverIndex = leverIndex;
+                HandleDesktopInput();
             }
 
             var statusText = BuildStatusText();
@@ -76,20 +71,58 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.Flap
             }
         }
 
-        // FlightMenuSliderItem.onSliderIndexChangedEventName（离散动作，走事件通知）
+        private void HandleDesktopInput()
+        {
+            if (flapLeverDetent <= 0) return;
+
+            if (Input.GetKeyDown(desktopKey))
+            {
+                var next = (_ReadInt(LeverIndexId) + 1) % flapLeverDetent;
+                flapLeverIndex = next;
+                _WriteAndNotifyInt(LeverIndexId, next);
+            }
+
+            if (Input.GetKeyDown(desktopFlapUpKey))
+            {
+                var current = _ReadInt(LeverIndexId);
+                if (current > 0)
+                {
+                    var next = current - 1;
+                    flapLeverIndex = next;
+                    _WriteAndNotifyInt(LeverIndexId, next);
+                }
+            }
+
+            if (Input.GetKeyDown(desktopFlapDownKey))
+            {
+                var current = _ReadInt(LeverIndexId);
+                if (current < flapLeverDetent - 1)
+                {
+                    var next = current + 1;
+                    flapLeverIndex = next;
+                    _WriteAndNotifyInt(LeverIndexId, next);
+                }
+            }
+        }
+
         [PublicAPI]
         public void ApplyFlapLeverIndex()
         {
-            _WriteAndNotifyInt(LeverIndexRequestId, flapLeverIndex);
-        }
+            if (!_busReady || flapLeverDetent <= 0) return;
 
-        #region 状态文本（原 FlapFlightMenuController 的逻辑）
+            var clamped = Mathf.Clamp(flapLeverIndex, 0, flapLeverDetent - 1);
+            flapLeverIndex = clamped;
+            if (clamped != _ReadInt(LeverIndexId))
+            {
+                _WriteAndNotifyInt(LeverIndexId, clamped);
+            }
+        }
 
         private string BuildStatusText()
         {
             var detentIndex = _ReadInt(FlapActualPositionId);
             var isMoving = detentIndex < 0;
-            var targetDetentIndex = _ReadInt(FlapLevelerPositionId);
+            var targetDetentIndex = _ReadInt(TargetDetentIndexId);
 
             var currentFlapPositionText = isMoving ? GetMovingFlapPositionText() : GetFlapPositionText(detentIndex);
             var targetFlapPositionText = GetFlapPositionText(targetDetentIndex);
@@ -139,7 +172,5 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.FlightMenuController.Flap
 
             return index.ToString();
         }
-
-        #endregion
     }
 }

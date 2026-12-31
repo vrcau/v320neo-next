@@ -5,7 +5,6 @@ using UnityEngine;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.AuxiliaryPowerUnit;
 using VAU.V320NeoNext.Runtime.Systems.Engine.SaccExt;
-using VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt;
 using VAU.V320NeoNext.Runtime.Systems.LandingGear.SaccExt;
 
 namespace VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider {
@@ -35,8 +34,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider {
         public SFEXT_a320_AdvancedEngine EngineL;
         public SFEXT_a320_AdvancedEngine EngineR;
 
-        public DFUNC_a320_FlapController Flap;
-
         public SFEXT_a320_AdvancedGear LeftLandingGear;
         public SFEXT_a320_AdvancedGear RightLandingGear;
 
@@ -49,7 +46,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider {
             EngineL = _dependenciesInjector.engine1;
             EngineR = _dependenciesInjector.engine2;
 
-            Flap = _dependenciesInjector.flaps;
             // APU = _dependenciesInjector.apu;
 
             LeftLandingGear = _dependenciesInjector.leftLadingGear;
@@ -96,14 +92,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyFlightDataProvider {
 
         #region Flaps
 
-        [PublicAPI] public float flapAngle => Flap.flapAngle / Flap.maxFlapAngle;
-        [PublicAPI] public float slatAngle => Flap.slatAngle / Flap.maxSlatAngle;
-        [PublicAPI] public int flapCurrentIndex => Flap.detentIndex;
-        [PublicAPI] public int flapTargetIndex => Flap.targetDetentIndex;
+        private const float MaxFlapAngle = 35f;
+        private const float MaxSlatAngle = 27f;
+
+        [PublicAPI] public float flapAngle => _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_FlapAngle) / MaxFlapAngle;
+        [PublicAPI] public float slatAngle => _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_SlatAngle) / MaxSlatAngle;
+        [PublicAPI] public int flapLeverIndex => _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_LeverIndex);
+        [PublicAPI] public int flapCurrentIndex => _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_SFCC_1_ActualFlapPosition);
+        [PublicAPI] public int flapTargetIndex => _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_TargetDetentIndex);
         [PublicAPI] public bool flapInPosition => flapCurrentIndex == flapTargetIndex;
 
-        [PublicAPI] public float flapCurrentSpeedLimit => Flap.speedLimit;
-        [PublicAPI] public float flapTargetSpeedLimit => Flap.targetSpeedLimit;
+        [PublicAPI] public float flapCurrentSpeedLimit => _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_CurrentSpeedLimit);
+        [PublicAPI] public float flapTargetSpeedLimit => _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_Flap_TargetSpeedLimit);
 
         #endregion
 
