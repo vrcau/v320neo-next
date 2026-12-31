@@ -217,6 +217,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         public void _NotifyString(int id) { _Notify(_stringSubscriberTargets, _stringSubscriberEvents, id); }
         public void _NotifyVector3(int id) { _Notify(_vector3SubscriberTargets, _vector3SubscriberEvents, id); }
 
+        [RecursiveMethod]
         public void _PublishLocalEvent(int id)
         {
             if (id < 0 || id >= (int)AvionicsBusLocalEventIds.Count) return;
@@ -240,6 +241,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
             _NotifyOwnerEvent(id);
         }
 
+        [RecursiveMethod]
         public void _NotifyOwnerEvent(int id)
         {
             if (id < 0 || id >= (int)AvionicsBusOwnerEventIds.Count) return;
@@ -250,6 +252,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
             lastOwnerEventId = prev;
         }
 
+        [RecursiveMethod]
         private void _Notify(UdonSharpBehaviour[][] targets, string[][] events, int id)
         {
             if (targets == null || events == null) return;
