@@ -15,6 +15,7 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
 
         [Header("Override Global Settings")] public NavaidDatabase navaidDatabaseOverride;
         public VoiceBroadcastByChannel voiceProtocolForVhfOverride;
+        public int aircraftCommInstanceId = -1;
 
         [Header(
             "Usually this field will be set to global settings behaviour in GameObject with name of VAU320GlobalAircraftSettings during runtime Start()"
@@ -37,6 +38,7 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
         private bool _isRuntimeInit;
         [PublicAPI] public NavaidDatabase RuntimeNavaidDatabase { get; private set; }
         [PublicAPI] public VoiceBroadcastByChannel RuntimeVoiceProtocolForVhf { get; private set; }
+        [PublicAPI] public int RuntimeAircraftCommInstanceId { get; private set; }
         [PublicAPI] public int Vor1DefaultNavaidIndex { get; private set; }
         [PublicAPI] public int Vor2DefaultNavaidIndex { get; private set; }
         [PublicAPI] public int IlsDefaultNavaidIndex { get; private set; }
@@ -88,6 +90,9 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
             RuntimeVoiceProtocolForVhf = voiceProtocolForVhfOverride
                 ? voiceProtocolForVhfOverride
                 : (globalAircraftSettings ? globalAircraftSettings.voiceProtocolForVhf : null);
+            RuntimeAircraftCommInstanceId = aircraftCommInstanceId >= 0
+                ? aircraftCommInstanceId
+                : (globalAircraftSettings ? globalAircraftSettings._AllocateAircraftCommInstanceId() : 0);
 
             Vor1DefaultNavaidIndex = globalAircraftSettings ? globalAircraftSettings.vor1DefaultNavaidIndex : -1;
             Vor2DefaultNavaidIndex = globalAircraftSettings ? globalAircraftSettings.vor2DefaultNavaidIndex : -1;
