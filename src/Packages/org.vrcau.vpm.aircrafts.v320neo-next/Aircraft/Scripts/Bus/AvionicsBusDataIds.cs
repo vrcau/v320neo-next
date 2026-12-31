@@ -180,6 +180,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
         Sim_Frequent_Sync_AngleOfAttackPitch,
         Sim_Frequent_Sync_AngleOfAttackYaw,
 
+        V32NN_Frequent_Flap_CurrentSpeedLimit,
+        V32NN_Frequent_Flap_TargetSpeedLimit,
+
         // Avionics Bus
         Count
     }
@@ -190,8 +193,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_FCU_Sync_SelectedAirspeedInKt,
 
         // ATA27. Flight Control / Flaps
-        // 襟翼移动期间每帧都会变，只写不 Notify（由 FlapFlightMenuController 轮询）
-        V32NN_Frequent_Flap_LevelerPosition,
+        V32NN_Infrequent_Flap_Sync_TargetDetentIndex,
         V32NN_Frequent_Flap_SFCC_1_ActualFlapPosition,
 
         V32NN_Frequent_ADR_HeadingDegrees,
@@ -204,9 +206,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // 每帧变化的量标 Frequent 且只写不 Notify（消费方轮询）；很少变化的量才用事件通知。
 
         // ATA27. Flight Control / Flaps
-        // 请求档位：无 _Sync_ —— leverIndex 由 DFUNC_a320_FlapController 自行维护网络同步
-        V32NN_Infrequent_Flap_RequestedLeverIndex,
-        V32NN_Frequent_Flap_LeverIndex,
+        V32NN_Infrequent_Flap_Sync_LeverIndex,
 
         // ATA32. Landing Gear / Auto Brake
         // 总线即状态本身（0=Off 1=Low 2=Med 3=Max），由 AutoBrakeAvionicsBusSync 做网络同步

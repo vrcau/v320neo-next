@@ -105,7 +105,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
 
         private void UpdateVMax()
         {
-            var targetFlapIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LevelerPosition);
+            var targetFlapIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_TargetDetentIndex);
             var vMax = Vmo;
             switch (targetFlapIndex)
             {
@@ -140,7 +140,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.Flybywire.Fac
             var vfeNext = 0f;
             if (altFt < VfeNextMaxAltFt)
             {
-                var targetFlapIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_Flap_LevelerPosition);
+                var targetFlapIndex = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_Flap_Sync_TargetDetentIndex);
                 switch (targetFlapIndex)
                 {
                     case 0:
