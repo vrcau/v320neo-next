@@ -33,7 +33,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         FcuApprArmedOrActive = 10,
         FcuExpedActive = 11,
         FcuAthrActive = 12,
-        AutoBrakeDecelForMode = 13
+        AutoBrakeDecelForMode = 13,
+        IntBitMaskAny = 14
     }
 
     public static class CockpitAnnunciatorConditions
@@ -52,5 +53,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
         public const byte FcuExpedActive = 11;
         public const byte FcuAthrActive = 12;
         public const byte AutoBrakeDecelForMode = 13;
+        public const byte IntBitMaskAny = 14;
     }
 }
