@@ -6,7 +6,7 @@ using VAU.V320NeoNext.Runtime.Bus;
 namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt
 {
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
-    public class DFUNC_a320_FlapController : AbstractAvionicsBusClient
+    public sealed class FlapActuator : AbstractAvionicsBusClient
     {
         public SaccAirVehicle airVehicle;
 
@@ -170,20 +170,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.FlightControl.SaccExt
             if (!_initialized) return;
 
             ResetLocalState();
-        }
-
-        public void SFEXT_G_Explode()
-        {
-            if (!_initialized) return;
-
-            if (_ReadBool(HaveOwnershipId))
-            {
-                _OnAvionicsBusRespawn_RunInOwner();
-            }
-            else
-            {
-                ResetLocalState();
-            }
         }
 
         public void _OnLeverIndexChanged()
