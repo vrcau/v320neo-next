@@ -60,12 +60,14 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
             // 避免 Late-Joiner 启动时抢权覆盖机主状态。
             ResetRadioNavDefaultsToBus();
             ResetRmpDefaultsToBus();
+            ResetAcpDefaultsToBus();
         }
 
         protected override void _OnAvionicsBusRespawn_RunInOwner()
         {
             ResetRadioNavDefaultsToBus();
             ResetRmpDefaultsToBus();
+            ResetAcpDefaultsToBus();
         }
 
         private void Setup()
@@ -158,6 +160,29 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
             _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_RMP_Sync_Vhf3StandbyKhz,
                 VhfFrequencyTable.DefaultVhf3StandbyKhz);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_RMP_SelIndicatorOn, false);
+        }
+
+        private void ResetAcpDefaultsToBus()
+        {
+            int defaultRxMask = (1 << CommChannels.ToActiveSlotIndex(CommChannels.Vhf1)) |
+                                (1 << CommChannels.ToActiveSlotIndex(CommChannels.Int));
+            int defaultVolPacked = AcpVolumePack.CreateDefaultPacked();
+
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_ACP_1_Sync_TxSelectedChannel, CommChannels.Vhf1);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_ACP_2_Sync_TxSelectedChannel, CommChannels.Vhf1);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_ACP_3_Sync_TxSelectedChannel, CommChannels.Vhf1);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_ACP_1_Sync_IntRadSwitch, AcpIntRadPositions.Off);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_ACP_2_Sync_IntRadSwitch, AcpIntRadPositions.Off);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_ACP_3_Sync_IntRadSwitch, AcpIntRadPositions.Off);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ACP_1_Sync_RxEnabledMask, defaultRxMask);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ACP_2_Sync_RxEnabledMask, defaultRxMask);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ACP_3_Sync_RxEnabledMask, defaultRxMask);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ACP_1_Sync_RxVolumePacked, defaultVolPacked);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ACP_2_Sync_RxVolumePacked, defaultVolPacked);
+            _WriteAndNotifyInt(AvionicsBusIntDataIds.V32NN_Infrequent_ACP_3_Sync_RxVolumePacked, defaultVolPacked);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_COMM_Sync_AudioSwitchingMode, AudioSwitchingModes.Norm);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_COMM_Sync_CaptLoudspeakerVol, 0);
+            _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_COMM_Sync_FoLoudspeakerVol, 0);
         }
     }
 }
