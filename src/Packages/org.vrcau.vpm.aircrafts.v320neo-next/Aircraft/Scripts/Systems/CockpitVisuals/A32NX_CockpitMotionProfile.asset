@@ -4482,17 +4482,17 @@ MonoBehaviour:
     inMax: 1
     outMin: 0
     outMax: 1
-    neutralValue: 0
-    useLibraryNeutral: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
     smoothSpeed: 0
     pulseUpDuration: 0.06
     pulseDownDuration: 0.08
     rotaryStepsPerCycle: 30
     discreteInputs: 000000000100000002000000
     discreteOutputs:
-    - 0
     - 0.5
     - 1
+    - 0
     curveInputs: []
     curveOutputs: []
   - motionId: SWITCH_AUDIOR_INT
@@ -4504,17 +4504,17 @@ MonoBehaviour:
     inMax: 1
     outMin: 0
     outMax: 1
-    neutralValue: 0
-    useLibraryNeutral: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
     smoothSpeed: 0
     pulseUpDuration: 0.06
     pulseDownDuration: 0.08
     rotaryStepsPerCycle: 30
     discreteInputs: 000000000100000002000000
     discreteOutputs:
-    - 0
     - 0.5
     - 1
+    - 0
     curveInputs: []
     curveOutputs: []
   - motionId: SWITCH_OVHD_RADIO_INT
@@ -4526,17 +4526,17 @@ MonoBehaviour:
     inMax: 1
     outMin: 0
     outMax: 1
-    neutralValue: 0
-    useLibraryNeutral: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
     smoothSpeed: 0
     pulseUpDuration: 0.06
     pulseDownDuration: 0.08
     rotaryStepsPerCycle: 30
     discreteInputs: 000000000100000002000000
     discreteOutputs:
-    - 0
     - 0.5
     - 1
+    - 0
     curveInputs: []
     curveOutputs: []
   - motionId: KNOB_OVHD_AUDIOSWITCH

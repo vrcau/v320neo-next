@@ -190,7 +190,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Communication.Audio
                 byte txSelected = _GetAcpTxChannel(_activeAcpIndex);
                 byte intRad = _GetAcpIntRadSwitch(_activeAcpIndex);
 
-                if (_sidestickPttPressed || intRad == AcpIntRadPositions.Rad)
+                if (_sidestickPttPressed)
                 {
                     targetTx = CommChannels.IsActiveTransceiverChannel(txSelected)
                         ? txSelected
@@ -335,7 +335,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Communication.Audio
         public void _SetAcpIntRadSwitch(int acpIndex, byte position)
         {
             if (!_isBusReady || acpIndex < AcpIndices.Acp1 || acpIndex > AcpIndices.Acp3) return;
-            if (position > AcpIntRadPositions.Rad) return;
+            if (position > AcpIntRadPositions.Int) return;
 
             AvionicsBusByteDataIds intRadId = GetIntRadId(acpIndex);
             if (_ReadByte(intRadId) != position)

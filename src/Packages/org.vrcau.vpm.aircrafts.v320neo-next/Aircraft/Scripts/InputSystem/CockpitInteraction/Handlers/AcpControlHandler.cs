@@ -63,18 +63,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
             if (controlId == IdIntRadSwitch)
             {
                 byte current = audioManagementUnit._GetAcpIntRadSwitch(acpIndex);
-                if (action == CockpitControlActions.PrimaryPress)
-                {
-                    audioManagementUnit._SetAcpIntRadSwitch(acpIndex, AcpIntRadPositions.Rad);
-                }
-                else if (action == CockpitControlActions.PrimaryRelease)
-                {
-                    if (current == AcpIntRadPositions.Rad)
-                    {
-                        audioManagementUnit._SetAcpIntRadSwitch(acpIndex, AcpIntRadPositions.Off);
-                    }
-                }
-                else if (action == CockpitControlActions.SecondaryPress)
+                if (action == CockpitControlActions.PrimaryPress || action == CockpitControlActions.SecondaryPress)
                 {
                     byte next = current == AcpIntRadPositions.Int
                         ? AcpIntRadPositions.Off
@@ -83,11 +72,11 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
                 }
                 else if (action == CockpitControlActions.Increment)
                 {
-                    audioManagementUnit._SetAcpIntRadSwitch(acpIndex, AcpIntRadPositions.Off);
+                    audioManagementUnit._SetAcpIntRadSwitch(acpIndex, AcpIntRadPositions.Int);
                 }
                 else if (action == CockpitControlActions.Decrement)
                 {
-                    audioManagementUnit._SetAcpIntRadSwitch(acpIndex, AcpIntRadPositions.Int);
+                    audioManagementUnit._SetAcpIntRadSwitch(acpIndex, AcpIntRadPositions.Off);
                 }
                 return;
             }
@@ -133,9 +122,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
             if (controlId == IdIntRadSwitch)
             {
                 byte pos = audioManagementUnit._GetAcpIntRadSwitch(acpIndex);
-                if (pos == AcpIntRadPositions.Int) return "INT";
-                if (pos == AcpIntRadPositions.Rad) return "RAD";
-                return "OFF";
+                return pos == AcpIntRadPositions.Int ? "INT" : "OFF";
             }
 
             if (controlId == IdAudioSwitchingKnob)
