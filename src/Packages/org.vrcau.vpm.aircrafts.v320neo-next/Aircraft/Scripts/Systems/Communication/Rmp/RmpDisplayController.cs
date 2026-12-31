@@ -44,6 +44,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Communication.Rmp
             m.SetColor("_Color", Color.black);
             m.SetColor("_EmissionColor", Color.white);
             m.SetTexture("_EmissionMap", instrumentRenderTexture);
+            m.SetTextureScale("_MainTex", screenUvScale);
+            m.SetTextureOffset("_MainTex", screenUvOffset);
             m.SetTextureScale("_EmissionMap", screenUvScale);
             m.SetTextureOffset("_EmissionMap", screenUvOffset);
             _materialBound = true;
