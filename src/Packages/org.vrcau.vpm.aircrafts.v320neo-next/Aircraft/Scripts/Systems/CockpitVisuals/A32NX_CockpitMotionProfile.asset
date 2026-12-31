@@ -4431,3 +4431,133 @@ MonoBehaviour:
     discreteOutputs: []
     curveInputs: []
     curveOutputs: []
+  - motionId: SWITCH_RADIOL_1
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_RMP_1_Sync_PowerOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 0000000001000000
+    discreteOutputs:
+    - 0
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_RADIOR_1
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_RMP_2_Sync_PowerOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 0000000001000000
+    discreteOutputs:
+    - 0
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_AUDIOL_INT
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_ACP_1_Sync_IntRadSwitch
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_AUDIOR_INT
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_ACP_2_Sync_IntRadSwitch
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_OVHD_RADIO_INT
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_ACP_3_Sync_IntRadSwitch
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_OVHD_AUDIOSWITCH
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_COMM_Sync_AudioSwitchingMode
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []

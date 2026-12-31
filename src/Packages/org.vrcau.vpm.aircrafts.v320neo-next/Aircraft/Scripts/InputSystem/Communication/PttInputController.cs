@@ -64,7 +64,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.Communication
         [NonSerialized] private byte _captureMode;
         [NonSerialized] private float _captureStartTime;
         [NonSerialized] private bool[] _prevVrPressed;
-        [NonSerialized] private KeyCode[] _capturableDesktopKeys;
+        [NonSerialized] private int[] _capturableDesktopKeys;
 
         public bool IsInVr => _isInVr;
         public bool IsCapturing => _captureMode != CaptureNone;
@@ -82,25 +82,25 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.Communication
             }
 
             _prevVrPressed = new bool[VrPttBindings.Count];
-            _capturableDesktopKeys = new KeyCode[]
+            _capturableDesktopKeys = new int[]
             {
-                KeyCode.A, KeyCode.B, KeyCode.C, KeyCode.D, KeyCode.E, KeyCode.F, KeyCode.G, KeyCode.H,
-                KeyCode.I, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.M, KeyCode.N, KeyCode.O, KeyCode.P,
-                KeyCode.Q, KeyCode.R, KeyCode.S, KeyCode.T, KeyCode.U, KeyCode.V, KeyCode.W, KeyCode.X,
-                KeyCode.Y, KeyCode.Z,
-                KeyCode.Alpha0, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4,
-                KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9,
-                KeyCode.Space, KeyCode.Tab, KeyCode.CapsLock,
-                KeyCode.LeftShift, KeyCode.RightShift,
-                KeyCode.LeftControl, KeyCode.RightControl,
-                KeyCode.LeftAlt, KeyCode.RightAlt,
-                KeyCode.Mouse3, KeyCode.Mouse4,
-                KeyCode.F1, KeyCode.F2, KeyCode.F3, KeyCode.F4, KeyCode.F5, KeyCode.F6,
-                KeyCode.F7, KeyCode.F8, KeyCode.F9, KeyCode.F10, KeyCode.F11, KeyCode.F12,
-                KeyCode.BackQuote, KeyCode.Minus, KeyCode.Equals,
-                KeyCode.LeftBracket, KeyCode.RightBracket,
-                KeyCode.Semicolon, KeyCode.Quote,
-                KeyCode.Comma, KeyCode.Period, KeyCode.Slash
+                (int)KeyCode.A, (int)KeyCode.B, (int)KeyCode.C, (int)KeyCode.D, (int)KeyCode.E, (int)KeyCode.F, (int)KeyCode.G, (int)KeyCode.H,
+                (int)KeyCode.I, (int)KeyCode.J, (int)KeyCode.K, (int)KeyCode.L, (int)KeyCode.M, (int)KeyCode.N, (int)KeyCode.O, (int)KeyCode.P,
+                (int)KeyCode.Q, (int)KeyCode.R, (int)KeyCode.S, (int)KeyCode.T, (int)KeyCode.U, (int)KeyCode.V, (int)KeyCode.W, (int)KeyCode.X,
+                (int)KeyCode.Y, (int)KeyCode.Z,
+                (int)KeyCode.Alpha0, (int)KeyCode.Alpha1, (int)KeyCode.Alpha2, (int)KeyCode.Alpha3, (int)KeyCode.Alpha4,
+                (int)KeyCode.Alpha5, (int)KeyCode.Alpha6, (int)KeyCode.Alpha7, (int)KeyCode.Alpha8, (int)KeyCode.Alpha9,
+                (int)KeyCode.Space, (int)KeyCode.Tab, (int)KeyCode.CapsLock,
+                (int)KeyCode.LeftShift, (int)KeyCode.RightShift,
+                (int)KeyCode.LeftControl, (int)KeyCode.RightControl,
+                (int)KeyCode.LeftAlt, (int)KeyCode.RightAlt,
+                (int)KeyCode.Mouse3, (int)KeyCode.Mouse4,
+                (int)KeyCode.F1, (int)KeyCode.F2, (int)KeyCode.F3, (int)KeyCode.F4, (int)KeyCode.F5, (int)KeyCode.F6,
+                (int)KeyCode.F7, (int)KeyCode.F8, (int)KeyCode.F9, (int)KeyCode.F10, (int)KeyCode.F11, (int)KeyCode.F12,
+                (int)KeyCode.BackQuote, (int)KeyCode.Minus, (int)KeyCode.Equals,
+                (int)KeyCode.LeftBracket, (int)KeyCode.RightBracket,
+                (int)KeyCode.Semicolon, (int)KeyCode.Quote,
+                (int)KeyCode.Comma, (int)KeyCode.Period, (int)KeyCode.Slash
             };
 
             NotifyMenu();
@@ -285,7 +285,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.Communication
             if (_capturableDesktopKeys == null) return;
             for (int i = 0; i < _capturableDesktopKeys.Length; i++)
             {
-                KeyCode key = _capturableDesktopKeys[i];
+                KeyCode key = (KeyCode)_capturableDesktopKeys[i];
                 if (Input.GetKeyDown(key))
                 {
                     _captureMode = CaptureNone;

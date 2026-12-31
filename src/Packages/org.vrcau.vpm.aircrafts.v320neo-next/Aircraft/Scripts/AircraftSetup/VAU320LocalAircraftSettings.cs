@@ -30,8 +30,6 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
         [Header("For Aircraft Developer Only")]
         public DependenciesInjector dependenciesInjector;
 
-        public Transceiver udonRadioCommunicationTransceiver;
-
         #endregion
 
         #region Runtime Init Fields
@@ -106,11 +104,6 @@ namespace VAU.V320NeoNext.Runtime.AircraftSetup
             if (dependenciesInjector != null)
             {
                 dependenciesInjector.navaidDatabase = RuntimeNavaidDatabase;
-            }
-
-            if (udonRadioCommunicationTransceiver != null && RuntimeVoiceProtocolForVhf != null)
-            {
-                udonRadioCommunicationTransceiver.channelManager = RuntimeVoiceProtocolForVhf;
             }
 
             _isRuntimeInit = true;

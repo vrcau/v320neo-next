@@ -212,9 +212,6 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // 总线即状态本身（0=Off 1=Low 2=Med 3=Max），由 AutoBrakeAvionicsBusSync 做网络同步
         V32NN_Infrequent_AutoBrake_Sync_Mode,
 
-        // ATA23. Communication / VHF
-        V32NN_Infrequent_VHF_ChannelKhz,
-
         // ATA34. Navigation / FMGC Radio Nav Tuning Source (双源隔离 - FMGC 侧)
         // 索引 -1 表示未调谐；航道 0~359（ILS 航道 -1 表示自动采用跑道物理航向）
         V32NN_Infrequent_FMGC_RadNav_Sync_Ils1NavaidIndex,
@@ -384,14 +381,6 @@ namespace VAU.V320NeoNext.Runtime.Bus
 
         // Armed：本机「已预位或已在巡航」状态，bridge 用它算反值
         V32NN_Infrequent_AutoThrust_Armed,
-
-        // ATA23. Communication / VHF (FlightMenu)
-        // 无 _Sync_ —— SFEXT_URC_VHF 自己负责网络同步，总线不重复同步。
-        // 只有按下菜单的客户端会写自己的本地总线，也就只有它的 Adapter 会应用。
-        V32NN_Infrequent_VHF_RequestedRxOn,
-        V32NN_Infrequent_VHF_RequestedTxOn,
-        V32NN_Infrequent_VHF_RxPower,
-        V32NN_Infrequent_VHF_TxPower,
 
         // ATA32. Landing Gear / Auto Brake (FlightMenu)
         V32NN_Infrequent_AutoBrake_Active,
