@@ -1,6 +1,7 @@
 using System;
 using UdonSharp;
 using VAU.V320NeoNext.Runtime.Bus;
+using VAU.V320NeoNext.Runtime.Systems.CockpitVisuals;
 
 namespace VAU.V320NeoNext.Runtime.Systems.Communication.Audio
 {
@@ -8,6 +9,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Communication.Audio
     public sealed class AudioManagementUnit : AbstractAvionicsBusClient
     {
         public CommTransceiverBank transceiverBank;
+        public CockpitMotionController cockpitMotionController;
         public float maxHeadsetUrcGain = 20f;
         public float cabinPaUrcGain = 15f;
 
@@ -18,6 +20,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Communication.Audio
         [NonSerialized] private int _lastPublishedSeat = CommSeats.None;
         [NonSerialized] private byte _lastPublishedTxChannel = CommChannels.None;
         [NonSerialized] private int _activeAcpIndex = AcpIndices.None;
+        [NonSerialized] private int[] _rxPushMotionSlots;
+        [NonSerialized] private int[] _rxKnobMotionSlots;
+        [NonSerialized] private bool _rxMotionsInitialized;
 
         public int LocalSeat => _localSeat;
         public int ActiveAcpIndex => _activeAcpIndex;
@@ -47,6 +52,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Communication.Audio
         protected override void _OnAvionicsBusPostStart()
         {
             _RecomputeLocalRouting();
+            UpdateAcpMotionTargets(true);
         }
 
         private void OnDisable()
@@ -106,6 +112,69 @@ namespace VAU.V320NeoNext.Runtime.Systems.Communication.Audio
         public void _OnAudioBusStateChanged()
         {
             _RecomputeLocalRouting();
+            UpdateAcpMotionTargets(false);
+        }
+
+        private void EnsureMotionSlots()
+        {
+            if (_rxMotionsInitialized || cockpitMotionController == null) return;
+            _rxMotionsInitialized = true;
+
+            string[] pushIds = new string[]
+            {
+                "PUSH_AUDIOL_VHF1", "PUSH_AUDIOL_VHF2", "PUSH_AUDIOL_VHF3", "PUSH_AUDIOL_INT", "PUSH_AUDIOL_PA1",
+                "PUSH_AUDIOR_VHF1", "PUSH_AUDIOR_VHF2", "PUSH_AUDIOR_VHF3", "PUSH_AUDIOR_INT", "PUSH_AUDIOR_PA1",
+                "PUSH_OVHD_RADIO_VHF1", "PUSH_OVHD_RADIO_VHF2", "PUSH_OVHD_RADIO_VHF3", "PUSH_OVHD_RADIO_INT", "PUSH_OVHD_RADIO_PA1"
+            };
+            string[] knobIds = new string[]
+            {
+                "KNOB_AUDIOL_VHF1", "KNOB_AUDIOL_VHF2", "KNOB_AUDIOL_VHF3", "KNOB_AUDIOL_INT", "KNOB_AUDIOL_PA",
+                "KNOB_AUDIOR_VHF1", "KNOB_AUDIOR_VHF2", "KNOB_AUDIOR_VHF3", "KNOB_AUDIOR_INT", "KNOB_AUDIOR_PA",
+                "KNOB_OVHD_RADIO_VHF1", "KNOB_OVHD_RADIO_VHF2", "KNOB_OVHD_RADIO_VHF3", "KNOB_OVHD_RADIO_INT", "KNOB_OVHD_RADIO_PA"
+            };
+
+            _rxPushMotionSlots = new int[15];
+            _rxKnobMotionSlots = new int[15];
+            for (int i = 0; i < 15; i++)
+            {
+                _rxPushMotionSlots[i] = cockpitMotionController._FindMotionSlot(pushIds[i]);
+                _rxKnobMotionSlots[i] = cockpitMotionController._FindMotionSlot(knobIds[i]);
+            }
+        }
+
+        private void UpdateAcpMotionTargets(bool immediate)
+        {
+            if (!_isBusReady || cockpitMotionController == null) return;
+            EnsureMotionSlots();
+            if (_rxPushMotionSlots == null || _rxKnobMotionSlots == null) return;
+
+            for (int acp = AcpIndices.Acp1; acp <= AcpIndices.Acp3; acp++)
+            {
+                int rxMask = _ReadInt(GetRxMaskId(acp));
+                int rxVolPacked = _ReadInt(GetRxVolumeId(acp));
+                int baseIdx = acp * 5;
+
+                for (int chIdx = 0; chIdx < 5; chIdx++)
+                {
+                    int idx = baseIdx + chIdx;
+                    float popVal = (rxMask & (1 << chIdx)) != 0 ? 1f : 0f;
+                    float rotVal = AcpVolumePack.GetVolumeStep(rxVolPacked, chIdx) / (float)AcpVolumePack.MaxStep;
+
+                    int pushSlot = _rxPushMotionSlots[idx];
+                    if (pushSlot >= 0)
+                    {
+                        if (immediate) cockpitMotionController._SetManualImmediate(pushSlot, popVal);
+                        else cockpitMotionController._SetManualTarget(pushSlot, popVal);
+                    }
+
+                    int knobSlot = _rxKnobMotionSlots[idx];
+                    if (knobSlot >= 0)
+                    {
+                        if (immediate) cockpitMotionController._SetManualImmediate(knobSlot, rotVal);
+                        else cockpitMotionController._SetManualTarget(knobSlot, rotVal);
+                    }
+                }
+            }
         }
 
         public void _RecomputeLocalRouting()

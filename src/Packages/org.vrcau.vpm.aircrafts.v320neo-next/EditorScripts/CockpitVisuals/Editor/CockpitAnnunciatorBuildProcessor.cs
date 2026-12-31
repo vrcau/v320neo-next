@@ -347,6 +347,16 @@ namespace VAU.V320NeoNext.Editor.CockpitVisuals
                     subBools.Add((int)AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_ReachDecelTarget);
                     resolvedBusType = CockpitAnnunciatorBusTypes.None;
                     break;
+                case CockpitAnnunciatorCondition.Rmp1SelectedRadioPowered:
+                    subBools.Add((int)AvionicsBusBoolDataIds.V32NN_Infrequent_RMP_1_Sync_PowerOn);
+                    subBytes.Add((int)AvionicsBusByteDataIds.V32NN_Infrequent_RMP_1_Sync_SelectedRadio);
+                    resolvedBusType = CockpitAnnunciatorBusTypes.None;
+                    break;
+                case CockpitAnnunciatorCondition.Rmp2SelectedRadioPowered:
+                    subBools.Add((int)AvionicsBusBoolDataIds.V32NN_Infrequent_RMP_2_Sync_PowerOn);
+                    subBytes.Add((int)AvionicsBusByteDataIds.V32NN_Infrequent_RMP_2_Sync_SelectedRadio);
+                    resolvedBusType = CockpitAnnunciatorBusTypes.None;
+                    break;
                 case CockpitAnnunciatorCondition.ManualOnly:
                     resolvedBusType = CockpitAnnunciatorBusTypes.None;
                     break;

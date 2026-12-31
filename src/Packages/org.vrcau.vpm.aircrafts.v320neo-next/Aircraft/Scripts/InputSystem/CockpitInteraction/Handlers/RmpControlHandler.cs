@@ -1,5 +1,6 @@
 using UdonSharp;
 using UnityEngine;
+using VAU.V320NeoNext.Runtime.Systems.CockpitVisuals;
 using VAU.V320NeoNext.Runtime.Systems.Communication;
 using VAU.V320NeoNext.Runtime.Systems.Communication.Rmp;
 
@@ -9,6 +10,14 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
     public sealed class RmpControlHandler : AbstractCockpitControlHandler
     {
         public RmpUnitController rmpUnit;
+        public CockpitMotionController cockpitMotionController;
+        public bool isRmp2;
+
+        private int _outerKnobSlot = -1;
+        private int _innerKnobSlot = -1;
+        private bool _motionSlotsResolved;
+        private float _outerKnobPhase;
+        private float _innerKnobPhase;
 
         public const int IdPowerSwitch = 0;
         public const int IdTransferBtn = 1;
@@ -42,12 +51,28 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
                     }
                     break;
                 case IdOuterKnobMhz:
-                    if (action == CockpitControlActions.Increment) rmpUnit._StepMhz(mult);
-                    else if (action == CockpitControlActions.Decrement) rmpUnit._StepMhz(-mult);
+                    if (action == CockpitControlActions.Increment)
+                    {
+                        rmpUnit._StepMhz(mult);
+                        StepKnobMotion(true, mult);
+                    }
+                    else if (action == CockpitControlActions.Decrement)
+                    {
+                        rmpUnit._StepMhz(-mult);
+                        StepKnobMotion(true, -mult);
+                    }
                     break;
                 case IdInnerKnobKhz:
-                    if (action == CockpitControlActions.Increment) rmpUnit._StepKhz(mult);
-                    else if (action == CockpitControlActions.Decrement) rmpUnit._StepKhz(-mult);
+                    if (action == CockpitControlActions.Increment)
+                    {
+                        rmpUnit._StepKhz(mult);
+                        StepKnobMotion(false, mult);
+                    }
+                    else if (action == CockpitControlActions.Decrement)
+                    {
+                        rmpUnit._StepKhz(-mult);
+                        StepKnobMotion(false, -mult);
+                    }
                     break;
                 case IdVhf1Btn:
                     if (action == CockpitControlActions.PrimaryPress) rmpUnit._SelectRadio(CommChannels.Vhf1);
@@ -58,6 +83,30 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
                 case IdVhf3Btn:
                     if (action == CockpitControlActions.PrimaryPress) rmpUnit._SelectRadio(CommChannels.Vhf3);
                     break;
+            }
+        }
+
+        private void StepKnobMotion(bool isOuter, int delta)
+        {
+            if (cockpitMotionController == null || delta == 0) return;
+            if (!_motionSlotsResolved)
+            {
+                _motionSlotsResolved = true;
+                _outerKnobSlot = cockpitMotionController._FindMotionSlot(isRmp2 ? "KNOB_RADIOR_BIG" : "KNOB_RADIOL_BIG");
+                _innerKnobSlot = cockpitMotionController._FindMotionSlot(isRmp2 ? "KNOB_RADIOR_SMALL" : "KNOB_RADIOL_SMALL");
+            }
+
+            if (isOuter)
+            {
+                _outerKnobPhase = (_outerKnobPhase + delta / 24f) % 1f;
+                if (_outerKnobPhase < 0f) _outerKnobPhase += 1f;
+                if (_outerKnobSlot >= 0) cockpitMotionController._SetManualTarget(_outerKnobSlot, _outerKnobPhase);
+            }
+            else
+            {
+                _innerKnobPhase = (_innerKnobPhase + delta / 24f) % 1f;
+                if (_innerKnobPhase < 0f) _innerKnobPhase += 1f;
+                if (_innerKnobSlot >= 0) cockpitMotionController._SetManualTarget(_innerKnobSlot, _innerKnobPhase);
             }
         }
 
