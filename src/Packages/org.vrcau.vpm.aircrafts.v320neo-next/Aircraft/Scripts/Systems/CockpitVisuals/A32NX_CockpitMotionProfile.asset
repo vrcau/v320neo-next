@@ -4431,3 +4431,1216 @@ MonoBehaviour:
     discreteOutputs: []
     curveInputs: []
     curveOutputs: []
+  - motionId: SWITCH_RADIOL_1
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_RMP_1_Sync_PowerOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 0000000001000000
+    discreteOutputs:
+    - 0
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_RADIOR_1
+    driveMode: 1
+    busType: 1
+    busDataKey: V32NN_Infrequent_RMP_2_Sync_PowerOn
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 0000000001000000
+    discreteOutputs:
+    - 0
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_AUDIOL_INT
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_ACP_1_Sync_IntRadSwitch
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 1
+    - 0.5
+    - 0
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_AUDIOR_INT
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_ACP_2_Sync_IntRadSwitch
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 1
+    - 0.5
+    - 0
+    curveInputs: []
+    curveOutputs: []
+  - motionId: SWITCH_OVHD_RADIO_INT
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_ACP_3_Sync_IntRadSwitch
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0.5
+    useLibraryNeutral: 0
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 1
+    - 0.5
+    - 0
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_OVHD_AUDIOSWITCH
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_COMM_Sync_AudioSwitchingMode
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 000000000100000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_CALL1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_CALL2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_CALL3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_MECH
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_PA
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_CALL1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_CALL2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_CALL3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_MECH
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_PA
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_CALL1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_CALL2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_CALL3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_MECH
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_PA
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOL_VHF1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOL_VHF2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOL_VHF3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOL_ARROWS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOR_VHF1
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOR_VHF2
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOR_VHF3
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_RADIOR_ARROWS
+    driveMode: 4
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_VHF1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_VHF2
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_VHF3
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_INT
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOL_PA1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_VHF1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_VHF2
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_VHF3
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_INT
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_AUDIOR_PA1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_VHF1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_VHF2
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_VHF3
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_INT
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: PUSH_OVHD_RADIO_PA1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 0
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOL_VHF1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOL_VHF2
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOL_VHF3
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOL_INT
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOL_PA
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOR_VHF1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOR_VHF2
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOR_VHF3
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOR_INT
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_AUDIOR_PA
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_OVHD_RADIO_VHF1
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_OVHD_RADIO_VHF2
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_OVHD_RADIO_VHF3
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_OVHD_RADIO_INT
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_OVHD_RADIO_PA
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 12
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_RADIOL_BIG
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_RADIOL_SMALL
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_RADIOR_BIG
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []
+  - motionId: KNOB_RADIOR_SMALL
+    driveMode: 5
+    busType: 0
+    busDataKey: 
+    vector3Axis: 0
+    inMin: 0
+    inMax: 1
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 0
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 
+    discreteOutputs: []
+    curveInputs: []
+    curveOutputs: []

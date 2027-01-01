@@ -235,6 +235,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.CockpitVisuals
                     return _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_AutoBrake_Sync_Mode) == ruleCompareInts[r] &&
                            _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_Active) &&
                            _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_AutoBrake_ReachDecelTarget);
+                case CockpitAnnunciatorConditions.IntBitMaskAny:
+                    if (busDataId < 0 || busDataId >= (int)AvionicsBusIntDataIds.Count) return false;
+                    return (_ReadInt((AvionicsBusIntDataIds)busDataId) & ruleCompareInts[r]) != 0;
+                case CockpitAnnunciatorConditions.Rmp1SelectedRadioPowered:
+                    return _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_RMP_1_Sync_PowerOn) &&
+                           Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_RMP_1_Sync_SelectedRadio)) == ruleCompareInts[r];
+                case CockpitAnnunciatorConditions.Rmp2SelectedRadioPowered:
+                    return _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_RMP_2_Sync_PowerOn) &&
+                           Convert.ToInt32(_ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_RMP_2_Sync_SelectedRadio)) == ruleCompareInts[r];
                 default:
                     return false;
             }

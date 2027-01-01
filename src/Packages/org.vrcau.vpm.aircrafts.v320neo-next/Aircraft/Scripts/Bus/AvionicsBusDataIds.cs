@@ -212,9 +212,6 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // 总线即状态本身（0=Off 1=Low 2=Med 3=Max），由 AutoBrakeAvionicsBusSync 做网络同步
         V32NN_Infrequent_AutoBrake_Sync_Mode,
 
-        // ATA23. Communication / VHF
-        V32NN_Infrequent_VHF_ChannelKhz,
-
         // ATA34. Navigation / FMGC Radio Nav Tuning Source (双源隔离 - FMGC 侧)
         // 索引 -1 表示未调谐；航道 0~359（ILS 航道 -1 表示自动采用跑道物理航向）
         V32NN_Infrequent_FMGC_RadNav_Sync_Ils1NavaidIndex,
@@ -270,6 +267,19 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // ATA27. Flight Control / FlyByWire Debug
         V32NN_Frequent_FlyByWireDebug_AutoTrimFreezeReason,
 
+        V32NN_Infrequent_RMP_Sync_Vhf1ActiveKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf1StandbyKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf2ActiveKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf2StandbyKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf3ActiveKhz,
+        V32NN_Infrequent_RMP_Sync_Vhf3StandbyKhz,
+        V32NN_Infrequent_ACP_1_Sync_RxEnabledMask,
+        V32NN_Infrequent_ACP_2_Sync_RxEnabledMask,
+        V32NN_Infrequent_ACP_3_Sync_RxEnabledMask,
+        V32NN_Infrequent_ACP_1_Sync_RxVolumePacked,
+        V32NN_Infrequent_ACP_2_Sync_RxVolumePacked,
+        V32NN_Infrequent_ACP_3_Sync_RxVolumePacked,
+
         Count
     }
 
@@ -312,6 +322,18 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_AutoFlight_Sync_ApproachCapability,
         V32NN_Infrequent_LandingGear_IndicatorFlags,
         V32NN_Infrequent_ECAM_ActivePage,
+
+        V32NN_Infrequent_RMP_1_Sync_SelectedRadio,
+        V32NN_Infrequent_RMP_2_Sync_SelectedRadio,
+        V32NN_Infrequent_ACP_1_Sync_TxSelectedChannel,
+        V32NN_Infrequent_ACP_2_Sync_TxSelectedChannel,
+        V32NN_Infrequent_ACP_3_Sync_TxSelectedChannel,
+        V32NN_Infrequent_ACP_1_Sync_IntRadSwitch,
+        V32NN_Infrequent_ACP_2_Sync_IntRadSwitch,
+        V32NN_Infrequent_ACP_3_Sync_IntRadSwitch,
+        V32NN_Infrequent_COMM_Sync_AudioSwitchingMode,
+        V32NN_Infrequent_COMM_Sync_CaptLoudspeakerVol,
+        V32NN_Infrequent_COMM_Sync_FoLoudspeakerVol,
 
         // Avionics Bus
         Count
@@ -360,14 +382,6 @@ namespace VAU.V320NeoNext.Runtime.Bus
         // Armed：本机「已预位或已在巡航」状态，bridge 用它算反值
         V32NN_Infrequent_AutoThrust_Armed,
 
-        // ATA23. Communication / VHF (FlightMenu)
-        // 无 _Sync_ —— SFEXT_URC_VHF 自己负责网络同步，总线不重复同步。
-        // 只有按下菜单的客户端会写自己的本地总线，也就只有它的 Adapter 会应用。
-        V32NN_Infrequent_VHF_RequestedRxOn,
-        V32NN_Infrequent_VHF_RequestedTxOn,
-        V32NN_Infrequent_VHF_RxPower,
-        V32NN_Infrequent_VHF_TxPower,
-
         // ATA32. Landing Gear / Auto Brake (FlightMenu)
         V32NN_Infrequent_AutoBrake_Active,
         V32NN_Infrequent_AutoBrake_ReachDecelTarget,
@@ -401,6 +415,10 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_APU_Avail,
         V32NN_Infrequent_Engine_Engine_1_MasterSwitchOn,
         V32NN_Infrequent_Engine_Engine_2_MasterSwitchOn,
+
+        V32NN_Infrequent_RMP_1_Sync_PowerOn,
+        V32NN_Infrequent_RMP_2_Sync_PowerOn,
+        V32NN_Infrequent_RMP_SelIndicatorOn,
 
         // Avionics Bus
         Count
