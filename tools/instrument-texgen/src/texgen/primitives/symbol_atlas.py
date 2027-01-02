@@ -805,7 +805,249 @@ def _paint_pfd_ls_diamond_hollow(
     return img
 
 
+def _nd_capsule(
+    draw: ImageDraw.ImageDraw,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    width: float,
+    fill: tuple[int, int, int, int],
+) -> None:
+    r = width * 0.5
+    draw.line([(x0, y0), (x1, y1)], fill=fill, width=max(1, int(round(width))))
+    for px, py in ((x0, y0), (x1, y1)):
+        draw.ellipse([px - r, py - r, px + r, py + r], fill=fill)
+
+
+def _paint_nd_aircraft(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    cy = (h * s - 1) * 0.5
+    col = pal["yellow"]
+    _nd_capsule(draw, cx, cy - 19.3 * s, cx, cy + 27.1 * s, 3.3 * s, col)
+    _nd_capsule(draw, cx - 27.1 * s, cy, cx + 27.1 * s, cy, 3.3 * s, col)
+    _nd_capsule(draw, cx - 7.8 * s, cy + 20.5 * s, cx + 7.8 * s, cy + 20.5 * s, 3.15 * s, col)
+    return img
+
+
+def _paint_nd_lubber(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    ax = np.clip(0.5 - (np.abs(xx - cx) - 1.65 * s), 0.0, 1.0)
+    ay = np.clip(yy - (1.0 * s - 0.5), 0.0, 1.0) * np.clip(((hs - 1) - 1.0 * s + 0.5) - yy, 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["yellow"][:3]
+    layer[..., 3] = np.clip(np.round(ax * ay * pal["yellow"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_tri_45(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    pts = [(cx, (h * s - 1) - 1.0 * s), (cx - 4.7 * s, 0.9 * s), (cx + 4.7 * s, 0.9 * s)]
+    draw.polygon(pts, fill=pal["white"])
+    return img
+
+
+def _paint_nd_hdg_bug(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    pts = [(cx, (h * s - 1) - 2.3 * s), (cx - 8.9 * s, 2.3 * s), (cx + 8.9 * s, 2.3 * s)]
+    draw.line(pts + [pts[0]], fill=pal["cyan"], width=max(2, int(round(2.0 * s))), joint="curve")
+    return img
+
+
+def _paint_nd_track_diamond(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx, cy = (w * s - 1) * 0.5, (h * s - 1) * 0.5
+    hw, hh = 3.8 * s, 6.2 * s
+    pts = [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
+    draw.line(pts + [pts[0]], fill=pal["green"], width=max(2, int(round(1.6 * s))), joint="curve")
+    return img
+
+
+def _paint_nd_wind_arrow(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    lw = max(2, int(round(1.35 * s)))
+    draw.line([(cx, (h * s - 1) - 1.5 * s), (cx, 1.5 * s)], fill=pal["green"], width=lw)
+    draw.line([(cx - 4.6 * s, 9.2 * s), (cx, 1.5 * s), (cx + 4.6 * s, 9.2 * s)], fill=pal["green"], width=lw, joint="curve")
+    return img
+
+
+def _paint_nd_vor1_icon(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.5 * s)))
+    draw.line([(cx, (h - 1.5) * s), (cx, 16.5 * s)], fill=pal["white"], width=lw)
+    pts = [(cx, 1.5 * s), (cx - 7.4 * s, 16.5 * s), (cx + 7.4 * s, 16.5 * s)]
+    draw.line(pts + [pts[0]], fill=pal["white"], width=lw, joint="curve")
+    return img
+
+
+def _paint_nd_adf1_icon(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.35 * s)))
+    draw.line([(cx, (h - 1.5) * s), (cx, 1.5 * s)], fill=pal["green"], width=lw)
+    draw.line([(cx - 3.3 * s, 8.2 * s), (cx, 1.5 * s), (cx + 3.3 * s, 8.2 * s)], fill=pal["green"], width=lw, joint="curve")
+    return img
+
+
+def _paint_nd_vor2_icon(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.45 * s)))
+    dx = 3.5 * s
+    draw.line([(cx - dx, (h - 1.5) * s), (cx - dx, 16.5 * s)], fill=pal["white"], width=lw)
+    draw.line([(cx + dx, (h - 1.5) * s), (cx + dx, 16.5 * s)], fill=pal["white"], width=lw)
+    pts = [(cx, 1.5 * s), (cx - 7.5 * s, 16.5 * s), (cx + 7.5 * s, 16.5 * s)]
+    draw.line(pts + [pts[0]], fill=pal["white"], width=lw, joint="curve")
+    return img
+
+
+def _paint_nd_adf2_icon(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.35 * s)))
+    dx = 3.8 * s
+    draw.line([(cx - dx, (h - 1.5) * s), (cx - dx, 12.0 * s), (cx, 6.2 * s), (cx + dx, 12.0 * s), (cx + dx, (h - 1.5) * s)], fill=pal["green"], width=lw, joint="curve")
+    draw.line([(cx, 6.2 * s), (cx, 1.5 * s)], fill=pal["green"], width=lw)
+    return img
+
+
+def _paint_nd_hollow_tri_up(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], color_key: str, hw: float, stroke: float = 1.5) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [(cx, 2.0 * s), (cx - hw * s, (h - 2.0) * s), (cx + hw * s, (h - 2.0) * s)]
+    draw.line(pts + [pts[0]], fill=pal[color_key], width=max(2, int(round(stroke * s))), joint="curve")
+    return img
+
+
+def _paint_nd_open_chevron_down(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], color_key: str, hw: float, stroke: float = 1.5) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    pts = [(cx - hw * s, 2.0 * s), (cx, (h - 2.0) * s), (cx + hw * s, 2.0 * s)]
+    draw.line(pts, fill=pal[color_key], width=max(2, int(round(stroke * s))), joint="curve")
+    return img
+
+
+def _paint_nd_p2_vor_head(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.5 * s)))
+    base_y = 17.0 * s
+    dx = 4.8 * s
+    pts = [(cx, 2.0 * s), (cx - 9.5 * s, base_y), (cx + 9.5 * s, base_y)]
+    draw.line(pts + [pts[0]], fill=pal["white"], width=lw, joint="curve")
+    draw.line([(cx - dx, base_y), (cx - dx, (h - 2.0) * s)], fill=pal["white"], width=lw)
+    draw.line([(cx + dx, base_y), (cx + dx, (h - 2.0) * s)], fill=pal["white"], width=lw)
+    return img
+
+
+def _paint_nd_p2_vor_tail(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.5 * s)))
+    dx = 4.8 * s
+    draw.line([(cx - dx, 2.0 * s), (cx - dx, (h - 2.0) * s), (cx + dx, (h - 2.0) * s), (cx + dx, 2.0 * s)], fill=pal["white"], width=lw, joint="curve")
+    return img
+
+
+def _paint_nd_p2_adf_head(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.6 * s)))
+    dx = 9.4 * s
+    knee_y = 19.0 * s
+    draw.line([(cx - dx, (h - 2.0) * s), (cx - dx, knee_y), (cx, 2.0 * s), (cx + dx, knee_y), (cx + dx, (h - 2.0) * s)], fill=pal["green"], width=lw, joint="curve")
+    return img
+
+
+def _paint_nd_p2_adf_tail(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = w * 0.5 * s
+    lw = max(2, int(round(1.6 * s)))
+    dx = 9.4 * s
+    draw.line([(cx - dx, 2.0 * s), (cx - dx, (h - 2.0) * s), (cx, (h - 16.0) * s), (cx + dx, (h - 2.0) * s), (cx + dx, 2.0 * s)], fill=pal["green"], width=lw, joint="curve")
+    return img
+
+
+def _paint_nd_vor_dot(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    dist = np.hypot(xx - cx, yy - cy)
+    r_c = 3.45 * s
+    half_stroke = 1.0 * s
+    alpha = np.clip(0.5 - (np.abs(dist - r_c) - half_stroke), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["white"][:3]
+    layer[..., 3] = np.clip(np.round(alpha * pal["white"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_vor_crossbar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = (h * s - 1) * 0.5
+    _nd_capsule(draw, 2.5 * s, cy, (w * s - 1) - 2.5 * s, cy, 2.6 * s, pal["cyan"])
+    return img
+
+
+def _paint_nd_vor_cdi(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]], is_from: bool = False) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    lw = max(2, int(round(2.3 * s)))
+    draw.line([(cx, 2.5 * s), (cx, (h * s - 1) - 2.5 * s)], fill=pal["cyan"], width=lw)
+    draw.line([(cx - 8.2 * s, 16.0 * s), (cx, 2.5 * s), (cx + 8.2 * s, 16.0 * s)], fill=pal["cyan"], width=lw, joint="curve")
+    if is_from:
+        img = img.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    return img
+
+
 SYMBOL_REGISTRY = {
+    "sym_nd_aircraft": ((62, 60), _paint_nd_aircraft),
+    "sym_nd_lubber": ((8, 29), _paint_nd_lubber),
+    "sym_nd_tri_45": ((12, 9), _paint_nd_tri_45),
+    "sym_nd_hdg_bug": ((24, 24), _paint_nd_hdg_bug),
+    "sym_nd_track_diamond": ((12, 18), _paint_nd_track_diamond),
+    "sym_nd_wind_arrow": ((14, 24), _paint_nd_wind_arrow),
+    "sym_nd_vor1_icon": ((20, 32), _paint_nd_vor1_icon),
+    "sym_nd_adf1_icon": ((12, 28), _paint_nd_adf1_icon),
+    "sym_nd_vor2_icon": ((20, 32), _paint_nd_vor2_icon),
+    "sym_nd_adf2_icon": ((12, 31), _paint_nd_adf2_icon),
+    "sym_nd_p1_vor_head": ((24, 19), lambda w, h, s, p: _paint_nd_hollow_tri_up(w, h, s, p, "white", 9.5, 1.5)),
+    "sym_nd_p1_vor_tail": ((24, 20), lambda w, h, s, p: _paint_nd_hollow_tri_up(w, h, s, p, "white", 9.5, 1.5)),
+    "sym_nd_p1_adf_head": ((24, 22), lambda w, h, s, p: _paint_nd_open_chevron_down(w, h, s, p, "green", 9.5, 1.5)),
+    "sym_nd_p1_adf_tail": ((24, 21), lambda w, h, s, p: _paint_nd_open_chevron_down(w, h, s, p, "green", 9.5, 1.5)),
+    "sym_nd_p2_vor_head": ((24, 41), _paint_nd_p2_vor_head),
+    "sym_nd_p2_vor_tail": ((24, 41), _paint_nd_p2_vor_tail),
+    "sym_nd_p2_adf_head": ((24, 41), _paint_nd_p2_adf_head),
+    "sym_nd_p2_adf_tail": ((24, 41), _paint_nd_p2_adf_tail),
+    "sym_nd_vor_dot": ((14, 14), _paint_nd_vor_dot),
+    "sym_nd_vor_crossbar": ((48, 8), _paint_nd_vor_crossbar),
+    "sym_nd_vor_cdi_to": ((22, 114), lambda w, h, s, p: _paint_nd_vor_cdi(w, h, s, p, is_from=False)),
+    "sym_nd_vor_cdi_from": ((22, 114), lambda w, h, s, p: _paint_nd_vor_cdi(w, h, s, p, is_from=True)),
     "sym_roll_scale_arc": ((300, 128), _paint_roll_scale_arc),
     "sym_roll_index": ((36, 24), _paint_roll_index),
     "sym_slip_trapezoid": ((42, 14), _paint_slip_trapezoid),
