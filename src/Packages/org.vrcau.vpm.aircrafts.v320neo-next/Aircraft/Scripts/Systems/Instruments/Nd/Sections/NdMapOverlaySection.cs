@@ -119,7 +119,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                 {
                     float dxPx = xNms[i] * pxPerNm;
                     float dyPxTop = -yNms[i] * pxPerNm;
-                    if (!IsInsideClip(dxPx, dyPxTop, isArc, maxR)) continue;
+                    if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
 
                     float scrX = centerX + dxPx;
                     float scrY = centerY + dyPxTop;
@@ -173,7 +173,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                         float dxPx;
                         float dyPxTop;
                         ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                        if (!IsInsideClip(dxPx, dyPxTop, isArc, maxR)) continue;
+                        if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
 
                         string ident = (nIdents != null && idx < nIdents.Length && nIdents[idx] != null) ? nIdents[idx] : "";
                         dirty |= WriteSlot(used, centerX + dxPx - 256f, 256f - (centerY + dyPxTop), sprId, ident, _colCyan, force);
@@ -198,7 +198,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                             float dxPx;
                             float dyPxTop;
                             ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                            if (!IsInsideClip(dxPx, dyPxTop, isArc, maxR)) continue;
+                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
 
                             int sprId = SpriteIdFromCapability(cap);
                             string ident = (nIdents != null && i < nIdents.Length && nIdents[i] != null) ? nIdents[i] : "";
@@ -221,7 +221,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                             float dxPx;
                             float dyPxTop;
                             ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                            if (!IsInsideClip(dxPx, dyPxTop, isArc, maxR)) continue;
+                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
 
                             string ident = (nIdents != null && i < nIdents.Length && nIdents[i] != null) ? nIdents[i] : "";
                             dirty |= WriteSlot(used, centerX + dxPx - 256f, 256f - (centerY + dyPxTop), 3, ident, _colMagenta, force);
@@ -248,7 +248,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                             float dxPx;
                             float dyPxTop;
                             ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                            if (!IsInsideClip(dxPx, dyPxTop, isArc, maxR)) continue;
+                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
 
                             int sprId = isArpt ? 5 : 4;
                             string ident = (wIdents != null && i < wIdents.Length && wIdents[i] != null) ? wIdents[i] : "";
@@ -281,15 +281,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             dyPxTop = -fwdM * MetersToNm * pxPerNm;
         }
 
-        private static bool IsInsideClip(float dxPx, float dyPxTop, bool isArc, float maxR)
+        private static bool IsInsideClip(float dxPx, float dyPxTop, float centerX, float centerY, bool isArc, float maxR)
         {
             float rSq = dxPx * dxPx + dyPxTop * dyPxTop;
             if (rSq > maxR * maxR) return false;
             if (isArc)
             {
-                if (dyPxTop >= 0f) return false;
-                float ang = Mathf.Atan2(dxPx, -dyPxTop) * Mathf.Rad2Deg;
-                if (Mathf.Abs(ang) > NdUiHelpers.ArcClipHalfDeg) return false;
+                float scrX = centerX + dxPx;
+                float scrY = centerY + dyPxTop;
+                if (scrX < 12f || scrX > 500f || scrY > 496f) return false;
+                if (scrY > 440f && (scrX < 100f || scrX > 412f)) return false;
             }
             return true;
         }

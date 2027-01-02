@@ -1806,8 +1806,9 @@ def _draw_nd_map_overlays(
         if dist > r_max - 2.0:
             continue
         if clip_half_deg is not None:
-            ang = math.degrees(math.atan2(sx - cx, -(sy - cy)))
-            if abs(ang) > clip_half_deg - 0.5:
+            if sx < 12.0 or sx > 500.0 or sy > 496.0:
+                continue
+            if sy > 440.0 and (sx < 100.0 or sx > 412.0):
                 continue
         col_name = str(sym.get("color", "lsMagenta"))
         col_rgba = pal_c.get(col_name, pal_c.get(col_name.lower(), pal_c["lsMagenta"]))
@@ -1823,8 +1824,8 @@ def _draw_nd_map_overlays(
     dy_p = yy - cy
     mask = np.hypot(dx_p, dy_p) <= r_max
     if clip_half_deg is not None:
-        ang_p = np.degrees(np.arctan2(dx_p, -dy_p))
-        mask &= np.abs(ang_p) <= clip_half_deg
+        mask &= (xx >= 12.0) & (xx <= 500.0) & (yy <= 496.0)
+        mask &= ~((yy > 440.0) & ((xx < 100.0) | (xx > 412.0)))
     ov_arr = np.asarray(overlay, dtype=np.uint8).copy()
     ov_arr[~mask, 3] = 0
     canvas.alpha_composite(Image.fromarray(ov_arr, mode="RGBA"))
