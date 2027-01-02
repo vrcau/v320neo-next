@@ -639,11 +639,11 @@ def compose_isis_scenario(
         yellow = parse_hex_color(pal["yellow"])
         draw.rectangle([mx0, my0, mx1, my1], fill=(0, 0, 0, 255), outline=yellow, width=2)
         m_val = int(round(alt_ft * 0.3048 / 10.0)) * 10
-        m_font_num = load_font("mono", 34, font_dir=font_dir)
-        m_font_unit = load_font("regular", 34, font_dir=font_dir)
+        m_font_num = load_font("mono", 28, font_dir=font_dir)
+        m_font_unit = load_font("regular", 28, font_dir=font_dir)
         m_cy = (my0 + my1) * 0.5
-        draw.text((mx1 - 44.0, m_cy), str(m_val), font=m_font_num, fill=green, anchor="rm")
-        draw.text((mx1 - 22.0, m_cy), "M", font=m_font_unit, fill=cyan, anchor="mm")
+        draw.text((mx1 - 38.0, m_cy), str(m_val), font=m_font_num, fill=green, anchor="rm")
+        draw.text((mx1 - 19.0, m_cy), "M", font=m_font_unit, fill=cyan, anchor="mm")
 
     return canvas
 
