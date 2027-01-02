@@ -119,13 +119,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                 {
                     float dxPx = xNms[i] * pxPerNm;
                     float dyPxTop = -yNms[i] * pxPerNm;
-                    if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
+                    string ident = (idents != null && i < idents.Length && idents[i] != null) ? idents[i] : "";
+                    if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR, ident.Length)) continue;
 
                     float scrX = centerX + dxPx;
                     float scrY = centerY + dyPxTop;
                     byte cCode = (colors != null && i < colors.Length) ? colors[i] : (byte)0;
                     Color col = cCode == 1 ? _colCyan : (cCode == 2 ? _colWhite : _colMagenta);
-                    string ident = (idents != null && i < idents.Length && idents[i] != null) ? idents[i] : "";
                     dirty |= WriteSlot(used, scrX - 256f, 256f - scrY, (int)types[i], ident, col, force);
                     used++;
                 }
@@ -173,9 +173,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                         float dxPx;
                         float dyPxTop;
                         ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                        if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
-
                         string ident = (nIdents != null && idx < nIdents.Length && nIdents[idx] != null) ? nIdents[idx] : "";
+                        if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR, ident.Length)) continue;
+
                         dirty |= WriteSlot(used, centerX + dxPx - 256f, 256f - (centerY + dyPxTop), sprId, ident, _colCyan, force);
                         used++;
                     }
@@ -198,10 +198,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                             float dxPx;
                             float dyPxTop;
                             ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
+                            string ident = (nIdents != null && i < nIdents.Length && nIdents[i] != null) ? nIdents[i] : "";
+                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR, ident.Length)) continue;
 
                             int sprId = SpriteIdFromCapability(cap);
-                            string ident = (nIdents != null && i < nIdents.Length && nIdents[i] != null) ? nIdents[i] : "";
                             dirty |= WriteSlot(used, centerX + dxPx - 256f, 256f - (centerY + dyPxTop), sprId, ident, _colMagenta, force);
                             used++;
                         }
@@ -221,9 +221,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                             float dxPx;
                             float dyPxTop;
                             ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
-
                             string ident = (nIdents != null && i < nIdents.Length && nIdents[i] != null) ? nIdents[i] : "";
+                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR, ident.Length)) continue;
+
                             dirty |= WriteSlot(used, centerX + dxPx - 256f, 256f - (centerY + dyPxTop), 3, ident, _colMagenta, force);
                             used++;
                         }
@@ -248,10 +248,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                             float dxPx;
                             float dyPxTop;
                             ProjectWorldToScreen(p.x - acftX, p.z - acftZ, cosH, sinH, pxPerNm, out dxPx, out dyPxTop);
-                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR)) continue;
+                            string ident = (wIdents != null && i < wIdents.Length && wIdents[i] != null) ? wIdents[i] : "";
+                            if (!IsInsideClip(dxPx, dyPxTop, centerX, centerY, isArc, maxR, ident.Length)) continue;
 
                             int sprId = isArpt ? 5 : 4;
-                            string ident = (wIdents != null && i < wIdents.Length && wIdents[i] != null) ? wIdents[i] : "";
                             dirty |= WriteSlot(used, centerX + dxPx - 256f, 256f - (centerY + dyPxTop), sprId, ident, _colMagenta, force);
                             used++;
                         }
@@ -281,7 +281,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             dyPxTop = -fwdM * MetersToNm * pxPerNm;
         }
 
-        private static bool IsInsideClip(float dxPx, float dyPxTop, float centerX, float centerY, bool isArc, float maxR)
+        private static bool IsInsideClip(float dxPx, float dyPxTop, float centerX, float centerY, bool isArc, float maxR, int identLen)
         {
             float rSq = dxPx * dxPx + dyPxTop * dyPxTop;
             if (rSq > maxR * maxR) return false;
@@ -289,7 +289,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             {
                 float scrX = centerX + dxPx;
                 float scrY = centerY + dyPxTop;
-                if (scrX < 12f || scrX > 500f || scrY > 496f) return false;
+                float maxScrX = 500f;
+                if (identLen > 0)
+                {
+                    float lblMax = 508f - 10f - identLen * 8f;
+                    if (lblMax < maxScrX) maxScrX = lblMax;
+                }
+                if (scrX < 12f || scrX > maxScrX || scrY > 494f) return false;
                 if (scrY > 440f && (scrX < 100f || scrX > 412f)) return false;
             }
             return true;
