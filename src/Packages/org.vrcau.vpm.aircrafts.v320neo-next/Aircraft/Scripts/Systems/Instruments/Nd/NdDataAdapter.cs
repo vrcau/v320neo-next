@@ -570,26 +570,26 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         }
 
         [PublicAPI]
-        public void ToggleVisibilityTypeCSTR() { ToggleFilter(NavigationDisplayFilter.Constraint); }
+        public void ToggleVisibilityTypeCSTR() { ToggleFilter((byte)NavigationDisplayFilter.Constraint); }
 
         [PublicAPI]
-        public void ToggleVisibilityTypeWPT() { ToggleFilter(NavigationDisplayFilter.Waypoint); }
+        public void ToggleVisibilityTypeWPT() { ToggleFilter((byte)NavigationDisplayFilter.Waypoint); }
 
         [PublicAPI]
-        public void ToggleVisibilityTypeVORD() { ToggleFilter(NavigationDisplayFilter.VorDme); }
+        public void ToggleVisibilityTypeVORD() { ToggleFilter((byte)NavigationDisplayFilter.VorDme); }
 
         [PublicAPI]
-        public void ToggleVisibilityTypeNDB() { ToggleFilter(NavigationDisplayFilter.Ndb); }
+        public void ToggleVisibilityTypeNDB() { ToggleFilter((byte)NavigationDisplayFilter.Ndb); }
 
         [PublicAPI]
-        public void ToggleVisibilityTypeAPPT() { ToggleFilter(NavigationDisplayFilter.Airport); }
+        public void ToggleVisibilityTypeAPPT() { ToggleFilter((byte)NavigationDisplayFilter.Airport); }
 
-        private void ToggleFilter(NavigationDisplayFilter target)
+        private void ToggleFilter(byte target)
         {
             ResolveIds();
             if (_avionicsBus == null) return;
             byte cur = _ReadByte(_filterId);
-            byte next = cur == (byte)target ? (byte)NavigationDisplayFilter.None : (byte)target;
+            byte next = cur == target ? (byte)NavigationDisplayFilter.None : target;
             _WriteAndNotifyByte(_filterId, next);
         }
 
