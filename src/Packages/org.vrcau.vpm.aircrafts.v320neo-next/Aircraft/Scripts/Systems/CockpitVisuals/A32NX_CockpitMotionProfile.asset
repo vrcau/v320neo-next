@@ -555,6 +555,50 @@ MonoBehaviour:
     - 1
     curveInputs: []
     curveOutputs: []
+  - motionId: A32NX_SWITCH_AUTOPILOT_ADF2_L
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayVorAdfSelector2
+    vector3Axis: 0
+    inMin: 0
+    inMax: 2
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 010000000000000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
+  - motionId: A32NX_SWITCH_AUTOPILOT_ADF2_R
+    driveMode: 1
+    busType: 3
+    busDataKey: V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector2
+    vector3Axis: 0
+    inMin: 0
+    inMax: 2
+    outMin: 0
+    outMax: 1
+    neutralValue: 0
+    useLibraryNeutral: 1
+    smoothSpeed: 10
+    pulseUpDuration: 0.06
+    pulseDownDuration: 0.08
+    rotaryStepsPerCycle: 30
+    discreteInputs: 010000000000000002000000
+    discreteOutputs:
+    - 0
+    - 0.5
+    - 1
+    curveInputs: []
+    curveOutputs: []
   - motionId: AUTOPILOT_Knob_SpeedMach
     driveMode: 3
     busType: 2
