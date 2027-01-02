@@ -772,6 +772,7 @@ def compose_pfd_scenario(
     mach = state.get("mach")
     baro = state.get("baro")
     baro_val = state.get("baroVal")
+    metric_alt_on = bool(state.get("metricAltOn", False))
     ra_ft = state.get("raFt")
     mda_ft = state.get("mdaFt")
     alt_amber = bool(state.get("altAmber", False)) or (mda_ft is not None and alt_ft <= float(mda_ft))
@@ -1148,6 +1149,35 @@ def compose_pfd_scenario(
             draw.text((398, qnh_y), str(baro), font=f_baro, fill=white, anchor="mm")
             if baro_val is not None:
                 draw.text((454, qnh_y), str(baro_val), font=f_baro, fill=cyan, anchor="mm")
+
+    if metric_alt_on:
+        mt_l = layout.get("metricAltTop", {"x": 274.0, "y": 105.33, "w": 78.0, "h": 16.0})
+        tgt_ft = state.get("targetAltFt")
+        if tgt_ft is None and target_alt is not None:
+            if isinstance(target_alt, str):
+                s_ta = target_alt.strip()
+                tgt_ft = float(s_ta[2:].strip()) * 100.0 if s_ta.startswith("FL") else float(s_ta)
+            else:
+                tgt_ft = float(target_alt)
+        if tgt_ft is not None:
+            tgt_m = int(round(float(tgt_ft) * 0.3048 / 10.0)) * 10
+            ta_col = parse_hex_color(pal.get(target_alt_color_key, pal["cyan"]))
+            f_mt = load_font("regular", 14, font_dir=font_dir)
+            mt_cy = float(mt_l["y"]) + float(mt_l["h"]) * 0.5
+            mt_r = float(mt_l["x"]) + float(mt_l["w"])
+            draw.text((mt_r - 19.0, mt_cy), str(tgt_m), font=f_mt, fill=ta_col, anchor="rm")
+            draw.text((mt_r - 8.0, mt_cy), "M", font=f_mt, fill=cyan, anchor="mm")
+
+        mb_l = layout.get("metricAltBottomBox", {"x": 375.33, "y": 451.33, "w": 95.33, "h": 24.67})
+        mb_x0, mb_y0 = float(mb_l["x"]), float(mb_l["y"])
+        mb_x1, mb_y1 = mb_x0 + float(mb_l["w"]), mb_y0 + float(mb_l["h"])
+        draw.rectangle([mb_x0, mb_y0, mb_x1, mb_y1], fill=(0, 0, 0, 255), outline=yellow, width=2)
+        alt_m = int(round(alt_ft * 0.3048 / 10.0)) * 10
+        f_mb = load_font("regular", 16, font_dir=font_dir)
+        mb_cy = (mb_y0 + mb_y1) * 0.5
+        mb_col = amber if alt_below_mda else green
+        draw.text((mb_x1 - 24.0, mb_cy), str(alt_m), font=f_mb, fill=mb_col, anchor="rm")
+        draw.text((mb_x1 - 12.0, mb_cy), "M", font=f_mb, fill=cyan, anchor="mm")
 
     hdg_l = layout["headingTape"]
     hx0 = int(round(hdg_l["x"]))
