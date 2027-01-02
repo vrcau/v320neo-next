@@ -22,6 +22,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
         public NavigationDisplayRange navigationDisplayRangeDefault = NavigationDisplayRange.Range20Nm;
 
         public NavigationDisplayVorAdfSelector vorAdfSelectorDefault = NavigationDisplayVorAdfSelector.Vor;
+        public NavigationDisplayVorAdfSelector vorAdfSelector2Default = NavigationDisplayVorAdfSelector.Vor;
 
         private AvionicsBusBoolDataIds _flightDirectorId;
         private AvionicsBusBoolDataIds _landingSystemId;
@@ -35,6 +36,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
         private AvionicsBusByteDataIds _navigationDisplayRangeId;
 
         private AvionicsBusByteDataIds _vorAdfSelectorId;
+        private AvionicsBusByteDataIds _vorAdfSelector2Id;
 
         protected override void _OnAvionicsBusStart()
         {
@@ -71,6 +73,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
             _vorAdfSelectorId = isRightEfis
                 ? AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector
                 : AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayVorAdfSelector;
+            _vorAdfSelector2Id = isRightEfis
+                ? AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector2
+                : AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayVorAdfSelector2;
 
             ResetStatusToDefault();
         }
@@ -94,6 +99,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
             _WriteAndNotifyByte(_navigationDisplayRangeId, Convert.ToByte(navigationDisplayRangeDefault));
 
             _WriteAndNotifyByte(_vorAdfSelectorId, Convert.ToByte(vorAdfSelectorDefault));
+            _WriteAndNotifyByte(_vorAdfSelector2Id, Convert.ToByte(vorAdfSelector2Default));
         }
     }
 }

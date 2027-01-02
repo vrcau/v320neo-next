@@ -335,6 +335,9 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_COMM_Sync_CaptLoudspeakerVol,
         V32NN_Infrequent_COMM_Sync_FoLoudspeakerVol,
 
+        V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayVorAdfSelector2,
+        V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector2,
+
         // Avionics Bus
         Count
     }
@@ -444,7 +447,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_FlightControl_AutoPilotInput,
         V32NN_Frequent_FlightControl_FinalPilotInputToSacc,
 
-        V32NN_Infrequent_ND_WindVector,
+        V32NN_Frequent_ND_WindVector,
 
         Count
     }

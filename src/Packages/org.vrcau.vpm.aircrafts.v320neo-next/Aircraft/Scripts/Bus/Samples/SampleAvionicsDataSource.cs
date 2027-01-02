@@ -121,7 +121,7 @@ namespace VAU.V320NeoNext.Runtime.Bus.Samples
             _WriteAndNotifyByte(AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayFilter, (byte)_alignmentState);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn, _isAligned);
             _WriteAndNotifyString(AvionicsBusStringDataIds.V32NN_Infrequent_ECAM_ActiveMessage, "ADR 1 (step " + step + ")");
-            _WriteAndNotifyVector3(AvionicsBusVector3DataIds.V32NN_Infrequent_ND_WindVector, new Vector3(12f, 0f, -5f - step));
+            _WriteAndNotifyVector3(AvionicsBusVector3DataIds.V32NN_Frequent_ND_WindVector, new Vector3(12f, 0f, -5f - step));
 
             if (logWrites) Debug.Log("[Bus Sample] DataSource wrote infrequent step = " + step);
         }
