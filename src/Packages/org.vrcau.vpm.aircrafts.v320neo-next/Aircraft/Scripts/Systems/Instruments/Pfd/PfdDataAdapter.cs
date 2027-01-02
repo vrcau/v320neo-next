@@ -565,7 +565,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
 
             Vector3 pilotIn = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_FlightControl_LocalPilotInput);
             sidestickX = -Mathf.Clamp(pilotIn.z, -1f, 1f);
-            sidestickY = Mathf.Clamp(pilotIn.x, -1f, 1f);
+            sidestickY = -Mathf.Clamp(pilotIn.x, -1f, 1f);
             showSidestick = onGround && (_aircraftSystemData == null || _aircraftSystemData.isEngine1Avail || _aircraftSystemData.isEngine2Avail);
 
             int alignState = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_ADIRS_AlignmentState);
