@@ -296,7 +296,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             tasValid = !selfTestActive;
             tasKt = Mathf.Clamp(Mathf.RoundToInt(NdUiHelpers.SanitizeFinite(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_TrueAirspeedKt))), 0, 999);
 
-            Vector3 windMps = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Infrequent_ND_WindVector);
+            Vector3 windMps = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_ND_WindVector);
             float windHorizMps = Mathf.Sqrt(windMps.x * windMps.x + windMps.z * windMps.z);
             windSpeedExactKt = NdUiHelpers.SanitizeFinite(windHorizMps * NdUiHelpers.MetersPerSecondToKnots);
             windSpeedKt = Mathf.Clamp(Mathf.RoundToInt(windSpeedExactKt), 0, 999);

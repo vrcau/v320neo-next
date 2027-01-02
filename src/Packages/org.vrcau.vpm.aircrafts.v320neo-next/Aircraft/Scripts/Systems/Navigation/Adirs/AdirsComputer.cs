@@ -36,8 +36,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
         private NavaidDatabase _navaidDatabase;
 
         private float _airSpeedInKnotLastFrame;
-        private Vector3 _lastWindVector;
-        private bool _hasPublishedWind;
 
         protected override void _OnAvionicsBusStart()
         {
@@ -58,7 +56,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _magneticHeadingId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticHeadingDeg;
             _magneticTrackId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg;
             _flightPathAngleId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg;
-            _windVectorId = AvionicsBusVector3DataIds.V32NN_Infrequent_ND_WindVector;
+            _windVectorId = AvionicsBusVector3DataIds.V32NN_Frequent_ND_WindVector;
 
             _saccEntityTransform = airVehicle.EntityControl.transform;
             _vehicleRigidbody = airVehicle.EntityControl.GetComponent<Rigidbody>();
@@ -80,7 +78,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
         protected override void _OnAvionicsBusRespawn_RunInOwner()
         {
             _airSpeedInKnotLastFrame = 0;
-            _hasPublishedWind = false;
         }
 
         private void FixedUpdate()
@@ -193,13 +190,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
                 : 0f;
             _WriteFloat(_flightPathAngleId, flightPathAngleDeg);
 
-            var wind = airVehicle.FinalWind;
-            if (!_hasPublishedWind || (wind - _lastWindVector).sqrMagnitude > 1e-4f)
-            {
-                _hasPublishedWind = true;
-                _lastWindVector = wind;
-                _WriteAndNotifyVector3(_windVectorId, wind);
-            }
+            _WriteVector3(_windVectorId, airVehicle.FinalWind);
         }
     }
 }

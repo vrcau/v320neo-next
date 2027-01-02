@@ -46,7 +46,7 @@ namespace VAU.V320NeoNext.Runtime.Bus.Samples
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_FlightDirectorOn, nameof(Sample_OnAdirsAlignedChanged));
             _SubscribeString(AvionicsBusStringDataIds.V32NN_Infrequent_ECAM_ActiveMessage, nameof(Sample_OnEcamMessageChanged));
             _SubscribeByte(AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayFilter, nameof(Sample_OnAdirsAlignmentStateChanged));
-            _SubscribeVector3(AvionicsBusVector3DataIds.V32NN_Infrequent_ND_WindVector, nameof(Sample_OnNdWindChanged));
+            _SubscribeVector3(AvionicsBusVector3DataIds.V32NN_Frequent_ND_WindVector, nameof(Sample_OnNdWindChanged));
 
             // 没有订阅的数据（例如只为读数用的空速）直接读一次即可，不需要订阅
             _altitudeFeet = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_ADR_1_AltitudeFeet);
@@ -119,7 +119,7 @@ namespace VAU.V320NeoNext.Runtime.Bus.Samples
 
         public void Sample_OnNdWindChanged()
         {
-            Vector3 wind = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Infrequent_ND_WindVector);
+            Vector3 wind = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_ND_WindVector);
 
             if (logOnNotify) Debug.Log("[Bus Sample] SubscribingInstrument wind = " + wind.x + " / " + wind.z);
         }

@@ -447,7 +447,7 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Frequent_FlightControl_AutoPilotInput,
         V32NN_Frequent_FlightControl_FinalPilotInputToSacc,
 
-        V32NN_Infrequent_ND_WindVector,
+        V32NN_Frequent_ND_WindVector,
 
         Count
     }
