@@ -1025,6 +1025,203 @@ def _paint_nd_vor_cdi(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int
     return img
 
 
+def _paint_nd_ls_crossbar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cy = (h * s - 1) * 0.5
+    _nd_capsule(draw, 1.33 * s, cy, (w * s - 1) - 1.33 * s, cy, 2.2 * s, pal["lsMagenta"])
+    return img
+
+
+def _nd_sdf_segment(xx: np.ndarray, yy: np.ndarray, x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
+    vx, vy = x1 - x0, y1 - y0
+    l2 = vx * vx + vy * vy
+    if l2 < 1e-6:
+        return np.hypot(xx - x0, yy - y0)
+    t = np.clip(((xx - x0) * vx + (yy - y0) * vy) / l2, 0.0, 1.0)
+    return np.hypot(xx - (x0 + t * vx), yy - (y0 + t * vy))
+
+
+def _paint_nd_ls_loc_dot(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    dist = np.hypot(xx - cx, yy - cy)
+    r_c = 3.30 * s
+    half_stroke = 0.35 * s
+    alpha = np.clip(0.5 - (np.abs(dist - r_c) - half_stroke), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["white"][:3]
+    layer[..., 3] = np.clip(np.round(alpha * pal["white"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_ls_cdi_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    half_len = 53.0 * s
+    dist = _nd_sdf_segment(xx, yy, cx, cy - half_len, cx, cy + half_len)
+    half_w = 1.225 * s
+    alpha = np.clip(0.5 - (dist - half_w), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["lsMagenta"][:3]
+    layer[..., 3] = np.clip(np.round(alpha * pal["lsMagenta"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_ls_gs_ref_bar(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    ax = np.clip(0.5 - (np.abs(xx - cx) - 7.75 * s), 0.0, 1.0)
+    ay = np.clip(0.5 - (np.abs(yy - cy) - 1.65 * s), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["yellow"][:3]
+    layer[..., 3] = np.clip(np.round(ax * ay * pal["yellow"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_ls_gs_diamond(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    hw = 6.5 * s
+    hh = 10.5 * s
+    half_stroke = 0.78 * s
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    pts = [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
+    d = np.minimum.reduce([
+        _nd_sdf_segment(xx, yy, pts[i][0], pts[i][1], pts[(i + 1) % 4][0], pts[(i + 1) % 4][1])
+        for i in range(4)
+    ])
+    alpha = np.clip(0.5 - (d - half_stroke), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["lsMagenta"][:3]
+    layer[..., 3] = np.clip(np.round(alpha * pal["lsMagenta"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_ls_gs_diamond_half(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """Hollow open caret '^' half-diamond opening downward (flip vertically for bottom peg 'v')."""
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    hw = 6.5 * s
+    half_h = 5.25 * s
+    half_stroke = 0.78 * s
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    d1 = _nd_sdf_segment(xx, yy, cx - hw, cy + half_h, cx, cy - half_h)
+    d2 = _nd_sdf_segment(xx, yy, cx, cy - half_h, cx + hw, cy + half_h)
+    d = np.minimum(d1, d2)
+    alpha = np.clip(0.5 - (d - half_stroke), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["lsMagenta"][:3]
+    layer[..., 3] = np.clip(np.round(alpha * pal["lsMagenta"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_ls_gs_dot(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    dist = np.hypot(xx - cx, yy - cy)
+    r_c = 2.77 * s
+    half_stroke = 0.78 * s
+    alpha = np.clip(0.5 - (np.abs(dist - r_c) - half_stroke), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["white"][:3]
+    layer[..., 3] = np.clip(np.round(alpha * pal["white"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_map_vor(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """FCOM DSC-31-45 p.3176 VOR symbol: crisp hollow-centerable white '+' crosshair (tintable)."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    cy = (h * s - 1) * 0.5
+    arm = 6.5 * s
+    lw = max(2, int(round(1.5 * s)))
+    draw.line([(cx - arm, cy), (cx + arm, cy)], fill=pal["white"], width=lw)
+    draw.line([(cx, cy - arm), (cx, cy + arm)], fill=pal["white"], width=lw)
+    return img
+
+
+def _paint_nd_map_vordme(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """FCOM DSC-31-45 p.3176 VOR/DME symbol: circle with '+' crosshair extending beyond circle (tintable)."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    cy = (h * s - 1) * 0.5
+    lw = max(2, int(round(1.4 * s)))
+    r = 4.2 * s
+    arm = 7.6 * s
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=pal["white"], width=lw)
+    draw.line([(cx - arm, cy), (cx - r, cy)], fill=pal["white"], width=lw)
+    draw.line([(cx + r, cy), (cx + arm, cy)], fill=pal["white"], width=lw)
+    draw.line([(cx, cy - arm), (cx, cy - r)], fill=pal["white"], width=lw)
+    draw.line([(cx, cy + r), (cx, cy + arm)], fill=pal["white"], width=lw)
+    return img
+
+
+def _paint_nd_map_dme(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """FCOM DSC-31-45 p.3176 DME symbol: small hollow circle (tintable)."""
+    ws, hs = w * s, h * s
+    cx = (ws - 1) * 0.5
+    cy = (hs - 1) * 0.5
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32)
+    dist = np.hypot(xx - cx, yy - cy)
+    alpha = np.clip(0.5 - (np.abs(dist - 3.6 * s) - 0.75 * s), 0.0, 1.0)
+    layer = np.zeros((hs, ws, 4), dtype=np.uint8)
+    layer[..., :3] = pal["white"][:3]
+    layer[..., 3] = np.clip(np.round(alpha * pal["white"][3]), 0, 255).astype(np.uint8)
+    return Image.fromarray(layer, mode="RGBA")
+
+
+def _paint_nd_map_ndb(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """FCOM DSC-31-45 p.3176 NDB symbol: hollow equilateral triangle (tintable)."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    pts = [(cx, 1.8 * s), (cx - 6.0 * s, (h - 2.0) * s), (cx + 6.0 * s, (h - 2.0) * s)]
+    draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(1.4 * s))), joint="curve")
+    return img
+
+
+def _paint_nd_map_wpt(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """FCOM DSC-31-45 p.3174 WPT symbol: hollow 4-point diamond (tintable)."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    cy = (h * s - 1) * 0.5
+    r = 6.2 * s
+    pts = [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
+    draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(1.4 * s))), joint="curve")
+    return img
+
+
+def _paint_nd_map_arpt(w: int, h: int, s: int, pal: dict[str, tuple[int, int, int, int]]) -> Image.Image:
+    """FCOM DSC-31-45 p.3176-3177 ARPT symbol: 8-point hollow star (tintable)."""
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    cx = (w * s - 1) * 0.5
+    cy = (h * s - 1) * 0.5
+    r_outer = 7.4 * s
+    r_inner = 3.2 * s
+    pts = []
+    for i in range(16):
+        ang = math.radians(i * 22.5 - 90.0)
+        r = r_outer if (i % 2 == 0) else r_inner
+        pts.append((cx + math.cos(ang) * r, cy + math.sin(ang) * r))
+    draw.line(pts + [pts[0]], fill=pal["white"], width=max(2, int(round(1.25 * s))), joint="curve")
+    return img
+
+
 SYMBOL_REGISTRY = {
     "sym_nd_aircraft": ((62, 60), _paint_nd_aircraft),
     "sym_nd_lubber": ((8, 29), _paint_nd_lubber),
@@ -1048,6 +1245,19 @@ SYMBOL_REGISTRY = {
     "sym_nd_vor_crossbar": ((48, 8), _paint_nd_vor_crossbar),
     "sym_nd_vor_cdi_to": ((22, 114), lambda w, h, s, p: _paint_nd_vor_cdi(w, h, s, p, is_from=False)),
     "sym_nd_vor_cdi_from": ((22, 114), lambda w, h, s, p: _paint_nd_vor_cdi(w, h, s, p, is_from=True)),
+    "sym_nd_ls_loc_dot": ((14, 14), _paint_nd_ls_loc_dot),
+    "sym_nd_ls_crossbar": ((48, 8), _paint_nd_ls_crossbar),
+    "sym_nd_ls_cdi_bar": ((8, 114), _paint_nd_ls_cdi_bar),
+    "sym_nd_ls_gs_ref_bar": ((20, 6), _paint_nd_ls_gs_ref_bar),
+    "sym_nd_ls_gs_diamond": ((18, 26), _paint_nd_ls_gs_diamond),
+    "sym_nd_ls_gs_diamond_half": ((18, 16), _paint_nd_ls_gs_diamond_half),
+    "sym_nd_ls_gs_dot": ((12, 12), _paint_nd_ls_gs_dot),
+    "sym_nd_map_vor": ((16, 16), _paint_nd_map_vor),
+    "sym_nd_map_vordme": ((18, 18), _paint_nd_map_vordme),
+    "sym_nd_map_dme": ((12, 12), _paint_nd_map_dme),
+    "sym_nd_map_ndb": ((16, 15), _paint_nd_map_ndb),
+    "sym_nd_map_wpt": ((16, 16), _paint_nd_map_wpt),
+    "sym_nd_map_arpt": ((18, 18), _paint_nd_map_arpt),
     "sym_roll_scale_arc": ((300, 128), _paint_roll_scale_arc),
     "sym_roll_index": ((36, 24), _paint_roll_index),
     "sym_slip_trapezoid": ((42, 14), _paint_slip_trapezoid),
@@ -1133,6 +1343,7 @@ def generate_symbol_atlas(
         "yellow": parse_hex_color(palette.get("yellow", "#FFE000")),
         "cyan": parse_hex_color(palette.get("cyan", "#30FFFF")),
         "magenta": parse_hex_color(palette.get("magenta", "#FF00FF")),
+        "lsMagenta": parse_hex_color(palette.get("lsMagenta", "#FF94FF")),
         "black": parse_hex_color(palette.get("black", "#000000")),
         "green": parse_hex_color(palette.get("green", "#00FF00")),
         "amber": parse_hex_color(palette.get("amber", "#E68000")),

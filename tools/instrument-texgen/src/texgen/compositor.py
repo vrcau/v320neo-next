@@ -1390,9 +1390,10 @@ def _draw_nd_sdf_dashed_circle(
     ang_signed = np.degrees(np.arctan2(dx, -dy))
     if arc_min_deg is not None and arc_max_deg is not None:
         in_arc = (ang_signed >= arc_min_deg) & (ang_signed <= arc_max_deg)
+        p = np.mod(ang_signed - phase_deg, period)
     else:
         in_arc = np.ones_like(ang, dtype=bool)
-    p = np.mod(ang - phase_deg, period)
+        p = np.mod(ang - phase_deg, period)
     deg_per_px = 180.0 / (math.pi * max(1.0, radius))
     aa_deg = max(0.25, deg_per_px * 0.75)
     dash_a = np.clip((dash_deg - p) / aa_deg + 0.5, 0.0, 1.0) * np.clip(p / aa_deg + 0.5, 0.0, 1.0)
@@ -1492,22 +1493,37 @@ def _draw_nd_bearing_pointer(
 
     col = pal_c["white"] if nt == "VOR" else pal_c["green"]
     if r_outer > 200.0:
-        # ARC mode (r_inner=248, r_outer=330.5): head/tail sit near outer ring
+        # ARC mode (r_inner=245.5, r_outer=327.85): head/tail sit near outer ring, reciprocal tail visible when in view
         if slot == 1 and nt == "VOR":
-            line_rad(r_inner, 297.0, rel_deg, col, 1.5)
-            poly_rel([(312.5, 0.0), (297.0, -9.5), (297.0, 9.5)], rel_deg, col, 1.5, closed=True)
-            line_rad(312.5, r_outer, rel_deg, col, 1.5)
+            line_rad(r_inner, 294.8, rel_deg, col, 1.5)
+            poly_rel([(309.8, 0.0), (294.8, -9.5), (294.8, 9.5)], rel_deg, col, 1.5, closed=True)
+            line_rad(309.8, r_outer, rel_deg, col, 1.5)
+            if draw_tail:
+                line_rad(-r_inner, -294.8, rel_deg, col, 1.5)
+                poly_rel([(-294.8, 0.0), (-309.8, -9.5), (-309.8, 9.5)], rel_deg, col, 1.5, closed=True)
+                line_rad(-309.8, -r_outer, rel_deg, col, 1.5)
         elif slot == 1 and nt == "ADF":
             line_rad(r_inner, r_outer, rel_deg, col, 1.5)
-            poly_rel([(296.0, -9.5), (313.0, 0.0), (296.0, 9.5)], rel_deg, col, 1.5, closed=False)
+            poly_rel([(293.0, -9.5), (309.5, 0.0), (293.0, 9.5)], rel_deg, col, 1.5, closed=False)
+            if draw_tail:
+                line_rad(-r_inner, -r_outer, rel_deg, col, 1.5)
+                poly_rel([(-309.5, -9.5), (-293.0, 0.0), (-309.5, 9.5)], rel_deg, col, 1.5, closed=False)
         elif slot == 2 and nt == "VOR":
             line_rad(r_inner, 271.0, rel_deg, col, 1.5, perp=-4.8)
             line_rad(r_inner, 271.0, rel_deg, col, 1.5, perp=4.8)
             poly_rel([(286.0, 0.0), (271.0, -9.5), (271.0, 9.5)], rel_deg, col, 1.5, closed=True)
             line_rad(286.0, r_outer, rel_deg, col, 1.5)
+            if draw_tail:
+                line_rad(-r_inner, -285.0, rel_deg, col, 1.5, perp=-4.8)
+                line_rad(-r_inner, -285.0, rel_deg, col, 1.5, perp=4.8)
+                poly_rel([(-285.0, -4.8), (-285.0, 4.8)], rel_deg, col, 1.5, closed=False)
+                line_rad(-285.0, -r_outer, rel_deg, col, 1.5)
         elif slot == 2 and nt == "ADF":
-            poly_rel([(r_inner, -9.4), (272.0, -9.4), (288.5, 0.0), (272.0, 9.4), (r_inner, 9.4)], rel_deg, col, 1.6, closed=False)
-            line_rad(288.5, r_outer, rel_deg, col, 1.6)
+            poly_rel([(r_inner, -9.4), (265.5, -9.4), (284.5, 0.0), (265.5, 9.4), (r_inner, 9.4)], rel_deg, col, 1.6, closed=False)
+            line_rad(284.5, r_outer, rel_deg, col, 1.6)
+            if draw_tail:
+                poly_rel([(-r_inner, -9.4), (-280.2, -9.4), (-268.8, 0.0), (-280.2, 9.4), (-r_inner, 9.4)], rel_deg, col, 1.6, closed=False)
+                line_rad(-268.8, -r_outer, rel_deg, col, 1.6)
     elif slot == 1 and nt == "VOR":
         line_rad(r_inner, 133.0, rel_deg, col, 1.5)
         poly_rel([(147.5, 0.0), (133.0, -9.5), (133.0, 9.5)], rel_deg, col, 1.5, closed=True)
@@ -1675,6 +1691,145 @@ def _draw_nd_freq_text(
         _draw_nd_tracked(draw, x, y_base, freq_str, font_main, color, tracking=whole_tracking, align=align)
 
 
+def _sample_arc_compass_rose(
+    canvas: Image.Image,
+    rose_img: Image.Image,
+    logical_size: float,
+    cx: float,
+    cy: float,
+    hdg_deg: float,
+    clip_half_deg: float = 50.21,
+    digit_clip_half_deg: float | None = None,
+    digit_clip_r_px: float = 344.5,
+    digit_clip_x_min: float | None = None,
+    digit_clip_x_max: float | None = None,
+) -> None:
+    """Rotate and bilinear-sample the generated ARC compass rose with analytical angle/margin clipping."""
+    cw, ch = canvas.size
+    arr = np.asarray(rose_img, dtype=np.float32)
+    th, tw, _ = arr.shape
+    yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
+    dx = xx - cx
+    dy = yy - cy
+    ang_screen = np.degrees(np.arctan2(dx, -dy))
+    aa_deg = 0.25
+    clip_a = np.clip((clip_half_deg - np.abs(ang_screen)) / aa_deg + 0.5, 0.0, 1.0)
+    if digit_clip_half_deg is not None or digit_clip_x_min is not None or digit_clip_x_max is not None:
+        dist = np.hypot(dx, dy)
+        is_digit_band = dist > digit_clip_r_px
+        dig_clip_a = clip_a.copy()
+        if digit_clip_half_deg is not None:
+            dig_clip_a = np.minimum(dig_clip_a, np.clip((digit_clip_half_deg - np.abs(ang_screen)) / aa_deg + 0.5, 0.0, 1.0))
+        if digit_clip_x_min is not None:
+            dig_clip_a = np.minimum(dig_clip_a, np.clip(xx - (digit_clip_x_min - 0.5), 0.0, 1.0))
+        if digit_clip_x_max is not None:
+            dig_clip_a = np.minimum(dig_clip_a, np.clip((digit_clip_x_max + 0.5) - xx, 0.0, 1.0))
+        clip_a = np.where(is_digit_band, dig_clip_a, clip_a)
+
+    rad = math.radians(hdg_deg)
+    c, s = math.cos(rad), math.sin(rad)
+    rx = dx * c - dy * s
+    ry = dx * s + dy * c
+
+    u = 0.5 + rx / max(1.0, logical_size)
+    v = 0.5 + ry / max(1.0, logical_size)
+    in_b = (u >= 0.0) & (u < 1.0) & (v >= 0.0) & (v < 1.0) & (clip_a > 0.002)
+    if not np.any(in_b):
+        return
+
+    fx = np.clip(u * (tw - 1), 0.0, tw - 1.001)
+    fy = np.clip(v * (th - 1), 0.0, th - 1.001)
+    x0 = fx.astype(np.int32)
+    y0 = fy.astype(np.int32)
+    wx = (fx - x0)[..., None]
+    wy = (fy - y0)[..., None]
+
+    c00 = arr[y0, x0]
+    c10 = arr[y0, x0 + 1]
+    c01 = arr[y0 + 1, x0]
+    c11 = arr[y0 + 1, x0 + 1]
+    sampled = (c00 * (1.0 - wx) + c10 * wx) * (1.0 - wy) + (c01 * (1.0 - wx) + c11 * wx) * wy
+    sampled[..., 3] *= clip_a * in_b.astype(np.float32)
+    canvas.alpha_composite(Image.fromarray(np.clip(np.round(sampled), 0, 255).astype(np.uint8), mode="RGBA"))
+
+
+def _draw_nd_map_overlays(
+    canvas: Image.Image,
+    map_symbols: list[dict],
+    cx: float,
+    cy: float,
+    hdg_deg: float,
+    nd_range: float,
+    r_max: float,
+    clip_half_deg: float | None,
+    pal_c: dict[str, tuple[int, int, int, int]],
+    sprites: dict[str, Image.Image],
+    font_label,
+) -> None:
+    """Render EFIS map overlay symbols clipped analytically to compass circle (ROSE NAV) or arc sector (ARC)."""
+    if not map_symbols:
+        return
+    cw, ch = canvas.size
+    overlay = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    # In ARC, full range reaches outer arc r_max; in ROSE NAV, half range reaches outer rose r_max
+    px_per_nm = (r_max / nd_range) if clip_half_deg is not None else (r_max / (nd_range * 0.5))
+    type_map = {
+        "vor": "sym_nd_map_vor",
+        "vordme": "sym_nd_map_vordme",
+        "vor.d": "sym_nd_map_vordme",
+        "dme": "sym_nd_map_dme",
+        "ndb": "sym_nd_map_ndb",
+        "wpt": "sym_nd_map_wpt",
+        "arpt": "sym_nd_map_arpt",
+    }
+    rad_h = math.radians(hdg_deg)
+    ch_a, sh_a = math.cos(rad_h), math.sin(rad_h)
+
+    for sym in map_symbols:
+        st = str(sym.get("type", "")).lower()
+        sp_key = type_map.get(st)
+        if not sp_key or sp_key not in sprites:
+            continue
+        if "dx" in sym and "dy" in sym:
+            # World ENU offsets in NM (dx=East, dy=North) rotated by -hdgDeg into screen-up aircraft frame
+            dx_nm = float(sym["dx"])
+            dy_nm = float(sym["dy"])
+            rel_x = dx_nm * ch_a - dy_nm * sh_a
+            rel_y = dx_nm * sh_a + dy_nm * ch_a
+        else:
+            rel_x = float(sym.get("xNm", 0.0))
+            rel_y = float(sym.get("yNm", 0.0))
+        sx = cx + rel_x * px_per_nm
+        sy = cy - rel_y * px_per_nm
+        dist = math.hypot(sx - cx, sy - cy)
+        if dist > r_max - 2.0:
+            continue
+        if clip_half_deg is not None:
+            ang = math.degrees(math.atan2(sx - cx, -(sy - cy)))
+            if abs(ang) > clip_half_deg - 0.5:
+                continue
+        col_name = str(sym.get("color", "lsMagenta"))
+        col_rgba = pal_c.get(col_name, pal_c.get(col_name.lower(), pal_c["lsMagenta"]))
+        tinted = _tint_rgba(sprites[sp_key], col_rgba[:3])
+        _paste_subpixel_center(overlay, tinted, sx, sy)
+        ident = sym.get("ident")
+        if ident:
+            od.text((sx + 10.0, sy + 11.0), str(ident), font=font_label, fill=col_rgba, anchor="ls")
+
+    # Pixel-exact sector/circle clip so label text and sprite edges never bleed outside the compass border
+    yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
+    dx_p = xx - cx
+    dy_p = yy - cy
+    mask = np.hypot(dx_p, dy_p) <= r_max
+    if clip_half_deg is not None:
+        ang_p = np.degrees(np.arctan2(dx_p, -dy_p))
+        mask &= np.abs(ang_p) <= clip_half_deg
+    ov_arr = np.asarray(overlay, dtype=np.uint8).copy()
+    ov_arr[~mask, 3] = 0
+    canvas.alpha_composite(Image.fromarray(ov_arr, mode="RGBA"))
+
+
 def compose_nd_scenario(
     state: dict,
     spec: dict,
@@ -1695,6 +1850,8 @@ def compose_nd_scenario(
         "yellow": parse_hex_color(pal.get("yellow", "#FFFF00")),
         "amber": parse_hex_color(pal.get("amber", "#FFA500")),
         "red": parse_hex_color(pal.get("red", "#FF0000")),
+        "magenta": parse_hex_color(pal.get("magenta", "#FF00FF")),
+        "lsMagenta": parse_hex_color(pal.get("lsMagenta", "#FF94FF")),
         "black": parse_hex_color(pal.get("black", "#000000")),
     }
 
@@ -1767,7 +1924,7 @@ def compose_nd_scenario(
         _draw_nd_tracked(draw, float(tl_w.get("spdX", 48.0)), float(tl_w.get("spdYBase", 38.5)), ws_str, f_mono_17, pal_c["green"], tracking=w_trk, align="left")
 
         hide_kt = float(tl_a.get("hideBelowKt", 2.0))
-        if not hdg_fail and wind_dir is not None and wind_spd is not None and float(wind_spd) > hide_kt and "sym_nd_wind_arrow" in sprites:
+        if bool(state.get("showWindArrow", True)) and not hdg_fail and wind_dir is not None and wind_spd is not None and float(wind_spd) > hide_kt and "sym_nd_wind_arrow" in sprites:
             arrow_ang = (float(wind_dir) + 180.0 - hdg_deg) % 360.0
             rot_arr = sprites["sym_nd_wind_arrow"].rotate(-arrow_ang, resample=Image.Resampling.BICUBIC, expand=True)
             _paste_subpixel_center(canvas, rot_arr, float(tl_a.get("cx", 16.5)), float(tl_a.get("cy", 55.0)))
@@ -1804,6 +1961,39 @@ def compose_nd_scenario(
             _draw_nd_deg_ring(draw, float(v2.get("degX", 507.5)), float(v2.get("degY", 26.5)), float(v2.get("degR", 1.6)), pal_c["cyan"], width=1)
             if vor_ident:
                 _draw_nd_tracked(draw, float(v3.get("xRight", 497.0)), float(v3.get("yBase", 59.0)), vor_ident, f_mono_16, pal_c["white"], tracking=0.0, align="right")
+        elif mode == "ROSE LS":
+            l1 = layout.get("topRightLsLine1", {})
+            l2 = layout.get("topRightLsLine2", {})
+            l3 = layout.get("topRightLsLine3", {})
+            ils_side = int(state.get("ilsSide", 2))
+            ils_freq = state.get("ilsFreq")
+            ils_crs = state.get("ilsCrs")
+            ils_ident = str(state.get("ilsIdent", ""))
+            ils_crs_valid = bool(state.get("ilsCrsValid", ils_crs is not None))
+            ls_mag = pal_c["lsMagenta"]
+            ly1 = float(l1.get("yBase", 18.67))
+            dec_trk = float(l1.get("decimalTracking", 1.0))
+            _draw_nd_tracked(draw, float(l1.get("labelX", 389.33)), ly1, f"ILS{ils_side}", f_mono_16, pal_c["white"], tracking=0.0, align="left")
+            if ils_freq is not None:
+                freq_txt = f"{float(ils_freq):.2f}"
+                whole, frac = freq_txt.split(".", 1)
+                _draw_nd_tracked(draw, float(l1.get("freqWholeX", 442.67)), ly1, whole, f_mono_16, ls_mag, tracking=-0.2, align="left")
+                _draw_nd_tracked(draw, float(l1.get("freqRightX", 496.67)), ly1, "." + frac, f_reg_13, ls_mag, tracking=dec_trk, align="right")
+            else:
+                _draw_nd_dashes(draw, float(l1.get("freqWholeX", 442.67)), ly1 - 4.5, 3, 7.0, 10.5, 1.5, ls_mag)
+                _draw_nd_tracked(draw, float(l1.get("freqDotX", 475.5)), ly1, ".", f_reg_13, ls_mag, tracking=0.0, align="left")
+                _draw_nd_dashes(draw, float(l1.get("freqRightX", 496.67)) - 14.5, ly1 - 4.5, 2, 6.0, 8.5, 1.4, ls_mag)
+
+            ly2 = float(l2.get("yBase", 38.67))
+            _draw_nd_tracked(draw, float(l2.get("labelX", 430.67)), ly2, "CRS", f_mono_16, pal_c["white"], tracking=0.0, align="left")
+            if ils_crs_valid and ils_crs is not None:
+                crs_txt = f"{int(round(float(ils_crs))) % 360:03d}"
+                _draw_nd_tracked(draw, float(l2.get("valRightX", 499.33)), ly2, crs_txt, f_mono_16, ls_mag, tracking=-0.3, align="right")
+            else:
+                _draw_nd_dashes(draw, float(l2.get("valX", 470.67)), ly2 - 4.5, 3, 7.5, 10.5, 1.6, ls_mag)
+            _draw_nd_deg_ring(draw, float(l2.get("degX", 508.0)), float(l2.get("degY", 27.33)), float(l2.get("degR", 1.8)), pal_c["cyan"], width=1)
+            if ils_ident:
+                _draw_nd_tracked(draw, float(l3.get("xRight", 497.33)), float(l3.get("yBase", 58.67)), ils_ident, f_mono_16, ls_mag, tracking=0.0, align="right")
         else:
             to_wpt = state.get("toWpt")
             if to_wpt:
@@ -1948,115 +2138,187 @@ def compose_nd_scenario(
 
     if mode == "ARC":
         arc_cfg = layout.get("arcCompass", {})
-        acx = float(arc_cfg.get("cx", 255.5))
-        acy = float(arc_cfg.get("cy", 412.5))
-        ar = float(arc_cfg.get("outerRadiusPx", 327.5))
-        yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
-        dist = np.hypot(xx - acx, yy - acy)
-        ang_s = np.degrees(np.arctan2(xx - acx, -(yy - acy)))
-        arc_a = np.clip(0.5 - (np.abs(dist - ar) - 0.72), 0.0, 1.0) * ((ang_s >= -65.0) & (ang_s <= 65.0))
-        rl = np.zeros((ch, cw, 4), dtype=np.uint8)
-        rl[..., :3] = pal_c["white"][:3]
-        rl[..., 3] = np.clip(np.round(arc_a * 255.0), 0, 255).astype(np.uint8)
-        canvas.alpha_composite(Image.fromarray(rl, mode="RGBA"))
+        acx = float(arc_cfg.get("cx", 255.67))
+        acy = float(arc_cfg.get("cy", 412.91))
+        ar = float(arc_cfg.get("outerRadiusPx", metrics.get("ArcCompassOuterRadiusPx", 327.85)))
+        arc_stroke = float(arc_cfg.get("ringStrokePx", 1.33))
+        clip_half = float(arc_cfg.get("clipHalfDeg", 50.21))
+        ring_col = pal_c["red"] if hdg_fail else pal_c["white"]
+
+        if hdg_fail:
+            yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
+            dist = np.hypot(xx - acx, yy - acy)
+            ang_s = np.degrees(np.arctan2(xx - acx, -(yy - acy)))
+            arc_a = np.clip(0.5 - (np.abs(dist - ar) - arc_stroke * 0.5), 0.0, 1.0) * (np.abs(ang_s) <= clip_half)
+            rl = np.zeros((ch, cw, 4), dtype=np.uint8)
+            rl[..., :3] = pal_c["red"][:3]
+            rl[..., 3] = np.clip(np.round(arc_a * 255.0), 0, 255).astype(np.uint8)
+            canvas.alpha_composite(Image.fromarray(rl, mode="RGBA"))
+        else:
+            arc_rose = textures.get("arcCompassRose")
+            if arc_rose is not None:
+                logical_sz = float(metrics.get("ArcCompassLogicalSize", 820.0))
+                dig_clip = float(arc_cfg["digitClipHalfDeg"]) if "digitClipHalfDeg" in arc_cfg else None
+                dig_clip_r = float(arc_cfg.get("digitClipRadiusPx", 344.5))
+                dig_x_min = float(arc_cfg["digitClipXMin"]) if "digitClipXMin" in arc_cfg else None
+                dig_x_max = float(arc_cfg["digitClipXMax"]) if "digitClipXMax" in arc_cfg else None
+                _sample_arc_compass_rose(
+                    canvas,
+                    arc_rose,
+                    logical_sz,
+                    acx,
+                    acy,
+                    hdg_deg,
+                    clip_half_deg=clip_half,
+                    digit_clip_half_deg=dig_clip,
+                    digit_clip_r_px=dig_clip_r,
+                    digit_clip_x_min=dig_x_min,
+                    digit_clip_x_max=dig_x_max,
+                )
+
         arc_rings = arc_cfg.get(
             "rings",
             [
-                {"frac": 0.25, "radiusPx": 81.7, "dashDeg": 6.75, "gapDeg": 5.0, "phaseDeg": -4.88},
-                {"frac": 0.5, "radiusPx": 163.7, "dashDeg": 3.4, "gapDeg": 2.5, "phaseDeg": -2.85},
-                {"frac": 0.75, "radiusPx": 245.7, "dashDeg": 2.2, "gapDeg": 1.7, "phaseDeg": 0.65},
+                {"frac": 0.25, "radiusPx": 81.83, "dashPx": 10.0, "gapPx": 6.5, "phaseDeg": -4.88, "spanMin": -88.4, "spanMax": 93.1},
+                {"frac": 0.5, "radiusPx": 163.88, "dashPx": 10.0, "gapPx": 6.5, "phaseDeg": -2.85, "spanMin": -82.5, "spanMax": 82.2},
+                {"frac": 0.75, "radiusPx": 245.91, "dashPx": 10.0, "gapPx": 6.5, "phaseDeg": 0.65, "spanMin": -82.3, "spanMax": 82.2},
             ],
         )
-        arc_stroke = float(arc_cfg.get("ringStrokePx", 1.4))
         for rinfo in arc_rings:
+            frac = float(rinfo.get("frac", 0.5))
+            if frac <= 0.26 and nd_range <= 10.0:
+                continue
+            r_px = float(rinfo["radiusPx"])
+            dash_px = float(rinfo.get("dashPx", 10.0))
+            gap_px = float(rinfo.get("gapPx", 6.5))
+            deg_per_px = 180.0 / (math.pi * max(1.0, r_px))
             _draw_nd_sdf_dashed_circle(
                 canvas,
                 acx,
                 acy,
-                float(rinfo["radiusPx"]),
-                arc_stroke,
-                pal_c["white"],
-                dash_deg=float(rinfo["dashDeg"]),
-                gap_deg=float(rinfo["gapDeg"]),
-                phase_deg=float(rinfo["phaseDeg"]),
-                arc_min_deg=-90.0,
-                arc_max_deg=90.0,
+                r_px,
+                float(rinfo.get("strokePx", arc_stroke)),
+                ring_col,
+                dash_deg=dash_px * deg_per_px,
+                gap_deg=gap_px * deg_per_px,
+                phase_deg=float(rinfo.get("phaseDeg", 0.0)),
+                arc_min_deg=float(rinfo.get("spanMin", -82.5)),
+                arc_max_deg=float(rinfo.get("spanMax", 82.2)),
             )
-        hi_s = 2
-        arc_hi = Image.new("RGBA", (cw * hi_s, ch * hi_s), (0, 0, 0, 0))
-        ad = ImageDraw.Draw(arc_hi)
-        f_arc_big = load_font("mono", 22 * hi_s, font_dir=font_dir)
-        f_arc_sm = load_font("mono", 16 * hi_s, font_dir=font_dir)
-        digit_off = float(arc_cfg.get("digitRadiusOffsetPx", 30.5))
-        start_d = int(math.floor(hdg_deg - 55))
-        end_d = int(math.ceil(hdg_deg + 55))
-        for deg in range(start_d - (start_d % 5), end_d + 5, 5):
-            rel = deg - hdg_deg
-            if abs(rel) > 44.5:
-                continue
-            rad = math.radians(rel)
-            is_10 = (deg % 10) == 0
-            t_len = 19.0 if is_10 else 9.5
-            r0, r1 = ar, ar + t_len
-            ad.line(
-                [(acx * hi_s + math.sin(rad) * r0 * hi_s, acy * hi_s - math.cos(rad) * r0 * hi_s),
-                 (acx * hi_s + math.sin(rad) * r1 * hi_s, acy * hi_s - math.cos(rad) * r1 * hi_s)],
-                fill=pal_c["white"],
-                width=max(2, int(round(1.5 * hi_s))),
-            )
-            if is_10:
-                d_norm = (deg % 360) // 10
-                is_card = (d_norm % 3) == 0
-                f_use = f_arc_big if is_card else f_arc_sm
-                tile = Image.new("RGBA", (80 * hi_s, 40 * hi_s), (0, 0, 0, 0))
-                ImageDraw.Draw(tile).text((40 * hi_s, 20 * hi_s), str(d_norm), font=f_use, fill=pal_c["white"], anchor="mm")
-                rot = tile.rotate(-rel, resample=Image.Resampling.BICUBIC, expand=True)
-                lr = (ar + digit_off) * hi_s
-                arc_hi.alpha_composite(rot, (int(round(acx * hi_s + math.sin(rad) * lr - rot.width * 0.5)),
-                                             int(round(acy * hi_s - math.cos(rad) * lr - rot.height * 0.5))))
-        canvas.alpha_composite(arc_hi.resize((cw, ch), Image.Resampling.LANCZOS))
+
+        # 5 white radial inner drift ticks on the 2.5 NM physical ring:
+        # range <= 10 NM -> r=[78.5, 84.5] (1/4 dashed ring hidden);
+        # 10 < range <= 20 NM -> r=[37.5, 44.5] (around aircraft nose); range > 20 -> hidden.
+        # Drift ticks stay white in HDG FAIL.
+        ait_cfg = layout.get("arcInnerTicks", {})
+        show_arc_ticks = bool(state.get("showInnerTicks", nd_range <= 20.0))
+        if show_arc_ticks:
+            if nd_range <= 10.0:
+                tr0 = float(ait_cfg.get("range10InnerR", 78.5))
+                tr1 = float(ait_cfg.get("range10OuterR", 84.5))
+            else:
+                tr0 = float(ait_cfg.get("range20InnerR", 37.5))
+                tr1 = float(ait_cfg.get("range20OuterR", 44.5))
+            t_stroke = float(ait_cfg.get("strokePx", 1.33))
+            t_angles = ait_cfg.get("anglesDeg", [-60.0, -30.0, 0.0, 30.0, 60.0])
+            t_hi = Image.new("RGBA", (cw * 2, ch * 2), (0, 0, 0, 0))
+            td = ImageDraw.Draw(t_hi)
+            for a in t_angles:
+                _draw_nd_radial_line(td, (acx + 0.5) * 2, (acy + 0.5) * 2, tr0 * 2, tr1 * 2, float(a), pal_c["white"], width=max(1, int(round(t_stroke * 2))))
+            canvas.alpha_composite(t_hi.resize((cw, ch), Image.Resampling.LANCZOS))
+
+        # Cyan range marks: ONLY 1/2 and 3/4 labels (no 1/4 mark!)
+        def _fmt_arc_rng(val: float) -> str:
+            return f"{val:.1f}" if abs(val - round(val)) > 1e-4 else f"{int(round(val))}"
+
         arm = layout.get("arcRangeMarks", {})
         arm_trk = float(arm.get("tracking", -0.5))
-        r_half = int(round(nd_range * 0.5))
-        r_3q = int(round(nd_range * 0.75))
-        _draw_nd_tracked(draw, float(arm.get("halfLeftX", 125.5)), float(arm.get("halfYBase", 351.0)), str(r_half), f_mono_15, pal_c["cyan"], tracking=arm_trk, align="center")
-        _draw_nd_tracked(draw, float(arm.get("halfRightX", 384.5)), float(arm.get("halfYBase", 351.0)), str(r_half), f_mono_15, pal_c["cyan"], tracking=arm_trk, align="center")
-        _draw_nd_tracked(draw, float(arm.get("threeQuarterLeftX", 51.5)), float(arm.get("threeQuarterYBase", 321.0)), str(r_3q), f_mono_15, pal_c["cyan"], tracking=arm_trk, align="center")
-        _draw_nd_tracked(draw, float(arm.get("threeQuarterRightX", 457.0)), float(arm.get("threeQuarterYBase", 321.0)), str(r_3q), f_mono_15, pal_c["cyan"], tracking=arm_trk, align="center")
-        # Fixed yellow ARC lubber line drawn UNDER bearing pointers (SDF exact width, matches reference)
-        lb_hw = float(lb_cfg.get("halfWidthPx", 1.65))
-        lb_cx = float(lb_cfg.get("cx", acx))
-        lb_y0 = float(lb_cfg.get("arcTopY", 70.5))
-        lb_y1 = float(lb_cfg.get("arcBottomY", 99.5))
-        yy_l, xx_l = np.mgrid[0:ch, 0:cw].astype(np.float32)
-        la_x = np.clip(0.5 - (np.abs(xx_l - lb_cx) - lb_hw), 0.0, 1.0)
-        la_y = np.clip(yy_l - (lb_y0 - 0.5), 0.0, 1.0) * np.clip((lb_y1 + 0.5) - yy_l, 0.0, 1.0)
-        lb_layer = np.zeros((ch, cw, 4), dtype=np.uint8)
-        lb_layer[..., :3] = pal_c["yellow"][:3]
-        lb_layer[..., 3] = np.clip(np.round(la_x * la_y * 255.0), 0, 255).astype(np.uint8)
-        canvas.alpha_composite(Image.fromarray(lb_layer, mode="RGBA"))
+        r_half_s = _fmt_arc_rng(nd_range * 0.5)
+        r_3q_s = _fmt_arc_rng(nd_range * 0.75)
+        _draw_nd_tracked(draw, float(arm.get("halfLeftX", 117.33)), float(arm.get("halfYBase", 352.0)), r_half_s, f_mono_15, pal_c["cyan"], tracking=arm_trk, align="left")
+        _draw_nd_tracked(draw, float(arm.get("halfRightX2", 392.67)), float(arm.get("halfYBase", 352.0)), r_half_s, f_mono_15, pal_c["cyan"], tracking=arm_trk, align="right")
+        _draw_nd_tracked(draw, float(arm.get("threeQuarterLeftX", 39.33)), float(arm.get("threeQuarterYBase", 321.33)), r_3q_s, f_mono_15, pal_c["cyan"], tracking=arm_trk, align="left")
+        _draw_nd_tracked(draw, float(arm.get("threeQuarterRightX2", 470.67)), float(arm.get("threeQuarterYBase", 321.33)), r_3q_s, f_mono_15, pal_c["cyan"], tracking=arm_trk, align="right")
+
+        # EFIS map overlays (clipped analytically to forward arc sector)
+        if not hdg_fail and state.get("mapSymbols"):
+            _draw_nd_map_overlays(canvas, list(state["mapSymbols"]), acx, acy, hdg_deg, nd_range, ar, clip_half, pal_c, sprites, f_mono_13)
+
+        # Fixed yellow ARC lubber line drawn UNDER bearing pointers (when heading valid)
+        if not hdg_fail:
+            lb_hw = float(lb_cfg.get("halfWidthPx", 1.35))
+            lb_cx = float(lb_cfg.get("cx", acx))
+            lb_y0 = float(lb_cfg.get("arcTopY", 70.67))
+            lb_y1 = float(lb_cfg.get("arcBottomY", 100.0))
+            yy_l, xx_l = np.mgrid[0:ch, 0:cw].astype(np.float32)
+            la_x = np.clip(0.5 - (np.abs(xx_l - lb_cx) - lb_hw), 0.0, 1.0)
+            la_y = np.clip(yy_l - (lb_y0 - 0.5), 0.0, 1.0) * np.clip((lb_y1 + 0.5) - yy_l, 0.0, 1.0)
+            lb_layer = np.zeros((ch, cw, 4), dtype=np.uint8)
+            lb_layer[..., :3] = pal_c["yellow"][:3]
+            lb_layer[..., 3] = np.clip(np.round(la_x * la_y * 255.0), 0, 255).astype(np.uint8)
+            canvas.alpha_composite(Image.fromarray(lb_layer, mode="RGBA"))
+
+        # Bearing pointers (r=245.5..327.85; reciprocal tail visible when in forward view; NOT hidden at +-90 deg)
         p1 = state.get("p1")
-        if p1 and p1.get("relDeg") is not None:
-            _draw_nd_bearing_pointer(canvas, acx, acy, float(p1["relDeg"]), 1, str(p1["type"]), 245.7, ar, pal_c, sprites, draw_tail=False)
+        if p1 and p1.get("type", "OFF").upper() != "OFF" and not hdg_fail and p1.get("relDeg") is not None:
+            _draw_nd_bearing_pointer(canvas, acx, acy, float(p1["relDeg"]), 1, str(p1["type"]), 245.5, ar, pal_c, sprites, draw_tail=True)
         p2 = state.get("p2")
-        if p2 and p2.get("relDeg") is not None:
-            _draw_nd_bearing_pointer(canvas, acx, acy, float(p2["relDeg"]), 2, str(p2["type"]), 245.7, ar, pal_c, sprites, draw_tail=False)
-        if "sym_nd_track_diamond" in sprites:
-            _paste_rotated_at_polar(canvas, sprites["sym_nd_track_diamond"], acx, acy, ar - 6.0, trk_deg - hdg_deg)
-        if "sym_nd_aircraft" in sprites:
-            _paste_subpixel_center(canvas, sprites["sym_nd_aircraft"], float(ac_cfg.get("cx", 255.5)), float(ac_cfg.get("arcCy", 416.8)))
+        if p2 and p2.get("type", "OFF").upper() != "OFF" and p2.get("relDeg") is not None:
+            _draw_nd_bearing_pointer(canvas, acx, acy, float(p2["relDeg"]), 2, str(p2["type"]), 245.5, ar, pal_c, sprites, draw_tail=True)
+
+        # Green track diamond (no track line in HDG mode) and cyan HDG bug / off-arc readout
+        if not hdg_fail:
+            if "sym_nd_track_diamond" in sprites:
+                _paste_rotated_at_polar(canvas, sprites["sym_nd_track_diamond"], acx, acy, ar - 6.0, trk_deg - hdg_deg)
+            if sel_hdg is not None:
+                delta = ((float(sel_hdg) - hdg_deg + 180.0) % 360.0) - 180.0
+                off_thresh = float(arc_cfg.get("offArcBugThresholdDeg", 48.25))
+                if abs(delta) <= off_thresh:
+                    if "sym_nd_hdg_bug" in sprites:
+                        hb_r = float(arc_cfg.get("hdgBugOrbitRadiusPx", ar + 10.2))
+                        _paste_rotated_at_polar(canvas, sprites["sym_nd_hdg_bug"], acx, acy, hb_r, delta)
+                else:
+                    is_left = delta < 0.0
+                    off_cfg = layout.get("arcOffHdgLeft" if is_left else "arcOffHdgRight", {})
+                    off_r = float(off_cfg.get("radiusPx", 378.7))
+                    off_ang = float(off_cfg.get("angleDeg", -38.1 if is_left else 37.9))
+                    txt = f"{int(round(float(sel_hdg))) % 360:03d}"
+                    f_off = load_font("regular", int(round(float(off_cfg.get("fontSize", 16)))), font_dir=font_dir)
+                    tile = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+                    ImageDraw.Draw(tile).text((32, 16), txt, font=f_off, fill=pal_c["cyan"], anchor="mm")
+                    rot = tile.rotate(-off_ang, resample=Image.Resampling.BICUBIC, expand=True)
+                    rad_o = math.radians(off_ang)
+                    _paste_subpixel_center(canvas, rot, acx + math.sin(rad_o) * off_r, acy - math.cos(rad_o) * off_r)
+
+        # Fixed yellow aircraft OR red center circle on HDG FAIL
+        if hdg_fail:
+            hf_c = layout.get("hdgFailCenterCircle", {})
+            acy_c = float(ac_cfg.get("arcCy", 417.0))
+            yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
+            dist = np.hypot(xx - acx, yy - acy_c)
+            ring_a = np.clip(0.5 - (np.abs(dist - float(hf_c.get("radiusPx", 5.9))) - 0.72), 0.0, 1.0)
+            rl = np.zeros((ch, cw, 4), dtype=np.uint8)
+            rl[..., :3] = pal_c["red"][:3]
+            rl[..., 3] = np.clip(np.round(ring_a * 255.0), 0, 255).astype(np.uint8)
+            canvas.alpha_composite(Image.fromarray(rl, mode="RGBA"))
+        elif "sym_nd_aircraft" in sprites:
+            _paste_subpixel_center(canvas, sprites["sym_nd_aircraft"], float(ac_cfg.get("cx", 255.67)), float(ac_cfg.get("arcCy", 417.0)))
+
         _draw_corners()
+        if hdg_fail:
+            hf = layout.get("hdgRedFlag", {})
+            _draw_nd_tracked(draw, float(hf.get("cx", 255.0)), float(hf.get("yBase", 161.0)), "HDG", f_mono_22, pal_c["red"], tracking=float(hf.get("tracking", -0.5)), align="center")
         _draw_center_msg()
         return canvas
 
-    # ROSE NAV / ROSE VOR / HDG FAIL
+    # ROSE NAV / ROSE VOR / ROSE LS / HDG FAIL
     cx = float(cr_cfg.get("cx", 255.5))
     cy = float(cr_cfg.get("cy", 255.5))
     r_out = float(cr_cfg.get("outerRadiusPx", metrics.get("CompassOuterRadiusPx", 166.5)))
     r_in = float(cr_cfg.get("innerRadiusPx", metrics.get("CompassInnerRadiusPx", 83.25)))
 
-    # 1. Inner dashed ring (ROSE NAV / HDG FAIL only)
-    if mode != "ROSE VOR":
+    # 1. Inner dashed ring (ROSE NAV / HDG FAIL only; hidden in ROSE VOR and ROSE LS)
+    if mode not in ("ROSE VOR", "ROSE LS"):
         ring_col = pal_c["red"] if hdg_fail else pal_c["white"]
         _draw_nd_sdf_dashed_circle(
             canvas,
@@ -2071,10 +2333,10 @@ def compose_nd_scenario(
         )
 
     # 2. 12 FIXED white radial inner ticks (2x supersampled)
-    show_inner_ticks = bool(state.get("showInnerTicks", mode == "ROSE VOR" or nd_range <= 20))
+    show_inner_ticks = bool(state.get("showInnerTicks", mode in ("ROSE VOR", "ROSE LS") or nd_range <= 20))
     if show_inner_ticks:
-        if mode == "ROSE VOR":
-            tr0, tr1 = float(it_cfg.get("vorInnerR", 80.5)), float(it_cfg.get("vorOuterR", 86.5))
+        if mode in ("ROSE VOR", "ROSE LS"):
+            tr0, tr1 = float(it_cfg.get("vorInnerR", 80.33)), float(it_cfg.get("vorOuterR", 86.45))
         else:
             tr0, tr1 = float(it_cfg.get("navInnerR", 38.5)), float(it_cfg.get("navOuterR", 44.5))
         step_deg = int(it_cfg.get("stepDeg", 30))
@@ -2082,7 +2344,7 @@ def compose_nd_scenario(
         t_hi = Image.new("RGBA", (cw * 2, ch * 2), (0, 0, 0, 0))
         td = ImageDraw.Draw(t_hi)
         for a in range(0, 360, step_deg):
-            _draw_nd_radial_line(td, cx * 2, cy * 2, tr0 * 2, tr1 * 2, float(a), pal_c["white"], width=max(1, int(round(tw * 2))))
+            _draw_nd_radial_line(td, (cx + 0.5) * 2, (cy + 0.5) * 2, tr0 * 2, tr1 * 2, float(a), pal_c["white"], width=max(1, int(round(tw * 2))))
         canvas.alpha_composite(t_hi.resize((cw, ch), Image.Resampling.LANCZOS))
 
     # 3. Outer compass ring
@@ -2116,7 +2378,11 @@ def compose_nd_scenario(
     _draw_nd_tracked(draw, float(rmi.get("x", 206.5)), float(rmi.get("yBase", 316.0)), _fmt_rng(nd_range * 0.25), f_mono_15, pal_c["cyan"], tracking=float(rmi.get("tracking", -0.5)), align="left")
     _draw_nd_tracked(draw, float(rmo.get("x", 141.0)), float(rmo.get("yBase", 371.0)), _fmt_rng(nd_range * 0.5), f_mono_15, pal_c["cyan"], tracking=float(rmo.get("tracking", -0.5)), align="left")
 
-    # 5. VOR course pointer + 4 hollow white dots + CDI bar
+    # 4b. EFIS map overlays in ROSE NAV (clipped analytically to outer compass circle)
+    if mode == "ROSE NAV" and not hdg_fail and state.get("mapSymbols"):
+        _draw_nd_map_overlays(canvas, list(state["mapSymbols"]), cx, cy, hdg_deg, nd_range, r_out, None, pal_c, sprites, f_mono_13)
+
+    # 5. VOR course pointer + 4 hollow white dots + CDI bar (or ROSE LS course pointer + dots)
     if mode == "ROSE VOR" and not hdg_fail:
         vor_cfg = layout.get("vorCourseAndCdi", {})
         vor_crs = state.get("vorCrs")
@@ -2161,18 +2427,93 @@ def compose_nd_scenario(
                 cdi_rot = sprites[cdi_key].rotate(-crs_rel, resample=Image.Resampling.BICUBIC, expand=True)
                 _paste_subpixel_center(canvas, cdi_rot, cx + px_v * offset_px, cy + py_v * offset_px)
 
+    ls_crs_rel = 0.0
+    if mode == "ROSE LS" and not hdg_fail:
+        ls_cfg = layout.get("lsCourseAndCdi", {})
+        ls_crs = state.get("ilsCrs")
+        ls_crs_valid = bool(state.get("ilsCrsValid", ls_crs is not None))
+        crs_ref = float(ls_crs) if ls_crs is not None else hdg_deg
+        ls_crs_rel = crs_ref - hdg_deg
+        rad_c = math.radians(ls_crs_rel)
+        ux, uy = math.sin(rad_c), -math.cos(rad_c)
+        px_v, py_v = math.cos(rad_c), math.sin(rad_c)
+
+        if ls_crs_valid and ls_crs is not None:
+            sh_hi = Image.new("RGBA", (cw * 2, ch * 2), (0, 0, 0, 0))
+            sd = ImageDraw.Draw(sh_hi)
+            sh_w = max(2, int(round(float(ls_cfg.get("shaftStrokePx", 2.0)) * 2)))
+            hcx_v, hcy_v = (cx + 0.5) * 2, (cy + 0.5) * 2
+            for r0, r1 in ((59.0, r_out), (-r_out, -59.0)):
+                sd.line(
+                    [(hcx_v + ux * r0 * 2, hcy_v + uy * r0 * 2), (hcx_v + ux * r1 * 2, hcy_v + uy * r1 * 2)],
+                    fill=pal_c["lsMagenta"],
+                    width=sh_w,
+                )
+            canvas.alpha_composite(sh_hi.resize((cw, ch), Image.Resampling.LANCZOS))
+            if "sym_nd_ls_crossbar" in sprites:
+                _paste_rotated_at_polar(canvas, sprites["sym_nd_ls_crossbar"], cx, cy, float(ls_cfg.get("crossbarRadiusPx", 85.33)), ls_crs_rel)
+
+        ls_dot_key = "sym_nd_ls_loc_dot" if "sym_nd_ls_loc_dot" in sprites else "sym_nd_vor_dot"
+        if ls_dot_key in sprites:
+            dot_sp = sprites[ls_dot_key]
+            for off in ls_cfg.get("dotOffsetsPx", [-98.67, -49.33, 49.33, 98.67]):
+                dx = cx + px_v * float(off)
+                dy = cy + py_v * float(off)
+                _paste_subpixel_center(canvas, dot_sp, dx, dy)
+
     # 6. Fixed yellow lubber line (y=75..102, drawn UNDER bearing pointers — white shaft overlays y=89..102 in ref)
     if not hdg_fail and "sym_nd_lubber" in sprites:
         lb = sprites["sym_nd_lubber"]
         _paste_subpixel_center(canvas, lb, float(lb_cfg.get("cx", cx)), float(lb_cfg.get("topY", 74.3)) + (lb.height - 1) * 0.5)
 
-    # 7. Bearing pointers 1 & 2 (ON TOP of compass ring, lubber & dots)
+    # 7. Bearing pointers 1 & 2 (ON TOP of compass ring, lubber & dots; UNDER ROSE LS LOC bar)
     p1 = state.get("p1")
     if p1 and p1.get("type", "OFF").upper() != "OFF" and not hdg_fail and p1.get("relDeg") is not None:
         _draw_nd_bearing_pointer(canvas, cx, cy, float(p1["relDeg"]), 1, str(p1["type"]), r_in, r_out, pal_c, sprites)
     p2 = state.get("p2")
     if p2 and p2.get("type", "OFF").upper() != "OFF" and p2.get("relDeg") is not None:
         _draw_nd_bearing_pointer(canvas, cx, cy, float(p2["relDeg"]), 2, str(p2["type"]), r_in, r_out, pal_c, sprites)
+
+    # 7b. ROSE LS magenta LOC deviation bar (OVER green ADF2 pointer, UNDER yellow aircraft)
+    if mode == "ROSE LS" and not hdg_fail and bool(state.get("ilsValid", False)) and bool(state.get("locValid", True)):
+        ls_cfg = layout.get("lsCourseAndCdi", {})
+        dot_spacing = float(ls_cfg.get("dotSpacingPx", 49.33))
+        max_dots = float(ls_cfg.get("cdiMaxDots", 2.0))
+        loc_dots = max(-max_dots, min(max_dots, float(state.get("locDots", 0.0))))
+        offset_px = loc_dots * dot_spacing
+        rad_c = math.radians(ls_crs_rel)
+        px_v, py_v = math.cos(rad_c), math.sin(rad_c)
+        if "sym_nd_ls_cdi_bar" in sprites:
+            bar_rot = sprites["sym_nd_ls_cdi_bar"].rotate(-ls_crs_rel, resample=Image.Resampling.BICUBIC, expand=True)
+            _paste_subpixel_center(canvas, bar_rot, cx + px_v * offset_px, cy + py_v * offset_px)
+
+    # 7c. ROSE LS right-side G/S scale (persists in HDG FAIL)
+    if mode == "ROSE LS":
+        gs_cfg = layout.get("lsGsScale", {})
+        gx = float(gs_cfg.get("xCenterPx", 499.5))
+        gs_dot_spacing = float(gs_cfg.get("dotSpacingPx", 42.67))
+        if "sym_nd_ls_gs_dot" in sprites:
+            gdot = sprites["sym_nd_ls_gs_dot"]
+            for off_y in gs_cfg.get("dotOffsetsPx", [-85.33, -42.67, 42.67, 85.33]):
+                _paste_subpixel_center(canvas, gdot, gx, cy + float(off_y))
+        if not bool(state.get("gsFail", False)) and "sym_nd_ls_gs_ref_bar" in sprites:
+            _paste_subpixel_center(canvas, sprites["sym_nd_ls_gs_ref_bar"], gx, cy)
+        if bool(state.get("ilsValid", False)) and bool(state.get("gsValid", True)):
+            max_gs = float(gs_cfg.get("maxDots", 2.0))
+            raw_gs = float(state.get("gsDots", 0.0))
+            clamped_gs = max(-max_gs, min(max_gs, raw_gs))
+            is_peg = abs(raw_gs) >= max_gs - 1e-4
+            if is_peg and "sym_nd_ls_gs_diamond_half" in sprites:
+                hdia = sprites["sym_nd_ls_gs_diamond_half"]
+                if raw_gs > 0.0:
+                    # Bottom peg (+2 dots): flip '^' vertically to 'v' with open tips on bottom dot center
+                    hdia_flip = hdia.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+                    _paste_subpixel_center(canvas, hdia_flip, gx, cy + max_gs * gs_dot_spacing + 5.25)
+                else:
+                    # Top peg (-2 dots): '^' with open tips on top dot center
+                    _paste_subpixel_center(canvas, hdia, gx, cy - max_gs * gs_dot_spacing - 5.25)
+            elif "sym_nd_ls_gs_diamond" in sprites:
+                _paste_subpixel_center(canvas, sprites["sym_nd_ls_gs_diamond"], gx, cy + clamped_gs * gs_dot_spacing)
 
     # 8. Track diamond & cyan HDG bug (ON TOP of compass digits)
     if not hdg_fail:
@@ -2202,6 +2543,21 @@ def compose_nd_scenario(
     if hdg_fail:
         hf = layout.get("hdgRedFlag", {})
         _draw_nd_tracked(draw, float(hf.get("cx", 255.0)), float(hf.get("yBase", 161.0)), "HDG", f_mono_22, pal_c["red"], tracking=float(hf.get("tracking", -0.5)), align="center")
+    if mode == "ROSE LS":
+        if bool(state.get("locFail", False)):
+            lf = layout.get("lsLocFlag", {})
+            lx_f = float(lf.get("cx", 255.5))
+            ly_f = float(lf.get("yBase", 340.0))
+            draw.rectangle([lx_f - 28.0, ly_f - 20.0, lx_f + 28.0, ly_f + 4.0], fill=pal_c["bg"])
+            _draw_nd_tracked(draw, lx_f, ly_f, "LOC", f_mono_22, pal_c["red"], tracking=0.0, align="center")
+        if bool(state.get("gsFail", False)):
+            gf = layout.get("lsGsFlag", {})
+            gx_f = float(gf.get("cx", 499.5))
+            gy_f = float(gf.get("cy", 255.5))
+            step_y = float(gf.get("stepY", 22.0))
+            draw.rectangle([gx_f - 10.0, gy_f - step_y - 11.0, gx_f + 10.0, gy_f + step_y + 11.0], fill=pal_c["bg"])
+            for idx, ch_s in enumerate(("G", "/", "S")):
+                _draw_nd_tracked(draw, gx_f, gy_f + (idx - 1) * step_y + 8.0, ch_s, f_mono_20, pal_c["red"], tracking=0.0, align="center")
     _draw_center_msg()
     return canvas
 
@@ -2212,7 +2568,11 @@ def _write_nd_dark_sheets(
 ) -> list[Path]:
     outputs: list[Path] = []
     dark_bg = (14, 18, 24, 255)
-    for key, fname, max_dim in (("compassRose", "qa_compassrose_dark.png", 512), ("symbolAtlas", "qa_symbolatlas_dark.png", 512)):
+    for key, fname, max_dim in (
+        ("compassRose", "qa_compassrose_dark.png", 512),
+        ("arcCompassRose", "qa_arccompassrose_dark.png", 1024),
+        ("symbolAtlas", "qa_symbolatlas_dark.png", 512),
+    ):
         img = textures.get(key)
         if img is None:
             continue
