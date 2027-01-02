@@ -9,12 +9,46 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public const float VecDirtyEpsSq = 1e-6f;
         public const float InvalidFloat = -1e9f;
         public const float MetersPerSecondToKnots = 1.94384449f;
+
+        public const int PageRoseNav = 0;
+        public const int PageRoseVor = 1;
+        public const int PageRoseLs = 2;
+        public const int PageArc = 3;
+
         public const float CdiDegPerDot = 5.0f;
         public const float CdiMaxDotsFcom = 2.0f;
         public const float CdiDotSpacingPx = 49.33f;
+
+        public const float LsLocDegPerDot = 0.8f;
+        public const float LsGsDegPerDot = 0.4f;
+        public const float LsMaxDots = 2.0f;
+        public const float LsLocDotSpacingPx = 49.33f;
+        public const float LsGsDotSpacingPx = 42.67f;
+        public const float LsLocExcessDots = 0.25f;
+        public const float LsLocExcessRaFt = 15.0f;
+        public const float LsGsExcessDots = 1.0f;
+        public const float LsGsExcessRaFt = 100.0f;
+
+        public const float RoseOuterRadiusPx = 166.5f;
+        public const float ArcCx = 255.5f;
+        public const float ArcCy = 412.83f;
+        public const float ArcOuterRadiusPx = 327.85f;
+        public const float ArcClipHalfDeg = 50.21f;
+        public const float ArcOffHdgThresholdDeg = 48.25f;
+
+        // EIS2 Magenta #FF94FF
+        public const float LsMagentaR = 1.0f;
+        public const float LsMagentaG = 148f / 255f;
+        public const float LsMagentaB = 1.0f;
+
         public const float FlagFlashDurationSec = 9.0f;
         public const float FlagFlashPeriodSec = 0.5f;
         public const float TransitionFailSec = 6.0f;
+
+        public static Color GetLsMagenta()
+        {
+            return new Color(LsMagentaR, LsMagentaG, LsMagentaB, 1f);
+        }
 
         public static float SanitizeFinite(float v) { return (v >= -1e9f && v <= 1e9f) ? v : 0f; }
 
@@ -24,12 +58,28 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             return r >= 360f ? 0f : r;
         }
 
+        public static bool IsFlashOn(bool active, float elapsedSinceTrigger)
+        {
+            if (!active) return false;
+            float phase = elapsedSinceTrigger - Mathf.Floor(elapsedSinceTrigger / FlagFlashPeriodSec) * FlagFlashPeriodSec;
+            return phase < (FlagFlashPeriodSec * 0.5f);
+        }
+
         public static bool IsFlagVisible(bool active, float elapsedSinceTrigger)
         {
             if (!active) return false;
             if (elapsedSinceTrigger >= FlagFlashDurationSec) return true;
-            float phase = elapsedSinceTrigger - Mathf.Floor(elapsedSinceTrigger / FlagFlashPeriodSec) * FlagFlashPeriodSec;
-            return phase < (FlagFlashPeriodSec * 0.5f);
+            return IsFlashOn(true, elapsedSinceTrigger);
+        }
+
+        public static float RangeNmFromIndex(int rangeIndex)
+        {
+            if (rangeIndex <= 0) return 10f;
+            if (rangeIndex == 1) return 20f;
+            if (rangeIndex == 2) return 40f;
+            if (rangeIndex == 3) return 80f;
+            if (rangeIndex == 4) return 160f;
+            return 320f;
         }
 
         public static void SetLocalZRot(Transform tf, float deg)
@@ -41,6 +91,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         {
             Vector3 lp = tf.localPosition;
             tf.localPosition = new Vector3(x, lp.y, lp.z);
+        }
+
+        public static bool SetLocalPosIfChanged(Transform tf, ref Vector2 cache, float x, float y, bool force)
+        {
+            if (tf == null) return false;
+            if (!force && Mathf.Abs(cache.x - x) <= DirtyEps && Mathf.Abs(cache.y - y) <= DirtyEps) return false;
+            cache = new Vector2(x, y);
+            Vector3 lp = tf.localPosition;
+            tf.localPosition = new Vector3(x, y, lp.z);
+            return true;
         }
 
         public static bool SetActiveIfChanged(GameObject go, ref bool cache, bool value, bool force)

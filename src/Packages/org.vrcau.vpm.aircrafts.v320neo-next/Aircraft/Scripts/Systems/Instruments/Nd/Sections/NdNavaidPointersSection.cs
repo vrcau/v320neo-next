@@ -9,16 +9,26 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class NdNavaidPointersSection : UdonSharpBehaviour
     {
-        [Header("Bearing Pointers")]
+        [Header("Bearing Pointers (ROSE: r=83.25..166.5; ARC: r=245.5..327.85)")]
         public GameObject p1VorPointerGo;
         public Transform p1VorPivot;
+        public GameObject p1VorRoseGo;
+        public GameObject p1VorArcGo;
+
         public GameObject p1AdfPointerGo;
         public Transform p1AdfPivot;
+        public GameObject p1AdfRoseGo;
+        public GameObject p1AdfArcGo;
 
         public GameObject p2VorPointerGo;
         public Transform p2VorPivot;
+        public GameObject p2VorRoseGo;
+        public GameObject p2VorArcGo;
+
         public GameObject p2AdfPointerGo;
         public Transform p2AdfPivot;
+        public GameObject p2AdfRoseGo;
+        public GameObject p2AdfArcGo;
 
         [Header("Bottom-Left Block (Pointer 1)")]
         public GameObject blRootGo;
@@ -60,6 +70,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         private bool _lastP2AdfActive;
         private float _lastP2VorRot;
         private float _lastP2AdfRot;
+
+        private bool _lastP1VorRose;
+        private bool _lastP1VorArc;
+        private bool _lastP1AdfRose;
+        private bool _lastP1AdfArc;
+        private bool _lastP2VorRose;
+        private bool _lastP2VorArc;
+        private bool _lastP2AdfRose;
+        private bool _lastP2AdfArc;
+
+        private Vector2 _lastP1VorPos;
+        private Vector2 _lastP1AdfPos;
+        private Vector2 _lastP2VorPos;
+        private Vector2 _lastP2AdfPos;
 
         private bool _lastBlRootActive;
         private bool _lastBlVorIcon;
@@ -115,6 +139,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             _lastP2VorRot = NdUiHelpers.InvalidFloat;
             _lastP2AdfRot = NdUiHelpers.InvalidFloat;
 
+            _lastP1VorPos = new Vector2(NdUiHelpers.InvalidFloat, NdUiHelpers.InvalidFloat);
+            _lastP1AdfPos = new Vector2(NdUiHelpers.InvalidFloat, NdUiHelpers.InvalidFloat);
+            _lastP2VorPos = new Vector2(NdUiHelpers.InvalidFloat, NdUiHelpers.InvalidFloat);
+            _lastP2AdfPos = new Vector2(NdUiHelpers.InvalidFloat, NdUiHelpers.InvalidFloat);
+
             _lastBlType = null;
             _lastBlIdentFreq = null;
             _lastBlDmeVal = null;
@@ -138,6 +167,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             bool dirty = false;
 
             bool hdgValid = active && _data.hdgValid;
+            bool isArc = _data.isArc;
+            float pivX = isArc ? -0.5f : 0f;
+            float pivY = isArc ? (256f - NdUiHelpers.ArcCy) : 0f;
+
             byte p1Sel = _data.p1Selector;
             byte p2Sel = _data.p2Selector;
 
@@ -147,19 +180,45 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             bool p2IsAdf = p2Sel == (byte)NavigationDisplayVorAdfSelector.Adf;
 
             bool showP1VorPtr = hdgValid && p1IsVor && _data.p1SignalValid && !_data.p1RxFlagVisible;
-            bool showP1AdfPtr = hdgValid && p1IsAdf && _data.p1SignalValid && !_data.p1RxFlagVisible;
+            bool showP1AdfPtr = active && p1IsAdf && _data.p1SignalValid && !_data.p1RxFlagVisible;
             bool showP2VorPtr = hdgValid && p2IsVor && _data.p2SignalValid && !_data.p2RxFlagVisible;
-            bool showP2AdfPtr = hdgValid && p2IsAdf && _data.p2SignalValid && !_data.p2RxFlagVisible;
+            bool showP2AdfPtr = active && p2IsAdf && _data.p2SignalValid && !_data.p2RxFlagVisible;
 
             dirty |= NdUiHelpers.SetActiveIfChanged(p1VorPointerGo, ref _lastP1VorActive, showP1VorPtr, force);
-            if (showP1VorPtr) dirty |= NdUiHelpers.SetRotIfChanged(p1VorPivot, ref _lastP1VorRot, -_data.p1RelBearingDeg, force);
+            if (showP1VorPtr)
+            {
+                dirty |= NdUiHelpers.SetLocalPosIfChanged(p1VorPivot, ref _lastP1VorPos, pivX, pivY, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p1VorRoseGo, ref _lastP1VorRose, !isArc, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p1VorArcGo, ref _lastP1VorArc, isArc, force);
+                dirty |= NdUiHelpers.SetRotIfChanged(p1VorPivot, ref _lastP1VorRot, -_data.p1RelBearingDeg, force);
+            }
+
             dirty |= NdUiHelpers.SetActiveIfChanged(p1AdfPointerGo, ref _lastP1AdfActive, showP1AdfPtr, force);
-            if (showP1AdfPtr) dirty |= NdUiHelpers.SetRotIfChanged(p1AdfPivot, ref _lastP1AdfRot, -_data.p1RelBearingDeg, force);
+            if (showP1AdfPtr)
+            {
+                dirty |= NdUiHelpers.SetLocalPosIfChanged(p1AdfPivot, ref _lastP1AdfPos, pivX, pivY, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p1AdfRoseGo, ref _lastP1AdfRose, !isArc, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p1AdfArcGo, ref _lastP1AdfArc, isArc, force);
+                dirty |= NdUiHelpers.SetRotIfChanged(p1AdfPivot, ref _lastP1AdfRot, -_data.p1RelBearingDeg, force);
+            }
 
             dirty |= NdUiHelpers.SetActiveIfChanged(p2VorPointerGo, ref _lastP2VorActive, showP2VorPtr, force);
-            if (showP2VorPtr) dirty |= NdUiHelpers.SetRotIfChanged(p2VorPivot, ref _lastP2VorRot, -_data.p2RelBearingDeg, force);
+            if (showP2VorPtr)
+            {
+                dirty |= NdUiHelpers.SetLocalPosIfChanged(p2VorPivot, ref _lastP2VorPos, pivX, pivY, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p2VorRoseGo, ref _lastP2VorRose, !isArc, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p2VorArcGo, ref _lastP2VorArc, isArc, force);
+                dirty |= NdUiHelpers.SetRotIfChanged(p2VorPivot, ref _lastP2VorRot, -_data.p2RelBearingDeg, force);
+            }
+
             dirty |= NdUiHelpers.SetActiveIfChanged(p2AdfPointerGo, ref _lastP2AdfActive, showP2AdfPtr, force);
-            if (showP2AdfPtr) dirty |= NdUiHelpers.SetRotIfChanged(p2AdfPivot, ref _lastP2AdfRot, -_data.p2RelBearingDeg, force);
+            if (showP2AdfPtr)
+            {
+                dirty |= NdUiHelpers.SetLocalPosIfChanged(p2AdfPivot, ref _lastP2AdfPos, pivX, pivY, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p2AdfRoseGo, ref _lastP2AdfRose, !isArc, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(p2AdfArcGo, ref _lastP2AdfArc, isArc, force);
+                dirty |= NdUiHelpers.SetRotIfChanged(p2AdfPivot, ref _lastP2AdfRot, -_data.p2RelBearingDeg, force);
+            }
 
             bool showBl = active && (p1IsVor || p1IsAdf);
             dirty |= NdUiHelpers.SetActiveIfChanged(blRootGo, ref _lastBlRootActive, showBl, force);

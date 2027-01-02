@@ -1,6 +1,7 @@
 using JetBrains.Annotations;
 using UdonSharp;
 using UnityEngine;
+using VAU.V320NeoNext.Runtime.AircraftSetup;
 using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl;
 using VAU.V320NeoNext.Runtime.Systems.Navigation.RadioNavCommon;
@@ -11,6 +12,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
     public class NdDataAdapter : AbstractAvionicsBusClient
     {
         public bool isRightSide;
+
+        [Header("Scene Dependencies")]
+        public VAU320LocalAircraftSettings localAircraftSettings;
 
         [Header("Local Display State")]
         public bool isPowered = true;
@@ -25,6 +29,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public int testEfisPageOverride = -1;
         public int testRangeIndex = 1;
         public bool testShowInnerTicks = true;
+        public bool testDisableDeviationFlash = false;
+        public bool testDisableWindArrow = false;
 
         public bool testHdgFail = false;
         public bool testVorFail = false;
@@ -34,6 +40,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public bool testAdf2RxFail = false;
         public bool testDme1Fail = false;
         public bool testDme2Fail = false;
+        public bool testLocFail = false;
+        public bool testGsFail = false;
         public bool testModeChangeActive = false;
         public bool testRangeChangeActive = false;
         public bool testMapNotAvail = false;
@@ -67,6 +75,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public bool testVorFrom = false;
         public float testVorCourseDevDeg = 0f;
 
+        [Header("QA ROSE LS Overrides")]
+        public int testIlsSide = 2;
+        public int testIlsFreqKhz = 109500;
+        public bool testIlsCrsValid = true;
+        public bool testIlsCrsFail = false;
+        public int testIlsCrsDeg = 348;
+        public string testIlsIdent = "IAB";
+        public bool testIlsBackCourse = false;
+        public bool testIlsLocValid = true;
+        public bool testIlsGsValid = true;
+        public float testIlsLocDevDeg = 0.4f;
+        public float testIlsGsDevDeg = -0.2f;
+        public float testRaFt = 1000f;
+
+        [Header("QA Bearing Pointers")]
         public byte testP1Selector = 2;
         public bool testP1Tuned = true;
         public bool testP1SignalValid = true;
@@ -87,11 +110,29 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public float testP2RelBearingDeg = 305f;
         public byte testP2TuningSource = 1;
 
+        [Header("QA Map Overlay Overrides")]
+        public byte testFilterMode = 0;
+        public bool testUseMapSymbolsOverride = false;
+        // type: 0=vor, 1=vordme, 2=dme, 3=ndb, 4=wpt, 5=arpt
+        public byte[] testMapSymbolTypes;
+        public string[] testMapSymbolIdents;
+        public float[] testMapSymbolXNm;
+        public float[] testMapSymbolYNm;
+        // color: 0=lsMagenta, 1=cyan, 2=white
+        public byte[] testMapSymbolColors;
+
+        // Runtime Output State
         [HideInInspector] public bool powered;
         [HideInInspector] public bool selfTestActive;
+        [HideInInspector] public int pageMode;
+        [HideInInspector] public bool isRoseNav;
         [HideInInspector] public bool isRoseVor;
+        [HideInInspector] public bool isRoseLs;
+        [HideInInspector] public bool isArc;
         [HideInInspector] public int rangeIndex;
+        [HideInInspector] public float rangeNm;
         [HideInInspector] public bool showInnerTicks;
+        [HideInInspector] public byte filterMode;
 
         [HideInInspector] public bool hdgValid;
         [HideInInspector] public float hdgDeg;
@@ -126,6 +167,23 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         [HideInInspector] public float vorCourseDevDeg;
         [HideInInspector] public float vorCdiDotsClamped;
 
+        [HideInInspector] public int ilsSide;
+        [HideInInspector] public int ilsFreqKhz;
+        [HideInInspector] public bool ilsCrsValid;
+        [HideInInspector] public bool ilsCrsFail;
+        [HideInInspector] public int ilsCrsDeg;
+        [HideInInspector] public string ilsIdent = "";
+        [HideInInspector] public bool ilsBackCourse;
+        [HideInInspector] public bool ilsLocValid;
+        [HideInInspector] public bool ilsGsValid;
+        [HideInInspector] public float ilsLocDevDeg;
+        [HideInInspector] public float ilsGsDevDeg;
+        [HideInInspector] public float ilsLocDotsClamped;
+        [HideInInspector] public float ilsGsDotsClamped;
+        [HideInInspector] public bool ilsLocExcessFlashOn;
+        [HideInInspector] public bool ilsGsExcessFlashOn;
+        [HideInInspector] public float raFt;
+
         [HideInInspector] public byte p1Selector;
         [HideInInspector] public bool p1Tuned;
         [HideInInspector] public bool p1SignalValid;
@@ -146,8 +204,16 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         [HideInInspector] public float p2RelBearingDeg;
         [HideInInspector] public byte p2TuningSource;
 
+        [HideInInspector] public int tunedVor1Idx = -1;
+        [HideInInspector] public int tunedVor2Idx = -1;
+        [HideInInspector] public int tunedAdf1Idx = -1;
+        [HideInInspector] public float acftWorldX;
+        [HideInInspector] public float acftWorldZ;
+
         [HideInInspector] public bool hdgFlagVisible;
         [HideInInspector] public bool vorFlagVisible;
+        [HideInInspector] public bool locFlagVisible;
+        [HideInInspector] public bool gsFlagVisible;
         [HideInInspector] public bool p1RxFlagVisible;
         [HideInInspector] public bool p2RxFlagVisible;
         [HideInInspector] public bool p1DmeFlagVisible;
@@ -161,7 +227,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         private AvionicsBusByteDataIds _vorAdf1Id;
         private AvionicsBusByteDataIds _vorAdf2Id;
         private AvionicsBusByteDataIds _mainVorStatusId;
-        private AvionicsBusByteDataIds _mainVorTuningId;
         private AvionicsBusIntDataIds _mainVorFreqKhzId;
         private AvionicsBusIntDataIds _mainVorCourseId;
         private AvionicsBusStringDataIds _mainVorIdentId;
@@ -172,6 +237,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         private float _hdgFailTimer;
         private bool _prevVorFail;
         private float _vorFailTimer;
+        private bool _prevLocFail;
+        private float _locFailTimer;
+        private bool _prevGsFail;
+        private float _gsFailTimer;
         private bool _prevP1RxFail;
         private float _p1RxFailTimer;
         private bool _prevP2RxFail;
@@ -181,6 +250,11 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         private bool _prevP2DmeFail;
         private float _p2DmeFailTimer;
 
+        private bool _prevLocExcess;
+        private float _locExcessTimer;
+        private bool _prevGsExcess;
+        private float _gsExcessTimer;
+
         private bool _prevModeChangeActive;
         private float _modeChangeHoldSec;
         private bool _prevRangeChangeActive;
@@ -189,6 +263,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         protected override void _OnAvionicsBusStart()
         {
             ResolveIds();
+            if (localAircraftSettings == null)
+            {
+                localAircraftSettings = GetComponentInParent<VAU320LocalAircraftSettings>();
+            }
             _selfTestRemaining = defaultSelfTestSec;
         }
 
@@ -206,7 +284,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                 _vorAdf2Id = AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Right_Sync_NavigationDisplayVorAdfSelector2;
 
                 _mainVorStatusId = AvionicsBusByteDataIds.V32NN_Infrequent_VOR_2_StatusFlags;
-                _mainVorTuningId = AvionicsBusByteDataIds.V32NN_Infrequent_VOR_2_ActiveTuningSource;
                 _mainVorFreqKhzId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_2_ActiveFrequencyKhz;
                 _mainVorCourseId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_2_ActiveCourseDeg;
                 _mainVorIdentId = AvionicsBusStringDataIds.V32NN_Infrequent_VOR_2_Identity;
@@ -221,7 +298,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                 _vorAdf2Id = AvionicsBusByteDataIds.V32NN_Infrequent_EFIS_Left_Sync_NavigationDisplayVorAdfSelector2;
 
                 _mainVorStatusId = AvionicsBusByteDataIds.V32NN_Infrequent_VOR_1_StatusFlags;
-                _mainVorTuningId = AvionicsBusByteDataIds.V32NN_Infrequent_VOR_1_ActiveTuningSource;
                 _mainVorFreqKhzId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_1_ActiveFrequencyKhz;
                 _mainVorCourseId = AvionicsBusIntDataIds.V32NN_Infrequent_VOR_1_ActiveCourseDeg;
                 _mainVorIdentId = AvionicsBusStringDataIds.V32NN_Infrequent_VOR_1_Identity;
@@ -233,12 +309,42 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         {
             _prevHdgFail = false; _hdgFailTimer = 0f;
             _prevVorFail = false; _vorFailTimer = 0f;
+            _prevLocFail = false; _locFailTimer = 0f;
+            _prevGsFail = false; _gsFailTimer = 0f;
             _prevP1RxFail = false; _p1RxFailTimer = 0f;
             _prevP2RxFail = false; _p2RxFailTimer = 0f;
             _prevP1DmeFail = false; _p1DmeFailTimer = 0f;
             _prevP2DmeFail = false; _p2DmeFailTimer = 0f;
+            _prevLocExcess = false; _locExcessTimer = 0f;
+            _prevGsExcess = false; _gsExcessTimer = 0f;
             _prevModeChangeActive = false; _modeChangeHoldSec = 0f;
             _prevRangeChangeActive = false; _rangeChangeHoldSec = 0f;
+        }
+
+        private void ApplyPageMode(int efisPage)
+        {
+            if (efisPage == (int)NavigationDisplayPage.Ils)
+            {
+                pageMode = NdUiHelpers.PageRoseLs;
+            }
+            else if (efisPage == (int)NavigationDisplayPage.Vor)
+            {
+                pageMode = NdUiHelpers.PageRoseVor;
+            }
+            else if (efisPage == (int)NavigationDisplayPage.Arc)
+            {
+                pageMode = NdUiHelpers.PageArc;
+            }
+            else
+            {
+                // Nav (2) and Plan (4) fallback to ROSE NAV
+                pageMode = NdUiHelpers.PageRoseNav;
+            }
+
+            isRoseNav = pageMode == NdUiHelpers.PageRoseNav;
+            isRoseVor = pageMode == NdUiHelpers.PageRoseVor;
+            isRoseLs = pageMode == NdUiHelpers.PageRoseLs;
+            isArc = pageMode == NdUiHelpers.PageArc;
         }
 
         public void _Sample(float elapsedSec)
@@ -275,10 +381,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             selfTestActive = _selfTestRemaining > 0f;
 
             byte page = _ReadByte(_pageId);
-            isRoseVor = (page == (byte)NavigationDisplayPage.Vor);
+            ApplyPageMode((int)page);
 
+            filterMode = _ReadByte(_filterId);
             rangeIndex = Mathf.Clamp((int)_ReadByte(_rangeId), 0, 5);
-            showInnerTicks = isRoseVor || rangeIndex <= 1;
+            rangeNm = NdUiHelpers.RangeNmFromIndex(rangeIndex);
+            showInnerTicks = isRoseVor || isRoseLs || rangeIndex <= 1;
 
             int alignState = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_ADIRS_AlignmentState);
             // TODO: remove || true once ADIRU alignment publisher is wired
@@ -329,6 +437,25 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             vorFrom = (mainVorFlags & (byte)VorStatusFlags.From) != 0;
             vorCourseDevDeg = NdUiHelpers.SanitizeFinite(_ReadFloat(_mainVorCourseDevId));
             vorCdiDotsClamped = Mathf.Clamp(vorCourseDevDeg / NdUiHelpers.CdiDegPerDot, -NdUiHelpers.CdiMaxDotsFcom, NdUiHelpers.CdiMaxDotsFcom);
+
+            // Cross-side ILS label (CAPT: ILS2, FO: ILS1); both temporarily read MMR_1
+            // TODO: wire MMR_2 receiver for real cross-side ILS1/ILS2 routing
+            ilsSide = isRightSide ? 1 : 2;
+            byte mmrFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_MMR_1_StatusFlags);
+            ilsFreqKhz = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveFrequencyKhz);
+            ilsCrsDeg = Mathf.Clamp(_ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_MMR_1_ActiveCourseDeg), 0, 359);
+            ilsCrsValid = (mmrFlags & (byte)MmrStatusFlags.Tuned) != 0 && ilsFreqKhz > 0;
+            ilsCrsFail = false;
+            string mmrIdent = _ReadString(AvionicsBusStringDataIds.V32NN_Infrequent_MMR_1_Identity);
+            ilsIdent = mmrIdent != null ? mmrIdent : "";
+            ilsBackCourse = (mmrFlags & (byte)MmrStatusFlags.BackCourse) != 0;
+            ilsLocValid = !ilsBackCourse && (mmrFlags & (byte)MmrStatusFlags.LocalizerValid) != 0;
+            ilsGsValid = !ilsBackCourse && (mmrFlags & (byte)MmrStatusFlags.GlideSlopeValid) != 0;
+            ilsLocDevDeg = NdUiHelpers.SanitizeFinite(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_LocalizerDeviationDeg));
+            ilsGsDevDeg = NdUiHelpers.SanitizeFinite(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_MMR_1_GlideSlopeDeviationDeg));
+            ilsLocDotsClamped = Mathf.Clamp(ilsLocDevDeg / NdUiHelpers.LsLocDegPerDot, -NdUiHelpers.LsMaxDots, NdUiHelpers.LsMaxDots);
+            ilsGsDotsClamped = Mathf.Clamp(ilsGsDevDeg / NdUiHelpers.LsGsDegPerDot, -NdUiHelpers.LsMaxDots, NdUiHelpers.LsMaxDots);
+            raFt = NdUiHelpers.SanitizeFinite(_ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_RA_1_RadioAltitude));
 
             p1Selector = _ReadByte(_vorAdf1Id);
             if (p1Selector == (byte)NavigationDisplayVorAdfSelector.Vor)
@@ -384,8 +511,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                 p2FreqKhzOrHz = 0; p2Ident = ""; p2DmeNm = 0f; p2RelBearingDeg = 0f; p2TuningSource = 0;
             }
 
-            // TODO: wire discrete VOR/ADF/DME receiver fail flags on bus
-            UpdateTimersAndFlags(dt, hdgFail, false, false, false, false, false, false, false, false);
+            tunedVor1Idx = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_VOR_1_ActiveNavaidIndex);
+            tunedVor2Idx = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_VOR_2_ActiveNavaidIndex);
+            tunedAdf1Idx = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ADF_1_ActiveNavaidIndex);
+            if (localAircraftSettings != null)
+            {
+                Vector3 wp = localAircraftSettings.transform.position;
+                acftWorldX = wp.x;
+                acftWorldZ = wp.z;
+            }
+
+            // TODO: wire discrete VOR/ADF/DME/LOC/G/S receiver fail flags on bus
+            UpdateTimersAndFlags(dt, hdgFail, false, false, false, false, false, false, false, false, false, false);
         }
 
         private void SampleTestOverride(float dt)
@@ -396,15 +533,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
 
             if (testEfisPageOverride >= 0)
             {
-                isRoseVor = (testEfisPageOverride == (int)NavigationDisplayPage.Vor);
+                ApplyPageMode(testEfisPageOverride);
+            }
+            else if (testIsRoseVor)
+            {
+                ApplyPageMode((int)NavigationDisplayPage.Vor);
             }
             else
             {
-                isRoseVor = testIsRoseVor;
+                ApplyPageMode((int)NavigationDisplayPage.Nav);
             }
 
+            filterMode = testFilterMode;
             rangeIndex = Mathf.Clamp(testRangeIndex, 0, 5);
-            showInnerTicks = isRoseVor || (testShowInnerTicks && rangeIndex <= 1);
+            rangeNm = NdUiHelpers.RangeNmFromIndex(rangeIndex);
+            showInnerTicks = isRoseVor || isRoseLs || (testShowInnerTicks && rangeIndex <= 1);
 
             hdgValid = !selfTestActive && !testHdgFail;
             hdgDeg = NdUiHelpers.Wrap360(testHdgDeg);
@@ -421,7 +564,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             windFromDeg = Mathf.RoundToInt(NdUiHelpers.Wrap360(testWindFromDeg)) % 360;
             windSpeedExactKt = testWindSpeedKt;
             windSpeedKt = Mathf.Clamp(Mathf.RoundToInt(testWindSpeedKt), 0, 999);
-            showWindArrow = hdgValid && windValid && windSpeedExactKt > 2.0f;
+            showWindArrow = !testDisableWindArrow && hdgValid && windValid && windSpeedExactKt > 2.0f;
 
             toWpt = testToWpt != null ? testToWpt : "";
             toWptBrgDeg = Mathf.RoundToInt(NdUiHelpers.Wrap360(testToWptBrgDeg)) % 360;
@@ -438,6 +581,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             vorFrom = testVorFrom;
             vorCourseDevDeg = testVorCourseDevDeg;
             vorCdiDotsClamped = Mathf.Clamp(vorCourseDevDeg / NdUiHelpers.CdiDegPerDot, -NdUiHelpers.CdiMaxDotsFcom, NdUiHelpers.CdiMaxDotsFcom);
+
+            ilsSide = testIlsSide == 1 ? 1 : 2;
+            ilsFreqKhz = testIlsFreqKhz;
+            ilsCrsValid = testIlsCrsValid;
+            ilsCrsFail = testIlsCrsFail;
+            ilsCrsDeg = Mathf.RoundToInt(NdUiHelpers.Wrap360(testIlsCrsDeg)) % 360;
+            ilsIdent = testIlsIdent != null ? testIlsIdent : "";
+            ilsBackCourse = testIlsBackCourse;
+            ilsLocValid = !ilsBackCourse && testIlsLocValid;
+            ilsGsValid = !ilsBackCourse && testIlsGsValid;
+            ilsLocDevDeg = testIlsLocDevDeg;
+            ilsGsDevDeg = testIlsGsDevDeg;
+            ilsLocDotsClamped = Mathf.Clamp(ilsLocDevDeg / NdUiHelpers.LsLocDegPerDot, -NdUiHelpers.LsMaxDots, NdUiHelpers.LsMaxDots);
+            ilsGsDotsClamped = Mathf.Clamp(ilsGsDevDeg / NdUiHelpers.LsGsDegPerDot, -NdUiHelpers.LsMaxDots, NdUiHelpers.LsMaxDots);
+            raFt = testRaFt;
 
             p1Selector = testP1Selector;
             p1Tuned = testP1Tuned;
@@ -459,6 +617,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             p2RelBearingDeg = NdUiHelpers.Wrap360(testP2RelBearingDeg);
             p2TuningSource = testP2TuningSource;
 
+            if (localAircraftSettings != null)
+            {
+                Vector3 wp = localAircraftSettings.transform.position;
+                acftWorldX = wp.x;
+                acftWorldZ = wp.z;
+            }
+
             bool p1RxFail = p1Selector == (byte)NavigationDisplayVorAdfSelector.Vor ? testVor1RxFail
                           : p1Selector == (byte)NavigationDisplayVorAdfSelector.Adf ? testAdf1RxFail
                           : false;
@@ -470,6 +635,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                 dt,
                 testHdgFail,
                 testVorFail,
+                testLocFail,
+                testGsFail,
                 p1RxFail,
                 p2RxFail,
                 p1Selector == (byte)NavigationDisplayVorAdfSelector.Vor && testDme1Fail,
@@ -484,6 +651,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             float dt,
             bool hdgFail,
             bool vorFail,
+            bool locFail,
+            bool gsFail,
             bool p1RxFail,
             bool p2RxFail,
             bool p1DmeFail,
@@ -494,6 +663,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         {
             StepTimer(hdgFail, ref _prevHdgFail, ref _hdgFailTimer, dt);
             StepTimer(vorFail, ref _prevVorFail, ref _vorFailTimer, dt);
+            StepTimer(locFail, ref _prevLocFail, ref _locFailTimer, dt);
+            StepTimer(gsFail, ref _prevGsFail, ref _gsFailTimer, dt);
             StepTimer(p1RxFail, ref _prevP1RxFail, ref _p1RxFailTimer, dt);
             StepTimer(p2RxFail, ref _prevP2RxFail, ref _p2RxFailTimer, dt);
             StepTimer(p1DmeFail, ref _prevP1DmeFail, ref _p1DmeFailTimer, dt);
@@ -501,10 +672,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
 
             hdgFlagVisible = NdUiHelpers.IsFlagVisible(hdgFail, _hdgFailTimer);
             vorFlagVisible = isRoseVor && NdUiHelpers.IsFlagVisible(vorFail, _vorFailTimer);
+            locFlagVisible = isRoseLs && NdUiHelpers.IsFlagVisible(locFail, _locFailTimer);
+            gsFlagVisible = isRoseLs && NdUiHelpers.IsFlagVisible(gsFail, _gsFailTimer);
             p1RxFlagVisible = NdUiHelpers.IsFlagVisible(p1RxFail, _p1RxFailTimer);
             p2RxFlagVisible = NdUiHelpers.IsFlagVisible(p2RxFail, _p2RxFailTimer);
             p1DmeFlagVisible = NdUiHelpers.IsFlagVisible(p1DmeFail, _p1DmeFailTimer);
             p2DmeFlagVisible = NdUiHelpers.IsFlagVisible(p2DmeFail, _p2DmeFailTimer);
+
+            bool locExcess = isRoseLs && ilsLocValid && Mathf.Abs(ilsLocDotsClamped) > NdUiHelpers.LsLocExcessDots && raFt > NdUiHelpers.LsLocExcessRaFt;
+            bool gsExcess = isRoseLs && ilsGsValid && Mathf.Abs(ilsGsDotsClamped) > NdUiHelpers.LsGsExcessDots && raFt > NdUiHelpers.LsGsExcessRaFt;
+            StepTimer(locExcess, ref _prevLocExcess, ref _locExcessTimer, dt);
+            StepTimer(gsExcess, ref _prevGsExcess, ref _gsExcessTimer, dt);
+
+            bool disableFlash = useTestOverride && testDisableDeviationFlash;
+            ilsLocExcessFlashOn = (!locExcess || disableFlash) ? true : NdUiHelpers.IsFlashOn(true, _locExcessTimer);
+            ilsGsExcessFlashOn = (!gsExcess || disableFlash) ? true : NdUiHelpers.IsFlashOn(true, _gsExcessTimer);
 
             StepTimer(modeChangeActive, ref _prevModeChangeActive, ref _modeChangeHoldSec, dt);
             StepTimer(rangeChangeActive, ref _prevRangeChangeActive, ref _rangeChangeHoldSec, dt);

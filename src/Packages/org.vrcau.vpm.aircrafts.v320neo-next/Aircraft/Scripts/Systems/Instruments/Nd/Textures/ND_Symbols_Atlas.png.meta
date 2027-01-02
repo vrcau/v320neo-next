@@ -1,7 +1,46 @@
 fileFormatVersion: 2
 guid: e029c0c0afec1c342bb0736e6862d0e5
 TextureImporter:
-  internalIDToNameTable: []
+  internalIDToNameTable:
+  - first:
+      213: 3450224176550668282
+    second: sym_nd_ls_cdi_bar
+  - first:
+      213: 8719309700103434136
+    second: sym_nd_ls_gs_diamond
+  - first:
+      213: -2149533936982228779
+    second: sym_nd_map_vordme
+  - first:
+      213: 1543461611791013939
+    second: sym_nd_map_arpt
+  - first:
+      213: -1411003606500437150
+    second: sym_nd_ls_gs_diamond_half
+  - first:
+      213: 5890735180684747119
+    second: sym_nd_map_vor
+  - first:
+      213: 5433007765606791546
+    second: sym_nd_map_wpt
+  - first:
+      213: -4444552134451748482
+    second: sym_nd_map_ndb
+  - first:
+      213: -65771953880405713
+    second: sym_nd_ls_loc_dot
+  - first:
+      213: 7433275333377861340
+    second: sym_nd_ls_gs_dot
+  - first:
+      213: -5764799114266239395
+    second: sym_nd_map_dme
+  - first:
+      213: 6903816661182745928
+    second: sym_nd_ls_crossbar
+  - first:
+      213: -9136207106711730694
+    second: sym_nd_ls_gs_ref_bar
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -48,7 +87,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 1
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -167,10 +206,32 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: sym_nd_aircraft
+      name: sym_nd_ls_cdi_bar
       rect:
         serializedVersion: 2
         x: 62
+        y: 392
+        width: 8
+        height: 114
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af764c6cb98a1ef20800000000000000
+      internalID: 3450224176550668282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_aircraft
+      rect:
+        serializedVersion: 2
+        x: 76
         y: 446
         width: 62
         height: 60
@@ -192,7 +253,7 @@ TextureImporter:
       name: sym_nd_p2_vor_head
       rect:
         serializedVersion: 2
-        x: 130
+        x: 144
         y: 465
         width: 24
         height: 41
@@ -214,7 +275,7 @@ TextureImporter:
       name: sym_nd_p2_vor_tail
       rect:
         serializedVersion: 2
-        x: 160
+        x: 174
         y: 465
         width: 24
         height: 41
@@ -236,7 +297,7 @@ TextureImporter:
       name: sym_nd_p2_adf_head
       rect:
         serializedVersion: 2
-        x: 190
+        x: 204
         y: 465
         width: 24
         height: 41
@@ -258,7 +319,7 @@ TextureImporter:
       name: sym_nd_p2_adf_tail
       rect:
         serializedVersion: 2
-        x: 220
+        x: 234
         y: 465
         width: 24
         height: 41
@@ -280,7 +341,7 @@ TextureImporter:
       name: sym_nd_vor1_icon
       rect:
         serializedVersion: 2
-        x: 250
+        x: 264
         y: 474
         width: 20
         height: 32
@@ -302,7 +363,7 @@ TextureImporter:
       name: sym_nd_vor2_icon
       rect:
         serializedVersion: 2
-        x: 276
+        x: 290
         y: 474
         width: 20
         height: 32
@@ -324,7 +385,7 @@ TextureImporter:
       name: sym_nd_adf2_icon
       rect:
         serializedVersion: 2
-        x: 302
+        x: 316
         y: 475
         width: 12
         height: 31
@@ -346,7 +407,7 @@ TextureImporter:
       name: sym_nd_lubber
       rect:
         serializedVersion: 2
-        x: 320
+        x: 334
         y: 477
         width: 8
         height: 29
@@ -368,7 +429,7 @@ TextureImporter:
       name: sym_nd_adf1_icon
       rect:
         serializedVersion: 2
-        x: 334
+        x: 348
         y: 478
         width: 12
         height: 28
@@ -387,10 +448,32 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
+      name: sym_nd_ls_gs_diamond
+      rect:
+        serializedVersion: 2
+        x: 366
+        y: 480
+        width: 18
+        height: 26
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89f6841b9f5310970800000000000000
+      internalID: 8719309700103434136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
       name: sym_nd_hdg_bug
       rect:
         serializedVersion: 2
-        x: 352
+        x: 390
         y: 482
         width: 24
         height: 24
@@ -412,7 +495,7 @@ TextureImporter:
       name: sym_nd_wind_arrow
       rect:
         serializedVersion: 2
-        x: 382
+        x: 420
         y: 482
         width: 14
         height: 24
@@ -434,7 +517,7 @@ TextureImporter:
       name: sym_nd_p1_adf_head
       rect:
         serializedVersion: 2
-        x: 402
+        x: 440
         y: 484
         width: 24
         height: 22
@@ -456,7 +539,7 @@ TextureImporter:
       name: sym_nd_p1_adf_tail
       rect:
         serializedVersion: 2
-        x: 432
+        x: 470
         y: 485
         width: 24
         height: 21
@@ -478,8 +561,8 @@ TextureImporter:
       name: sym_nd_p1_vor_tail
       rect:
         serializedVersion: 2
-        x: 462
-        y: 486
+        x: 6
+        y: 366
         width: 24
         height: 20
       alignment: 9
@@ -500,7 +583,7 @@ TextureImporter:
       name: sym_nd_p1_vor_head
       rect:
         serializedVersion: 2
-        x: 6
+        x: 36
         y: 367
         width: 24
         height: 19
@@ -522,7 +605,7 @@ TextureImporter:
       name: sym_nd_track_diamond
       rect:
         serializedVersion: 2
-        x: 36
+        x: 66
         y: 368
         width: 12
         height: 18
@@ -541,10 +624,142 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
+      name: sym_nd_map_vordme
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 368
+        width: 18
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d00785e5425b22e0800000000000000
+      internalID: -2149533936982228779
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_map_arpt
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 368
+        width: 18
+        height: 18
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3385147882a7b6510800000000000000
+      internalID: 1543461611791013939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_ls_gs_diamond_half
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 370
+        width: 18
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2631fb912bb1b6ce0800000000000000
+      internalID: -1411003606500437150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_map_vor
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 370
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f616c96bf6810c150800000000000000
+      internalID: 5890735180684747119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_map_wpt
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 370
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a797eea07cbe56b40800000000000000
+      internalID: 5433007765606791546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_map_ndb
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 371
+        width: 16
+        height: 15
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e71ac48c167c152c0800000000000000
+      internalID: -4444552134451748482
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
       name: sym_nd_vor_dot
       rect:
         serializedVersion: 2
-        x: 54
+        x: 222
         y: 372
         width: 14
         height: 14
@@ -563,10 +778,76 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
+      name: sym_nd_ls_loc_dot
+      rect:
+        serializedVersion: 2
+        x: 242
+        y: 372
+        width: 14
+        height: 14
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2966c4a1c4561ff0800000000000000
+      internalID: -65771953880405713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_ls_gs_dot
+      rect:
+        serializedVersion: 2
+        x: 262
+        y: 374
+        width: 12
+        height: 12
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd629a3588c482760800000000000000
+      internalID: 7433275333377861340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_map_dme
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 374
+        width: 12
+        height: 12
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5e9ca0bfb15fffa0800000000000000
+      internalID: -5764799114266239395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
       name: sym_nd_tri_45
       rect:
         serializedVersion: 2
-        x: 74
+        x: 298
         y: 377
         width: 12
         height: 9
@@ -588,7 +869,7 @@ TextureImporter:
       name: sym_nd_vor_crossbar
       rect:
         serializedVersion: 2
-        x: 92
+        x: 316
         y: 378
         width: 48
         height: 8
@@ -602,6 +883,50 @@ TextureImporter:
       bones: []
       spriteID: 00c36464ed5d35030800000000000000
       internalID: 3482362087525989376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_ls_crossbar
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 378
+        width: 48
+        height: 8
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84d8834eca84fcf50800000000000000
+      internalID: 6903816661182745928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: sym_nd_ls_gs_ref_bar
+      rect:
+        serializedVersion: 2
+        x: 424
+        y: 380
+        width: 20
+        height: 6
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af54c0aca0ca53180800000000000000
+      internalID: -9136207106711730694
       vertices: []
       indices: 
       edges: []
@@ -624,7 +949,20 @@ TextureImporter:
       sym_nd_adf2_icon: 2783300405886372938
       sym_nd_aircraft: -4750712248695905127
       sym_nd_hdg_bug: 1891699646218794458
+      sym_nd_ls_cdi_bar: 3450224176550668282
+      sym_nd_ls_crossbar: 6903816661182745928
+      sym_nd_ls_gs_diamond: 8719309700103434136
+      sym_nd_ls_gs_diamond_half: -1411003606500437150
+      sym_nd_ls_gs_dot: 7433275333377861340
+      sym_nd_ls_gs_ref_bar: -9136207106711730694
+      sym_nd_ls_loc_dot: -65771953880405713
       sym_nd_lubber: 8885767528367186951
+      sym_nd_map_arpt: 1543461611791013939
+      sym_nd_map_dme: -5764799114266239395
+      sym_nd_map_ndb: -4444552134451748482
+      sym_nd_map_vor: 5890735180684747119
+      sym_nd_map_vordme: -2149533936982228779
+      sym_nd_map_wpt: 5433007765606791546
       sym_nd_p1_adf_head: -4044126662705251927
       sym_nd_p1_adf_tail: -5684488865381571289
       sym_nd_p1_vor_head: -2769386736203234948

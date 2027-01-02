@@ -12,6 +12,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
 
         public GameObject hdgRedFlagGo;
         public GameObject vorRedFlagGo;
+        public GameObject locRedFlagGo;
+        public GameObject gsRedFlagGo;
         public GameObject modeChangeMsgGo;
         public GameObject rangeChangeMsgGo;
         public GameObject mapNotAvailMsgGo;
@@ -24,6 +26,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         private bool _lastMain;
         private bool _lastHdgFlag;
         private bool _lastVorFlag;
+        private bool _lastLocFlag;
+        private bool _lastGsFlag;
         private bool _lastModeChange;
         private bool _lastRangeChange;
         private bool _lastMapNotAvail;
@@ -50,6 +54,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
 
             dirty |= NdUiHelpers.SetActiveIfChanged(hdgRedFlagGo, ref _lastHdgFlag, active && _data.hdgFlagVisible, force);
             dirty |= NdUiHelpers.SetActiveIfChanged(vorRedFlagGo, ref _lastVorFlag, active && _data.vorFlagVisible, force);
+            dirty |= NdUiHelpers.SetActiveIfChanged(locRedFlagGo, ref _lastLocFlag, active && _data.locFlagVisible, force);
+            dirty |= NdUiHelpers.SetActiveIfChanged(gsRedFlagGo, ref _lastGsFlag, active && _data.gsFlagVisible, force);
 
             int msg = active ? _data.centerMsgState : 0;
             dirty |= NdUiHelpers.SetActiveIfChanged(modeChangeMsgGo, ref _lastModeChange, msg == 1, force);

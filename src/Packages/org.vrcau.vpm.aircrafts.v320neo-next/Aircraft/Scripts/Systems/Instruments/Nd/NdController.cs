@@ -18,7 +18,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
 
         [Header("UI Scope Sections")]
         public NdCompassSection compassSection;
+        public NdMapOverlaySection mapOverlaySection;
         public NdVorCdiSection vorCdiSection;
+        public NdLsSection lsSection;
         public NdNavaidPointersSection navaidPointersSection;
         public NdTopInfoSection topInfoSection;
         public NdOverlaySection overlaySection;
@@ -37,7 +39,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             _lastBrightness = NdUiHelpers.InvalidFloat;
 
             if (compassSection != null) compassSection._Initialize(dataAdapter, compassRoseMaterial, rangeRingsMaterial);
+            if (mapOverlaySection != null) mapOverlaySection._Initialize(dataAdapter);
             if (vorCdiSection != null) vorCdiSection._Initialize(dataAdapter);
+            if (lsSection != null) lsSection._Initialize(dataAdapter);
             if (navaidPointersSection != null) navaidPointersSection._Initialize(dataAdapter);
             if (topInfoSection != null) topInfoSection._Initialize(dataAdapter);
             if (overlaySection != null) overlaySection._Initialize(dataAdapter);
@@ -50,7 +54,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             _lastBrightness = NdUiHelpers.InvalidFloat;
 
             if (compassSection != null) compassSection._ResetCache();
+            if (mapOverlaySection != null) mapOverlaySection._ResetCache();
             if (vorCdiSection != null) vorCdiSection._ResetCache();
+            if (lsSection != null) lsSection._ResetCache();
             if (navaidPointersSection != null) navaidPointersSection._ResetCache();
             if (topInfoSection != null) topInfoSection._ResetCache();
             if (overlaySection != null) overlaySection._ResetCache();
@@ -79,7 +85,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
 
             if (overlaySection != null) dirty |= overlaySection._Tick(powered, selfTest, active, force);
             if (compassSection != null) dirty |= compassSection._Tick(active, force);
+            if (mapOverlaySection != null) dirty |= mapOverlaySection._Tick(active, force);
             if (vorCdiSection != null) dirty |= vorCdiSection._Tick(active, force);
+            if (lsSection != null) dirty |= lsSection._Tick(active, force);
             if (navaidPointersSection != null) dirty |= navaidPointersSection._Tick(active, force);
             if (topInfoSection != null) dirty |= topInfoSection._Tick(active, force);
 
