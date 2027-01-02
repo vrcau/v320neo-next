@@ -7,8 +7,8 @@ using VAU.V320NeoNext.Runtime.Bus;
 namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
 {
     /// <summary>
-    /// 把本侧 EFIS 控制面板对应的 bus 变量（ND 滤波器 / 页面 / 距离 / VOR-ADF 选择 + FD / LS 按钮）
-    /// 打包进一个 ushort 做手动同步，并在收到远端数据时写回本机 bus。
+    /// 把本侧 EFIS 控制面板对应的 bus 变量（ND 滤波器 / 页面 / 距离 / VOR-ADF 1&2 选择 + FD / LS 按钮）
+    /// 打包进一个 uint 做手动同步，并在收到远端数据时写回本机 bus。
     /// <para>
     /// 数据流：
     /// <list type="bullet">
@@ -30,7 +30,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.EfisControl
         public bool isRightEfis;
 
         /// <summary>
-        /// 打包后的同步数据：bit0 FD、bit1 LS、bit2-4 filter、bit5-7 page、bit8-10 range、bit11-12 VOR/ADF。
+        /// 打包后的同步数据：bit0 FD、bit1 LS、bit2-4 filter、bit5-7 page、bit8-10 range、bit11-12 VOR/ADF1、bit13 BaroIsStd、bit14 BaroIsInHg、bit15 MetricAltOn、bit16-17 VOR/ADF2。
         /// </summary>
         [NonSerialized] [UdonSynced] private uint _data;
         [NonSerialized] [UdonSynced] private int _baroQnhHpa;
