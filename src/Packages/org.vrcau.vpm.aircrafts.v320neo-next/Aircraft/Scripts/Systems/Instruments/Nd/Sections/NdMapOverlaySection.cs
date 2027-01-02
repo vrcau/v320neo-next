@@ -90,7 +90,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             if (!_initialized || _data == null) return false;
             bool dirty = false;
 
-            bool showOverlay = active && _data.hdgValid && (_data.isRoseNav || _data.isArc);
+            bool showOverlay = active && _data.hdgValid && _data.centerMsgState == 0 && (_data.isRoseNav || _data.isArc);
             dirty |= NdUiHelpers.SetActiveIfChanged(rootGo, ref _lastRootActive, showOverlay, force);
             if (!showOverlay || slotGos == null) return dirty;
 
@@ -135,9 +135,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
                 NavaidDatabase db = _data.localAircraftSettings.RuntimeNavaidDatabase;
                 if (db != null)
                 {
-                    float hdgRad = _data.hdgDeg * Mathf.Deg2Rad;
-                    float cosH = Mathf.Cos(hdgRad);
-                    float sinH = Mathf.Sin(hdgRad);
+                    float trueHdgRad = (_data.hdgDeg + db.magneticDeclination) * Mathf.Deg2Rad;
+                    float cosH = Mathf.Cos(trueHdgRad);
+                    float sinH = Mathf.Sin(trueHdgRad);
                     float acftX = _data.acftWorldX;
                     float acftZ = _data.acftWorldZ;
 

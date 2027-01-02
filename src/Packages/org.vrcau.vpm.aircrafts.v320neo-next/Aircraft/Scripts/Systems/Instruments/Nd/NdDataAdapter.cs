@@ -20,6 +20,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public bool isPowered = true;
         [Range(0.05f, 1.0f)] public float brightness = 1.0f;
         public float defaultSelfTestSec = 0f;
+        public float modeChangeDurationSec = 0.5f;
+        public float rangeChangeDurationSec = 0.5f;
 
         [Header("Editor / QA Test Override")]
         public bool useTestOverride = false;
@@ -260,6 +262,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         private bool _prevRangeChangeActive;
         private float _rangeChangeHoldSec;
 
+        private bool _hasLivePrev;
+        private byte _lastLivePage;
+        private int _lastLiveRange;
+        private float _liveModeChangeRemaining;
+        private float _liveRangeChangeRemaining;
+
         protected override void _OnAvionicsBusStart()
         {
             ResolveIds();
@@ -319,6 +327,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             _prevGsExcess = false; _gsExcessTimer = 0f;
             _prevModeChangeActive = false; _modeChangeHoldSec = 0f;
             _prevRangeChangeActive = false; _rangeChangeHoldSec = 0f;
+            _hasLivePrev = false;
+            _liveModeChangeRemaining = 0f;
+            _liveRangeChangeRemaining = 0f;
         }
 
         private void ApplyPageMode(int efisPage)
@@ -370,6 +381,9 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             {
                 selfTestActive = false;
                 _selfTestRemaining = defaultSelfTestSec;
+                _hasLivePrev = false;
+                _liveModeChangeRemaining = 0f;
+                _liveRangeChangeRemaining = 0f;
                 return;
             }
 
@@ -387,6 +401,42 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             rangeIndex = Mathf.Clamp((int)_ReadByte(_rangeId), 0, 5);
             rangeNm = NdUiHelpers.RangeNmFromIndex(rangeIndex);
             showInnerTicks = isRoseVor || isRoseLs || rangeIndex <= 1;
+
+            if (selfTestActive)
+            {
+                _hasLivePrev = false;
+                _liveModeChangeRemaining = 0f;
+                _liveRangeChangeRemaining = 0f;
+            }
+            else if (!_hasLivePrev)
+            {
+                _hasLivePrev = true;
+                _lastLivePage = page;
+                _lastLiveRange = rangeIndex;
+            }
+            else
+            {
+                if (_liveModeChangeRemaining > 0f)
+                {
+                    _liveModeChangeRemaining -= dt;
+                    if (_liveModeChangeRemaining < 0f) _liveModeChangeRemaining = 0f;
+                }
+                if (_liveRangeChangeRemaining > 0f)
+                {
+                    _liveRangeChangeRemaining -= dt;
+                    if (_liveRangeChangeRemaining < 0f) _liveRangeChangeRemaining = 0f;
+                }
+                if (page != _lastLivePage)
+                {
+                    _lastLivePage = page;
+                    _liveModeChangeRemaining = modeChangeDurationSec;
+                }
+                if (rangeIndex != _lastLiveRange)
+                {
+                    _lastLiveRange = rangeIndex;
+                    _liveRangeChangeRemaining = rangeChangeDurationSec;
+                }
+            }
 
             int alignState = _ReadInt(AvionicsBusIntDataIds.V32NN_Frequent_ADIRS_AlignmentState);
             // TODO: remove || true once ADIRU alignment publisher is wired
@@ -514,15 +564,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             tunedVor1Idx = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_VOR_1_ActiveNavaidIndex);
             tunedVor2Idx = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_VOR_2_ActiveNavaidIndex);
             tunedAdf1Idx = _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_ADF_1_ActiveNavaidIndex);
-            if (localAircraftSettings != null)
-            {
-                Vector3 wp = localAircraftSettings.transform.position;
-                acftWorldX = wp.x;
-                acftWorldZ = wp.z;
-            }
+            Vector3 wp = _ReadVector3(AvionicsBusVector3DataIds.V32NN_Frequent_ADIRS_IR_1_PositionWorld);
+            acftWorldX = NdUiHelpers.SanitizeFinite(wp.x);
+            acftWorldZ = NdUiHelpers.SanitizeFinite(wp.z);
 
             // TODO: wire discrete VOR/ADF/DME/LOC/G/S receiver fail flags on bus
-            UpdateTimersAndFlags(dt, hdgFail, false, false, false, false, false, false, false, false, false, false);
+            UpdateTimersAndFlags(dt, hdgFail, false, false, false, false, false, false, false,
+                _liveModeChangeRemaining > 0f, _liveRangeChangeRemaining > 0f, false);
         }
 
         private void SampleTestOverride(float dt)
