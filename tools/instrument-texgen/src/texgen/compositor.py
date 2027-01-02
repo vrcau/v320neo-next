@@ -632,6 +632,19 @@ def compose_isis_scenario(
     baro_y = float(baro_l["y"] + baro_l["h"] * 0.5) if baro_l else 446
     draw.text((baro_x, baro_y), baro, font=bot_font, fill=cyan, anchor="mm")
 
+    if "metricAltBox" in layout:
+        mb = layout["metricAltBox"]
+        mx0, my0 = float(mb["x"]), float(mb["y"])
+        mx1, my1 = mx0 + float(mb["w"]), my0 + float(mb["h"])
+        yellow = parse_hex_color(pal["yellow"])
+        draw.rectangle([mx0, my0, mx1, my1], fill=(0, 0, 0, 255), outline=yellow, width=2)
+        m_val = int(round(alt_ft * 0.3048 / 10.0)) * 10
+        m_font_num = load_font("mono", 34, font_dir=font_dir)
+        m_font_unit = load_font("regular", 34, font_dir=font_dir)
+        m_cy = (my0 + my1) * 0.5
+        draw.text((mx1 - 44.0, m_cy), str(m_val), font=m_font_num, fill=green, anchor="rm")
+        draw.text((mx1 - 22.0, m_cy), "M", font=m_font_unit, fill=cyan, anchor="mm")
+
     return canvas
 
 
