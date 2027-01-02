@@ -11,7 +11,7 @@ from texgen.compare import run_compare_batch, run_compare_single
 from texgen.compositor import run_qa_composites
 from texgen.emitters import emit_import_manifest, emit_layout_json, emit_metrics_cs
 from texgen.fonts import resolve_font_dir
-from texgen.primitives.compass_rose import generate_compass_rose
+from texgen.primitives.compass_rose import generate_arc_compass_rose, generate_compass_rose
 from texgen.primitives.heading_tape import generate_heading_tape
 from texgen.primitives.linear_tape import generate_linear_tape
 from texgen.primitives.pitch_ladder import generate_pitch_ladder
@@ -213,6 +213,30 @@ def build_from_spec(
         img, m = generate_compass_rose(cfg, palette, supersample, bleed_iter, font_dir=font_dir)
         img.save(tex_dir / fname)
         generated_images["compassRose"] = img
+        all_constants.update(m)
+        textures_meta.append(
+            {
+                "file": fname,
+                "width": img.width,
+                "height": img.height,
+                "textureType": "Default",
+                "format": "RGBA32",
+                "sRGB": True,
+                "mipmap": False,
+                "filterMode": "Bilinear",
+                "wrapU": "Clamp",
+                "wrapV": "Clamp",
+                "sprites": [],
+            }
+        )
+
+    # 7) Rotating 360-degree enlarged ARC compass rose
+    if "arcCompassRose" in textures_cfg:
+        cfg = textures_cfg["arcCompassRose"]
+        fname = cfg.get("file", f"{inst_name}_ArcCompassRose.png")
+        img, m = generate_arc_compass_rose(cfg, palette, supersample, bleed_iter, font_dir=font_dir)
+        img.save(tex_dir / fname)
+        generated_images["arcCompassRose"] = img
         all_constants.update(m)
         textures_meta.append(
             {

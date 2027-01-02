@@ -20,7 +20,8 @@
     "yellow": "#FFFF00",
     "amber": "#FFA500",
     "red": "#FF0000",
-    "magenta": "#FF00FF"
+    "magenta": "#FF00FF",
+    "lsMagenta": "#FF94FF"
   },
   "fcomNotes": {
     "cdiMaxDotsFcom": 2.0,
@@ -51,6 +52,23 @@
       "digitFontSizePx": 15.0,
       "digitFontStyle": "regular"
     },
+    "arcCompassRose": {
+      "file": "ND_ArcCompassRose.png",
+      "width": 2048,
+      "height": 2048,
+      "logicalSize": 820,
+      "supersample": 2,
+      "outerRadiusPx": 327.85,
+      "ringStrokePx": 1.33,
+      "tick5LenPx": 9.71,
+      "tick5StrokePx": 1.33,
+      "tick10LenPx": 16.28,
+      "tick10StrokePx": 1.33,
+      "digitRadiusPx": 352.6,
+      "digitCardinalFontPx": 22.0,
+      "digitMinorFontPx": 14.5,
+      "digitFontStyle": "regular"
+    },
     "symbolAtlas": {
       "file": "ND_Symbols_Atlas.png",
       "width": 512,
@@ -76,9 +94,22 @@
         "sym_nd_p2_adf_head",
         "sym_nd_p2_adf_tail",
         "sym_nd_vor_dot",
+        "sym_nd_ls_loc_dot",
         "sym_nd_vor_crossbar",
         "sym_nd_vor_cdi_to",
-        "sym_nd_vor_cdi_from"
+        "sym_nd_vor_cdi_from",
+        "sym_nd_ls_crossbar",
+        "sym_nd_ls_cdi_bar",
+        "sym_nd_ls_gs_ref_bar",
+        "sym_nd_ls_gs_diamond",
+        "sym_nd_ls_gs_diamond_half",
+        "sym_nd_ls_gs_dot",
+        "sym_nd_map_vor",
+        "sym_nd_map_vordme",
+        "sym_nd_map_dme",
+        "sym_nd_map_ndb",
+        "sym_nd_map_wpt",
+        "sym_nd_map_arpt"
       ]
     }
   },
@@ -101,16 +132,178 @@
     },
     "arcCompass": {
       "cx": 255.5,
-      "cy": 412.5,
-      "outerRadiusPx": 327.5,
-      "digitRadiusOffsetPx": 30.5,
-      "ringStrokePx": 1.4,
+      "cy": 412.83,
+      "outerRadiusPx": 327.85,
+      "clipHalfDeg": 50.21,
+      "digitClipXMin": 4.0,
+      "digitClipXMax": 507.0,
+      "digitClipRadiusPx": 344.5,
+      "hdgBugOrbitRadiusPx": 338.05,
+      "offArcBugThresholdDeg": 48.25,
+      "ringStrokePx": 1.33,
       "rings": [
-        { "frac": 0.25, "radiusPx": 81.7, "dashDeg": 6.75, "gapDeg": 5.0, "phaseDeg": -4.88 },
-        { "frac": 0.5, "radiusPx": 163.7, "dashDeg": 3.4, "gapDeg": 2.5, "phaseDeg": -2.85 },
-        { "frac": 0.75, "radiusPx": 245.7, "dashDeg": 2.2, "gapDeg": 1.7, "phaseDeg": 0.65 }
+        { "frac": 0.25, "radiusPx": 81.89, "strokePx": 1.40, "dashPx": 10.555, "gapPx": 6.095, "phaseDeg": 4.525, "spanMin": -88.4, "spanMax": 93.1, "hideAtRange10": true },
+        { "frac": 0.5, "radiusPx": 163.94, "strokePx": 1.38, "dashPx": 10.380, "gapPx": 6.290, "phaseDeg": 2.872, "spanMin": -82.5, "spanMax": 82.2 },
+        { "frac": 0.75, "radiusPx": 245.95, "strokePx": 1.40, "dashPx": 9.750, "gapPx": 7.250, "phaseDeg": 0.660, "spanMin": -82.3, "spanMax": 82.2 }
       ],
       "zOrder": 2
+    },
+    "arcInnerTicks": {
+      "count": 5,
+      "anglesDeg": [-60.0, -30.0, 0.0, 30.0, 60.0],
+      "range10InnerR": 78.5,
+      "range10OuterR": 84.5,
+      "range20InnerR": 37.5,
+      "range20OuterR": 44.5,
+      "strokePx": 1.33,
+      "maxRangeNm": 20,
+      "color": "white",
+      "persistsInHdgFail": true,
+      "zOrder": 2
+    },
+    "arcOffHdgLeft": {
+      "x": 10.0,
+      "y": 104.67,
+      "w": 24.0,
+      "h": 22.67,
+      "radiusPx": 378.5,
+      "angleDeg": -38.17,
+      "font": "regular",
+      "fontSize": 16,
+      "color": "cyan",
+      "zOrder": 8
+    },
+    "arcOffHdgRight": {
+      "x": 476.67,
+      "y": 103.33,
+      "w": 24.0,
+      "h": 21.33,
+      "radiusPx": 378.98,
+      "angleDeg": 37.81,
+      "font": "regular",
+      "fontSize": 16,
+      "color": "cyan",
+      "zOrder": 8
+    },
+    "lsCourseAndCdi": {
+      "x": 150.0,
+      "y": 89.0,
+      "w": 211.0,
+      "h": 333.0,
+      "crossbarRadiusPx": 85.33,
+      "crossbarWidthPx": 45.33,
+      "dotOffsetsPx": [-98.67, -49.33, 49.33, 98.67],
+      "dotSpacingPx": 49.33,
+      "degPerDot": 0.8,
+      "cdiMaxDots": 2.0,
+      "barLengthPx": 108.67,
+      "shaftStrokePx": 2.0,
+      "color": "lsMagenta",
+      "zOrder": 6
+    },
+    "lsGsScale": {
+      "x": 490.0,
+      "y": 158.0,
+      "w": 20.0,
+      "h": 196.0,
+      "xCenterPx": 499.5,
+      "dotOffsetsPx": [-85.33, -42.67, 42.67, 85.33],
+      "dotSpacingPx": 42.67,
+      "degPerDot": 0.4,
+      "maxDots": 2.0,
+      "refBarColor": "yellow",
+      "diamondColor": "lsMagenta",
+      "persistsInHdgFail": true,
+      "zOrder": 10
+    },
+    "topRightLsLine1": {
+      "x": 389.33,
+      "y": 6.0,
+      "w": 108.0,
+      "h": 16.0,
+      "labelX": 389.33,
+      "yBase": 18.67,
+      "freqWholeX": 442.67,
+      "freqDotX": 475.5,
+      "freqRightX": 496.67,
+      "font": "mono",
+      "fontSize": 16,
+      "decimalFont": "regular",
+      "decimalFontSize": 13,
+      "decimalTracking": 1.0,
+      "align": "left",
+      "color": "white",
+      "valueColor": "lsMagenta",
+      "zOrder": 10
+    },
+    "topRightLsLine2": {
+      "x": 430.67,
+      "y": 26.0,
+      "w": 80.0,
+      "h": 16.0,
+      "labelX": 430.67,
+      "yBase": 38.67,
+      "valX": 470.67,
+      "valRightX": 499.33,
+      "degX": 508.0,
+      "degY": 27.33,
+      "degR": 1.8,
+      "font": "mono",
+      "fontSize": 16,
+      "align": "left",
+      "color": "white",
+      "valueColor": "lsMagenta",
+      "zOrder": 10
+    },
+    "topRightLsLine3": {
+      "x": 468.0,
+      "y": 46.0,
+      "xRight": 497.33,
+      "yBase": 58.67,
+      "w": 30.0,
+      "h": 16.0,
+      "font": "mono",
+      "fontSize": 16,
+      "align": "right",
+      "color": "lsMagenta",
+      "zOrder": 10
+    },
+    "lsLocFlag": {
+      "x": 230.0,
+      "y": 322.0,
+      "cx": 255.5,
+      "yBase": 340.0,
+      "w": 52.0,
+      "h": 22.0,
+      "font": "mono",
+      "fontSize": 22,
+      "align": "center",
+      "color": "red",
+      "zOrder": 11
+    },
+    "lsGsFlag": {
+      "x": 490.0,
+      "y": 224.0,
+      "cx": 499.5,
+      "cy": 255.5,
+      "stepY": 22.0,
+      "w": 20.0,
+      "h": 64.0,
+      "font": "mono",
+      "fontSize": 20,
+      "align": "center",
+      "color": "red",
+      "zOrder": 11
+    },
+    "mapOverlay": {
+      "arcOuterRadiusPx": 327.85,
+      "arcClipHalfDeg": 50.21,
+      "roseNavOuterRadiusPx": 166.67,
+      "defaultColor": "lsMagenta",
+      "tunedColor": "cyan",
+      "labelFont": "mono",
+      "labelFontSize": 13,
+      "zOrder": 4
     },
     "innerDriftTicks": {
       "x": 169.0,
@@ -260,12 +453,12 @@
       "zOrder": 4
     },
     "arcRangeMarks": {
-      "halfLeftX": 125.5,
-      "halfRightX": 384.5,
+      "halfLeftX": 117.0,
+      "halfRightX2": 391.5,
       "halfYBase": 351.0,
-      "threeQuarterLeftX": 51.5,
-      "threeQuarterRightX": 457.0,
-      "threeQuarterYBase": 321.0,
+      "threeQuarterLeftX": 39.0,
+      "threeQuarterRightX2": 470.0,
+      "threeQuarterYBase": 320.5,
       "font": "mono",
       "fontSize": 15,
       "tracking": -0.5,
@@ -592,7 +785,15 @@
     { "name": "bottom_right_navaid", "x": 416, "y": 442, "w": 96, "h": 70 },
     { "name": "range_marks", "x": 132, "y": 294, "w": 112, "h": 84 },
     { "name": "center_msg_flag", "x": 156, "y": 136, "w": 200, "h": 86 },
-    { "name": "selftest_text", "x": 112, "y": 234, "w": 288, "h": 60 }
+    { "name": "selftest_text", "x": 112, "y": 234, "w": 288, "h": 60 },
+    { "name": "rose_ls_top_right", "x": 380, "y": 0, "w": 132, "h": 68 },
+    { "name": "rose_ls_gs_scale", "x": 484, "y": 152, "w": 28, "h": 208 },
+    { "name": "rose_ls_center_loc", "x": 144, "y": 156, "w": 224, "h": 196 },
+    { "name": "arc_top_lubber_digits", "x": 120, "y": 36, "w": 272, "h": 92 },
+    { "name": "arc_off_hdg_left", "x": 0, "y": 88, "w": 56, "h": 56 },
+    { "name": "arc_off_hdg_right", "x": 456, "y": 88, "w": 56, "h": 56 },
+    { "name": "arc_range_marks_wide", "x": 30, "y": 304, "w": 452, "h": 56 },
+    { "name": "map_overlay_symbols", "x": 120, "y": 150, "w": 272, "h": 180 }
   ],
   "qaColorProbes": {
     "rose_nav_normal": [
@@ -610,6 +811,27 @@
     ],
     "cold_dark": [
       { "name": "screen_black", "x": 256, "y": 256, "expectedHex": "#040405", "tol": 4 }
+    ],
+    "rose_ls_normal": [
+      { "name": "bg_corner", "x": 100, "y": 100, "expectedHex": "#040405", "tol": 4 },
+      { "name": "aircraft_center", "x": 256, "y": 256, "expectedHex": "#FFFF00", "tol": 12 },
+      { "name": "gs_ref_yellow", "x": 500, "y": 256, "expectedHex": "#FFFF00", "tol": 16 }
+    ],
+    "rose_ls_max_dev": [
+      { "name": "loc_bar_peg", "x": 354, "y": 230, "expectedHex": "#FF94FF", "tol": 24 },
+      { "name": "gs_ref_yellow", "x": 500, "y": 256, "expectedHex": "#FFFF00", "tol": 16 }
+    ],
+    "arc_normal": [
+      { "name": "bg_corner", "x": 80, "y": 400, "expectedHex": "#040405", "tol": 4 },
+      { "name": "aircraft_arc_center", "x": 256, "y": 417, "expectedHex": "#FFFF00", "tol": 16 },
+      { "name": "lubber_top", "x": 256, "y": 76, "expectedHex": "#FFFF00", "tol": 16 }
+    ],
+    "arc_hdg_bug_off_left": [
+      { "name": "aircraft_arc_center", "x": 256, "y": 417, "expectedHex": "#FFFF00", "tol": 16 }
+    ],
+    "arc_hdg_fail": [
+      { "name": "outer_red_arc", "x": 256, "y": 85, "expectedHex": "#FF0000", "tol": 24 },
+      { "name": "red_center_ring", "x": 256, "y": 411, "expectedHex": "#FF0000", "tol": 24 }
     ]
   },
   "qaScenarios": [
@@ -921,6 +1143,376 @@
         "vorToFrom": "TO",
         "p1": { "type": "ADF", "ident": "LC", "relDeg": 240 },
         "p2": { "type": "VOR", "freq": 116.90, "dme": 24.7, "relDeg": 0 }
+      }
+    },
+    {
+      "name": "rose_ls_normal",
+      "refFile": "rose_ls_normal.png",
+      "state": {
+        "mode": "ROSE LS",
+        "hdgDeg": 347,
+        "trkDeg": 349,
+        "selHdgDeg": 360,
+        "range": 10,
+        "gs": 142,
+        "tas": 144,
+        "windDir": 320,
+        "windSpd": 12,
+        "ilsSide": 2,
+        "ilsFreq": 109.50,
+        "ilsCrs": 348,
+        "ilsIdent": "IAB",
+        "ilsValid": true,
+        "locValid": true,
+        "gsValid": true,
+        "locDots": 0.5,
+        "gsDots": -0.5,
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 },
+        "p2": { "type": "ADF", "ident": "HS", "relDeg": 305 }
+      }
+    },
+    {
+      "name": "rose_ls_fo",
+      "refFile": "rose_ls_fo.png",
+      "state": {
+        "mode": "ROSE LS",
+        "hdgDeg": 347,
+        "trkDeg": 345,
+        "range": 10,
+        "gs": 141,
+        "tas": 144,
+        "windDir": 320,
+        "windSpd": 12,
+        "ilsSide": 1,
+        "ilsFreq": 109.50,
+        "ilsCrs": 348,
+        "ilsIdent": "IAB",
+        "ilsValid": true,
+        "locValid": true,
+        "gsValid": true,
+        "locDots": -0.8,
+        "gsDots": 0.6,
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 },
+        "p2": { "type": "ADF", "ident": "HS", "relDeg": 305 }
+      }
+    },
+    {
+      "name": "rose_ls_max_dev",
+      "refFile": "rose_ls_max_dev.png",
+      "state": {
+        "mode": "ROSE LS",
+        "hdgDeg": 347,
+        "trkDeg": 347,
+        "range": 10,
+        "gs": 142,
+        "tas": 144,
+        "windDir": 320,
+        "windSpd": 12,
+        "ilsSide": 2,
+        "ilsFreq": 109.50,
+        "ilsCrs": 348,
+        "ilsIdent": "IAB",
+        "ilsValid": true,
+        "locValid": true,
+        "gsValid": true,
+        "locDots": 3.5,
+        "gsDots": 3.5
+      }
+    },
+    {
+      "name": "rose_ls_no_signal",
+      "refFile": "rose_ls_no_signal.png",
+      "state": {
+        "mode": "ROSE LS",
+        "hdgDeg": 347,
+        "trkDeg": 348,
+        "range": 10,
+        "gs": 141,
+        "tas": 144,
+        "windDir": 320,
+        "windSpd": 12,
+        "ilsSide": 2,
+        "ilsFreq": 109.50,
+        "ilsCrs": 348,
+        "ilsIdent": "IAB",
+        "ilsValid": false
+      }
+    },
+    {
+      "name": "rose_ls_hdg_fail",
+      "refFile": "rose_ls_hdg_fail.png",
+      "state": {
+        "mode": "ROSE LS",
+        "hdgDeg": 347,
+        "hdgFail": true,
+        "range": 10,
+        "gs": 141,
+        "tas": 144,
+        "windDir": 320,
+        "windSpd": 12,
+        "ilsSide": 2,
+        "ilsFreq": 109.50,
+        "ilsCrs": 348,
+        "ilsIdent": "IAB",
+        "ilsValid": true,
+        "locValid": true,
+        "gsValid": true,
+        "locDots": 0.5,
+        "gsDots": -0.5,
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 },
+        "p2": { "type": "ADF", "ident": "HS", "relDeg": 305 }
+      }
+    },
+    {
+      "name": "arc_normal",
+      "refFile": "arc_normal.png",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 300,
+        "trkDeg": 305,
+        "selHdgDeg": 320,
+        "range": 20,
+        "gs": 390,
+        "tas": 424,
+        "windDir": 95,
+        "windSpd": 20,
+        "toWpt": "PIKAS",
+        "toWptBrg": 0,
+        "toWptEta": "00:00",
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 },
+        "p2": { "type": "ADF", "ident": "HS", "relDeg": 340 }
+      }
+    },
+    {
+      "name": "arc_range_10",
+      "refFile": "arc_range_10.png",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 300,
+        "trkDeg": 300,
+        "range": 10,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 0,
+        "toWptEta": "00:00",
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 }
+      }
+    },
+    {
+      "name": "arc_hdg_bug_off_left",
+      "refFile": "arc_hdg_bug_off_left.png",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 300,
+        "trkDeg": 300,
+        "selHdgDeg": 210,
+        "range": 20,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 0,
+        "toWptEta": "00:00"
+      }
+    },
+    {
+      "name": "arc_hdg_bug_off_right",
+      "refFile": "arc_hdg_bug_off_right.png",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 300,
+        "trkDeg": 300,
+        "selHdgDeg": 30,
+        "range": 20,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 0,
+        "toWptEta": "00:00"
+      }
+    },
+    {
+      "name": "arc_hdg_fail",
+      "refFile": "arc_hdg_fail.png",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 300,
+        "hdgFail": true,
+        "range": 20,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 0,
+        "toWptEta": "00:00",
+        "centerMsg": "MAP NOT AVAIL",
+        "centerMsgColor": "red",
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 },
+        "p2": { "type": "ADF", "ident": "HS", "relDeg": 305 }
+      }
+    },
+    {
+      "name": "arc_pointers_reciprocal",
+      "refFile": "arc_pointers_reciprocal.png",
+      "note": "Reference capture visibly omits the green wind arrow despite GS 458 / TAS 424 / 295 / 48; showWindArrow=false matches the reference PNG anomaly without altering windSpd > 2 physics elsewhere.",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 300,
+        "trkDeg": 300,
+        "range": 20,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "showWindArrow": false,
+        "toWpt": "PIKAS",
+        "toWptBrg": 0,
+        "toWptEta": "00:00",
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 12.0, "relDeg": 0 },
+        "p2": { "type": "ADF", "ident": "HS", "relDeg": 180 }
+      }
+    },
+    {
+      "name": "rose_ls_flags",
+      "note": "Synthetic QA target for FCOM DSC-31-45 red LOC and vertical G/S flags; refFile omitted because discrete receiver-failure ARINC words are not exposed by the reference capture tool.",
+      "state": {
+        "mode": "ROSE LS",
+        "hdgDeg": 347,
+        "trkDeg": 347,
+        "range": 10,
+        "gs": 141,
+        "tas": 144,
+        "windDir": 320,
+        "windSpd": 12,
+        "ilsSide": 2,
+        "ilsFreq": 109.50,
+        "ilsCrs": 348,
+        "ilsIdent": "IAB",
+        "ilsValid": false,
+        "locValid": false,
+        "gsValid": false,
+        "locFail": true,
+        "gsFail": true
+      }
+    },
+    {
+      "name": "arc_overlay_vord",
+      "note": "Synthetic QA target for FCOM DSC-31-45 VOR.D/VOR/DME magenta map overlays in ARC 40 NM; refFile omitted because background navdb symbols were not emitted in reference capture.",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 274,
+        "trkDeg": 276,
+        "range": 40,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 273,
+        "toWptEta": "17:47",
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 },
+        "mapSymbols": [
+          { "type": "vordme", "ident": "SHA", "xNm": -8.0, "yNm": 20.0, "color": "lsMagenta" },
+          { "type": "vor", "ident": "PDG", "xNm": 12.0, "yNm": 28.0, "color": "lsMagenta" },
+          { "type": "dme", "ident": "HGH", "xNm": 0.0, "yNm": 14.0, "color": "cyan" }
+        ]
+      }
+    },
+    {
+      "name": "arc_overlay_ndb",
+      "note": "Synthetic QA target for FCOM DSC-31-45 NDB magenta map overlays in ARC 40 NM; refFile omitted because background navdb symbols were not emitted in reference capture.",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 274,
+        "trkDeg": 276,
+        "range": 40,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 273,
+        "toWptEta": "17:47",
+        "mapSymbols": [
+          { "type": "ndb", "ident": "HS", "xNm": -10.0, "yNm": 18.0, "color": "lsMagenta" },
+          { "type": "ndb", "ident": "LC", "xNm": 11.0, "yNm": 25.0, "color": "lsMagenta" },
+          { "type": "ndb", "ident": "OUT", "xNm": 32.0, "yNm": 10.0, "color": "lsMagenta" }
+        ]
+      }
+    },
+    {
+      "name": "arc_overlay_wpt",
+      "note": "Synthetic QA target for FCOM DSC-31-45 WPT magenta map overlays in ARC 40 NM; refFile omitted because background navdb symbols were not emitted in reference capture.",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 274,
+        "trkDeg": 276,
+        "range": 40,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 273,
+        "toWptEta": "17:47",
+        "mapSymbols": [
+          { "type": "wpt", "ident": "PIKAS", "xNm": -0.3, "yNm": 16.0, "color": "white" },
+          { "type": "wpt", "ident": "ODULO", "xNm": -12.0, "yNm": 27.0, "color": "lsMagenta" },
+          { "type": "wpt", "ident": "MATNU", "xNm": 14.0, "yNm": 22.0, "color": "lsMagenta" }
+        ]
+      }
+    },
+    {
+      "name": "arc_overlay_arpt",
+      "note": "Synthetic QA target for FCOM DSC-31-45 ARPT magenta map overlays in ARC 40 NM; refFile omitted because background navdb symbols were not emitted in reference capture.",
+      "state": {
+        "mode": "ARC",
+        "hdgDeg": 274,
+        "trkDeg": 276,
+        "range": 40,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 273,
+        "toWptEta": "17:47",
+        "mapSymbols": [
+          { "type": "arpt", "ident": "ZSSS", "xNm": 6.0, "yNm": 24.0, "color": "lsMagenta" },
+          { "type": "arpt", "ident": "ZSPD", "xNm": -14.0, "yNm": 19.0, "color": "lsMagenta" }
+        ]
+      }
+    },
+    {
+      "name": "rose_nav_overlay_vord",
+      "note": "Synthetic QA target for FCOM DSC-31-45 VOR.D/NDB/WPT/ARPT overlays in ROSE NAV 40 NM; refFile omitted because background navdb symbols were not emitted in reference capture.",
+      "state": {
+        "mode": "ROSE NAV",
+        "hdgDeg": 274,
+        "trkDeg": 276,
+        "range": 40,
+        "gs": 458,
+        "tas": 424,
+        "windDir": 295,
+        "windSpd": 48,
+        "toWpt": "PIKAS",
+        "toWptBrg": 273,
+        "toWptEta": "17:47",
+        "p1": { "type": "VOR", "freq": 114.20, "dme": 18.4, "relDeg": 0 },
+        "mapSymbols": [
+          { "type": "vordme", "ident": "SHA", "xNm": -8.0, "yNm": 8.0, "color": "lsMagenta" },
+          { "type": "vor", "ident": "PDG", "xNm": 9.0, "yNm": -6.0, "color": "cyan" },
+          { "type": "ndb", "ident": "HS", "xNm": 7.0, "yNm": 9.0, "color": "lsMagenta" },
+          { "type": "wpt", "ident": "PIKAS", "xNm": -5.0, "yNm": -10.0, "color": "lsMagenta" },
+          { "type": "arpt", "ident": "ZSSS", "xNm": -12.0, "yNm": 1.0, "color": "lsMagenta" }
+        ]
       }
     }
   ]

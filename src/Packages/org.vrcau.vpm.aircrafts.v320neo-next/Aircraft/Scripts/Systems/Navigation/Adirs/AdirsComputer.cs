@@ -29,6 +29,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
         private AvionicsBusFloatDataIds _magneticTrackId;
         private AvionicsBusFloatDataIds _flightPathAngleId;
         private AvionicsBusVector3DataIds _windVectorId;
+        private AvionicsBusVector3DataIds _positionWorldId;
 
         private Transform _saccEntityTransform;
         private Rigidbody _vehicleRigidbody;
@@ -57,6 +58,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _magneticTrackId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_MagneticTrackDeg;
             _flightPathAngleId = AvionicsBusFloatDataIds.V32NN_Frequent_ADIRS_IR_1_FlightPathAngleDeg;
             _windVectorId = AvionicsBusVector3DataIds.V32NN_Frequent_ND_WindVector;
+            _positionWorldId = AvionicsBusVector3DataIds.V32NN_Frequent_ADIRS_IR_1_PositionWorld;
 
             _saccEntityTransform = airVehicle.EntityControl.transform;
             _vehicleRigidbody = airVehicle.EntityControl.GetComponent<Rigidbody>();
@@ -191,6 +193,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Navigation.Adirs
             _WriteFloat(_flightPathAngleId, flightPathAngleDeg);
 
             _WriteVector3(_windVectorId, airVehicle.FinalWind);
+            _WriteVector3(_positionWorldId, _saccEntityTransform.position);
         }
     }
 }

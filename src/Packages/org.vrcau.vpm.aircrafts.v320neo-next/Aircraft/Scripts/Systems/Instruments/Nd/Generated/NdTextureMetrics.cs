@@ -20,5 +20,17 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public const float CompassTick10LenPx = 7.40000000f;
         public const float CompassDigitRadiusPx = 187.00000000f;
         public const float CompassDigitFontSizePx = 15.00000000f;
+        public const int ArcCompassTexWidth = 2048;
+        public const int ArcCompassTexHeight = 2048;
+        public const float ArcCompassLogicalSize = 820.00000000f;
+        public const float ArcCompassCenterX = 1024.00000000f;
+        public const float ArcCompassCenterY = 1024.00000000f;
+        public const float ArcCompassOuterRadiusPx = 327.85000000f;
+        public const float ArcCompassRingStrokePx = 1.33000000f;
+        public const float ArcCompassTick5LenPx = 9.71000000f;
+        public const float ArcCompassTick10LenPx = 16.28000000f;
+        public const float ArcCompassDigitRadiusPx = 352.60000000f;
+        public const float ArcCompassDigitCardinalFontPx = 22.00000000f;
+        public const float ArcCompassDigitMinorFontPx = 14.50000000f;
     }
 }

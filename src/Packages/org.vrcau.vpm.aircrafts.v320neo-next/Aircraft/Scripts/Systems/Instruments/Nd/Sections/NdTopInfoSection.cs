@@ -16,7 +16,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public GameObject windArrowGo;
         public Transform windArrowPivot;
 
-        [Header("Top-Right ROSE NAV Waypoint (TODO bus)")]
+        [Header("Top-Right ROSE NAV / ARC Waypoint (TODO bus)")]
         public GameObject navWptGroupGo;
         public TextMeshProUGUI navWptText;
         public TextMeshProUGUI navWptBrgText;
@@ -29,11 +29,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         public TextMeshProUGUI vorCrsValText;
         public TextMeshProUGUI vorIdentText;
 
+        [Header("Top-Right ROSE LS Block (EIS2 Magenta)")]
+        public GameObject lsGroupGo;
+        public TextMeshProUGUI lsLabelText;
+        public TextMeshProUGUI lsFreqText;
+        public TextMeshProUGUI lsCrsValText;
+        public TextMeshProUGUI lsIdentText;
+
         private NdDataAdapter _data;
         private bool _initialized;
 
         private string[] _int0To999;
         private string[] _pad3;
+        private Color _colMagenta;
 
         private bool _lastTopLeftActive;
         private string _lastGs;
@@ -56,6 +64,15 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
         private string _lastVorCrs;
         private string _lastVorIdent;
 
+        private bool _lastLsActive;
+        private string _lastLsLabel;
+        private string _lastLsFreq;
+        private int _cachedLsFreqKhz;
+        private string _cachedLsFreqStr;
+        private string _lastLsCrs;
+        private int _lastLsCrsCol;
+        private string _lastLsIdent;
+
         public void _Initialize(NdDataAdapter data)
         {
             _data = data;
@@ -64,6 +81,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
 
             _int0To999 = NdUiHelpers.BuildIntTable(1000);
             _pad3 = NdUiHelpers.BuildPadded3Table(360);
+            _colMagenta = NdUiHelpers.GetLsMagenta();
             _ResetCache();
         }
 
@@ -83,6 +101,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             _cachedVorFreqStr = "---.--";
             _lastVorCrs = null;
             _lastVorIdent = null;
+            _lastLsLabel = null;
+            _lastLsFreq = null;
+            _cachedLsFreqKhz = -1;
+            _cachedLsFreqStr = "---.--";
+            _lastLsCrs = null;
+            _lastLsCrsCol = 0;
+            _lastLsIdent = null;
         }
 
         public bool _Tick(bool active, bool force)
@@ -95,6 +120,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             {
                 dirty |= NdUiHelpers.SetActiveIfChanged(navWptGroupGo, ref _lastNavWptActive, false, force);
                 dirty |= NdUiHelpers.SetActiveIfChanged(vorGroupGo, ref _lastVorActive, false, force);
+                dirty |= NdUiHelpers.SetActiveIfChanged(lsGroupGo, ref _lastLsActive, false, force);
                 return dirty;
             }
 
@@ -117,7 +143,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             }
 
             bool isVor = _data.isRoseVor;
-            bool showNavWpt = !isVor && !string.IsNullOrEmpty(_data.toWpt);
+            bool isLs = _data.isRoseLs;
+            bool showNavWpt = !isVor && !isLs && !string.IsNullOrEmpty(_data.toWpt);
             dirty |= NdUiHelpers.SetActiveIfChanged(navWptGroupGo, ref _lastNavWptActive, showNavWpt, force);
             if (showNavWpt)
             {
@@ -130,30 +157,42 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Nd
             if (isVor)
             {
                 dirty |= NdUiHelpers.SetTmpIfChanged(vorLabelText, ref _lastVorLabel, _data.vorSide == 2 ? "VOR2" : "VOR1", force);
-
-                string freqStr = FormatVorFreq(_data.vorFreqKhz);
+                string freqStr = FormatFreqKhz(_data.vorFreqKhz, ref _cachedVorFreqKhz, ref _cachedVorFreqStr);
                 dirty |= NdUiHelpers.SetTmpIfChanged(vorFreqText, ref _lastVorFreq, freqStr, force);
-
                 string crsStr = _data.vorCrsValid ? _pad3[Mathf.Clamp(_data.vorCrsDeg, 0, 359)] : "---";
                 dirty |= NdUiHelpers.SetTmpIfChanged(vorCrsValText, ref _lastVorCrs, crsStr, force);
                 dirty |= NdUiHelpers.SetTmpIfChanged(vorIdentText, ref _lastVorIdent, _data.vorIdent, force);
             }
 
+            dirty |= NdUiHelpers.SetActiveIfChanged(lsGroupGo, ref _lastLsActive, isLs, force);
+            if (isLs)
+            {
+                dirty |= NdUiHelpers.SetTmpIfChanged(lsLabelText, ref _lastLsLabel, _data.ilsSide == 1 ? "ILS1" : "ILS2", force);
+                string freqStr = FormatFreqKhz(_data.ilsFreqKhz, ref _cachedLsFreqKhz, ref _cachedLsFreqStr);
+                dirty |= NdUiHelpers.SetTmpIfChanged(lsFreqText, ref _lastLsFreq, freqStr, force);
+
+                string crsStr = _data.ilsCrsValid ? _pad3[Mathf.Clamp(_data.ilsCrsDeg, 0, 359)] : "---";
+                dirty |= NdUiHelpers.SetTmpIfChanged(lsCrsValText, ref _lastLsCrs, crsStr, force);
+                Color crsCol = _data.ilsCrsFail ? Color.red : _colMagenta;
+                dirty |= NdUiHelpers.SetTmpColorIfChanged(lsCrsValText, ref _lastLsCrsCol, crsCol, force);
+                dirty |= NdUiHelpers.SetTmpIfChanged(lsIdentText, ref _lastLsIdent, _data.ilsIdent, force);
+            }
+
             return dirty;
         }
 
-        private string FormatVorFreq(int khz)
+        private string FormatFreqKhz(int khz, ref int cachedKhz, ref string cachedStr)
         {
             if (khz <= 0) return "---.--";
-            if (khz != _cachedVorFreqKhz)
+            if (khz != cachedKhz)
             {
-                _cachedVorFreqKhz = khz;
+                cachedKhz = khz;
                 int mhz = khz / 1000;
                 int frac2 = (khz % 1000) / 10;
                 string fStr = frac2 < 10 ? "0" + frac2.ToString() : frac2.ToString();
-                _cachedVorFreqStr = mhz.ToString() + "<size=81%>." + fStr + "</size>";
+                cachedStr = mhz.ToString() + "<size=81%>." + fStr + "</size>";
             }
-            return _cachedVorFreqStr;
+            return cachedStr;
         }
     }
 }
