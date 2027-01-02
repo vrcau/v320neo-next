@@ -34,6 +34,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
         [NonSerialized] private bool _waitReleaseAfterSuppress;
         [NonSerialized] private byte _gestureState;
         [NonSerialized] private float _stateElapsed;
+        [NonSerialized] private bool _hasGroundedState;
+        [NonSerialized] private bool _wasGrounded;
 
         protected override void _OnAvionicsBusStart()
         {
@@ -84,9 +86,14 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
             }
 
             var triggerInput = Input.GetAxisRaw(triggerAxisName);
+            var isGrounded = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);
+            var releaseThreshold = isGrounded
+                ? Mathf.Min(triggerReleaseThreshold, brakeReleaseThreshold)
+                : triggerReleaseThreshold;
+
             if (_waitReleaseAfterSuppress)
             {
-                if (triggerInput <= triggerReleaseThreshold)
+                if (triggerInput <= releaseThreshold)
                 {
                     _waitReleaseAfterSuppress = false;
                 }
@@ -96,7 +103,124 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
                 }
             }
 
+            HandleGroundedModeTransition(isGrounded);
+
             var dt = Time.deltaTime;
+            if (isGrounded)
+            {
+                return HandleGroundVrInput(triggerInput, dt);
+            }
+
+            return HandleAirVrInput(triggerInput, dt);
+        }
+
+        private void HandleGroundedModeTransition(bool isGrounded)
+        {
+            if (_hasGroundedState && _wasGrounded != isGrounded)
+            {
+                if (isGrounded)
+                {
+                    // Air -> Ground
+                    if (_gestureState == StatePressPending || _gestureState == StateWaitSecondTap)
+                    {
+                        _DisconnectAutoPilot();
+                    }
+                }
+                else
+                {
+                    // Ground -> Air
+                    if (_gestureState == StatePressPending)
+                    {
+                        _gestureState = StateHoldingBrake;
+                        _stateElapsed = 0f;
+                    }
+                    else if (_gestureState == StateWaitSecondTap)
+                    {
+                        _gestureState = StateIdle;
+                        _stateElapsed = 0f;
+                    }
+                }
+            }
+
+            _wasGrounded = isGrounded;
+            _hasGroundedState = true;
+        }
+
+        private float HandleGroundVrInput(float triggerInput, float dt)
+        {
+            switch (_gestureState)
+            {
+                case StateIdle:
+                    if (triggerInput >= triggerPressThreshold)
+                    {
+                        _DisconnectAutoPilot();
+                        _gestureState = StatePressPending;
+                        _stateElapsed = 0f;
+                    }
+
+                    break;
+
+                case StatePressPending:
+                    if (triggerInput <= triggerReleaseThreshold)
+                    {
+                        _gestureState = StateWaitSecondTap;
+                        _stateElapsed = 0f;
+                    }
+                    else
+                    {
+                        _stateElapsed += dt;
+                        if (_stateElapsed >= holdThresholdSeconds)
+                        {
+                            _gestureState = StateHoldingBrake;
+                            _stateElapsed = 0f;
+                        }
+                    }
+
+                    break;
+
+                case StateHoldingBrake:
+                    if (triggerInput <= brakeReleaseThreshold)
+                    {
+                        _gestureState = StateIdle;
+                        _stateElapsed = 0f;
+                    }
+
+                    break;
+
+                case StateWaitSecondTap:
+                    if (triggerInput >= triggerPressThreshold)
+                    {
+                        _ToggleParkBrake();
+                        _gestureState = StateDoubleTapConsumed;
+                        _stateElapsed = 0f;
+                    }
+                    else
+                    {
+                        _stateElapsed += dt;
+                        if (_stateElapsed >= doubleTapWindowSeconds)
+                        {
+                            _gestureState = StateIdle;
+                            _stateElapsed = 0f;
+                        }
+                    }
+
+                    break;
+
+                case StateDoubleTapConsumed:
+                    if (triggerInput <= triggerReleaseThreshold)
+                    {
+                        _gestureState = StateIdle;
+                        _stateElapsed = 0f;
+                    }
+
+                    break;
+            }
+
+            return triggerInput > brakeReleaseThreshold ? Mathf.Clamp01(triggerInput) : 0f;
+        }
+
+        private float HandleAirVrInput(float triggerInput, float dt)
+        {
             switch (_gestureState)
             {
                 case StateIdle:
@@ -172,6 +296,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.TriggerAction
         {
             _gestureState = StateIdle;
             _stateElapsed = 0f;
+            _hasGroundedState = false;
+            _wasGrounded = false;
         }
 
         #endregion
