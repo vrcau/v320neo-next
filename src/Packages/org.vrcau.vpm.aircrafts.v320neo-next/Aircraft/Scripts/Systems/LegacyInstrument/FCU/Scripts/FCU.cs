@@ -98,6 +98,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
         public int TargetHeadingOrTrackDeg => _isBusReady ? _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg) : DefaultHeadingDeg;
         public int TargetAltitudeFt => _isBusReady ? _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt) : DefaultAltitudeFt;
         public int AltitudeStepFt => (_isBusReady && _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100)) ? 100 : 1000;
+        public bool IsMetricAltOn => _isBusReady && _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn);
         public int TargetVsFpm => _isBusReady ? _ReadInt(AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm) : DefaultVsFpm;
         public float TargetFpaDeg => _isBusReady ? _ReadFloat(AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg) : DefaultFpaDeg;
         public bool IsTrkFpaMode => _isBusReady && _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
@@ -210,6 +211,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode, false);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsMachMode, false);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100, false);
+            _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn, false);
         }
 
         private void PublishFcuEvent(AvionicsBusOwnerEventIds id)
@@ -321,6 +323,12 @@ namespace VAU.V320NeoNext.Runtime.Systems.LegacyInstrument.FCU.Scripts
             if (!_isBusReady) return;
             var currentIs100 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100, !currentIs100);
+        }
+
+        public void ToggleMetricAlt()
+        {
+            if (!_isBusReady) return;
+            _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn, !IsMetricAltOn);
         }
 
         public void PushAltitudeKnob() => PublishFcuEvent(AvionicsBusOwnerEventIds.V32NN_Event_FCU_PushAltitude);

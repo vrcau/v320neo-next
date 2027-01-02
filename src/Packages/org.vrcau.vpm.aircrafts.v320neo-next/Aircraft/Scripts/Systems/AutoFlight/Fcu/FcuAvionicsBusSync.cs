@@ -20,6 +20,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Fcu
         [UdonSynced] private bool _isTrkFpaMode;
         [UdonSynced] private bool _isMachMode;
         [UdonSynced] private bool _altitudeStepIs100;
+        [UdonSynced] private bool _isMetricAltOn;
 
         private bool _isApplyingRemoteData;
 
@@ -43,6 +44,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Fcu
                 nameof(_OnSubscribedValueChanged));
             _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100,
                 nameof(_OnSubscribedValueChanged));
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn,
+                nameof(_OnSubscribedValueChanged));
         }
 
         public void _OnSubscribedValueChanged()
@@ -59,6 +62,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Fcu
             _isTrkFpaMode = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode);
             _isMachMode = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsMachMode);
             _altitudeStepIs100 = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100);
+            _isMetricAltOn = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn);
             RequestSerialization();
         }
 
@@ -75,6 +79,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.AutoFlight.Fcu
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsTrkFpaMode, _isTrkFpaMode);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_IsMachMode, _isMachMode);
             _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100, _altitudeStepIs100);
+            _WriteAndNotifyBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn, _isMetricAltOn);
 
             _isApplyingRemoteData = false;
         }

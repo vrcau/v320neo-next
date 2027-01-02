@@ -19,6 +19,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private const int QNH_MAX_HPA = 1099;
         private const int INHG_MIN_H = 2650;
         private const int INHG_MAX_H = 3250;
+        private const int METRIC_MIN_STEP = -61;
         private const int METRIC_MAX_STEP = 1600;
         private const float ALT_TAPE_HALF_H = 138.33f;
 
@@ -115,8 +116,10 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private int _lastAltTargetIdx;
         private bool _lastMetricTopAct;
         private bool _lastMetricBotAct;
+        private bool _lastMetricBotAmber;
         private int _lastMetricIdx;
         private int _lastMetricTgtIdx;
+        private int _lastMetricTgtColor;
         private bool _lastBaroStdAct;
         private bool _lastBaroQnhAct;
         private int _lastBaroQnhIdx;
@@ -151,7 +154,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 _altTargetTable = PfdUiHelpers.BuildAltTargetTable(ALT_HIGH_MAX_HUNDREDS);
                 _qnhTable = PfdUiHelpers.BuildIntTable(QNH_MIN_HPA, QNH_MAX_HPA);
                 _inHgTable = PfdUiHelpers.BuildInHgTable(INHG_MIN_H, INHG_MAX_H);
-                _metricAltTable = PfdUiHelpers.BuildMetricTable(METRIC_MAX_STEP);
+                _metricAltTable = PfdUiHelpers.BuildMetricValueTable(METRIC_MIN_STEP, METRIC_MAX_STEP);
                 _lastAltLabelY = new float[ALT_LABEL_COUNT];
                 _lastAltLabelAct = new bool[ALT_LABEL_COUNT];
                 _lastAltLabelIdx = new int[ALT_LABEL_COUNT];
@@ -163,6 +166,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         public void _ResetCache()
         {
             _lastMetricTgtIdx = int.MinValue;
+            _lastMetricTgtColor = -1;
             _lastAltBugY = PfdUiHelpers.InvalidFloat;
             _lastAltGndBarY = PfdUiHelpers.InvalidFloat;
             _lastAltGndBarH = PfdUiHelpers.InvalidFloat;
@@ -459,18 +463,33 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             if (PfdUiHelpers.SetActiveIfChanged(metricAltBottomBox, ref _lastMetricBotAct, showMetric, force)) dirty = true;
             if (showMetric)
             {
-                int mIdx = Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(0f, altFt) * 0.3048f / 10f), 0, METRIC_MAX_STEP);
+                int mStep = Mathf.Clamp(Mathf.RoundToInt(altFt * 0.3048f / 10f), METRIC_MIN_STEP, METRIC_MAX_STEP);
+                int mIdx = mStep - METRIC_MIN_STEP;
                 if (force || mIdx != _lastMetricIdx)
                 {
                     _lastMetricIdx = mIdx;
                     if (metricAltBottomText != null) metricAltBottomText.text = _metricAltTable[mIdx];
                     dirty = true;
                 }
-                int tgtMIdx = Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(0f, tgtAlt) * 0.3048f / 10f), 0, METRIC_MAX_STEP);
+                if (metricAltBottomText != null && (force || belowMda != _lastMetricBotAmber))
+                {
+                    _lastMetricBotAmber = belowMda;
+                    metricAltBottomText.color = belowMda ? _colAmber : _colGreen;
+                    dirty = true;
+                }
+                int tgtMStep = Mathf.Clamp(Mathf.RoundToInt(tgtAlt * 0.3048f / 10f), METRIC_MIN_STEP, METRIC_MAX_STEP);
+                int tgtMIdx = tgtMStep - METRIC_MIN_STEP;
                 if (force || tgtMIdx != _lastMetricTgtIdx)
                 {
                     _lastMetricTgtIdx = tgtMIdx;
                     if (metricAltTopText != null) metricAltTopText.text = _metricAltTable[tgtMIdx];
+                    dirty = true;
+                }
+                int tgtColKey = mag ? 2 : (gsCap ? 1 : 0);
+                if (metricAltTopText != null && (force || tgtColKey != _lastMetricTgtColor))
+                {
+                    _lastMetricTgtColor = tgtColKey;
+                    metricAltTopText.color = tgtColKey == 2 ? _colMagenta : (tgtColKey == 1 ? _colWhite : _colCyan);
                     dirty = true;
                 }
             }

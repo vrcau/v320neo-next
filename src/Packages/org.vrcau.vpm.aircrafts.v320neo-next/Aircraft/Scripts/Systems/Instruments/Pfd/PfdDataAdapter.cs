@@ -311,7 +311,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private AvionicsBusIntDataIds _baroQnhId;
         private AvionicsBusBoolDataIds _baroStdId;
         private AvionicsBusBoolDataIds _baroInHgId;
-        private AvionicsBusBoolDataIds _metricAltId;
 
         private void EnsureIds()
         {
@@ -330,9 +329,6 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _baroInHgId = isRightSide
                 ? AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_BaroIsInHg
                 : AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_BaroIsInHg;
-            _metricAltId = isRightSide
-                ? AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Right_Sync_MetricAltOn
-                : AvionicsBusBoolDataIds.V32NN_Infrequent_EFIS_Left_Sync_MetricAltOn;
         }
 
         private void ResolveLegacyGlue()
@@ -423,7 +419,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             baroQnhHpa = qnh > 0 ? qnh : 1013;
             baroIsStd = _ReadBool(_baroStdId);
             baroIsInHg = _ReadBool(_baroInHgId);
-            metricAltOn = _ReadBool(_metricAltId);
+            metricAltOn = _ReadBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn);
             baroHide = false;
 
             onGround = _ReadBool(AvionicsBusBoolDataIds.Sim_Frequent_Grounded);

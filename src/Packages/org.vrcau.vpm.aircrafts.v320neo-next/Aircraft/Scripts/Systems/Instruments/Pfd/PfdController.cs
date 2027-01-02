@@ -1,6 +1,7 @@
 using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
+using VAU.V320NeoNext.Runtime.Bus;
 using VAU.V320NeoNext.Runtime.Systems.IndicatingRecording.DisplaySystem;
 
 namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
@@ -57,6 +58,20 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             if (headingSection != null) headingSection._Initialize(dataAdapter, headingTapeMaterial);
             if (lsIlsSection != null) lsIlsSection._Initialize(dataAdapter);
             if (overlaySection != null) overlaySection._Initialize(dataAdapter);
+        }
+
+        protected override void _OnAvionicsBusStart()
+        {
+            _SubscribeBool(AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn, nameof(_OnFcuMetricAltChanged));
+        }
+
+        public void _OnFcuMetricAltChanged()
+        {
+            if (!gameObject.activeInHierarchy) return;
+            if (_TickDisplay(0f))
+            {
+                _NotifyDirty();
+            }
         }
 
         public override void _ForceRefresh()

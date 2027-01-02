@@ -20,6 +20,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private const int ALT_MIN_STEP = -4;
         private const int ALT_MAX_STEP = 100;
         private const int ALT_HIGH_MAX_HUNDREDS = 500;
+        private const int METRIC_MIN_STEP = -61;
+        private const int METRIC_MAX_STEP = 1600;
         private const int MACH_MIN_HUNDREDTHS = 45;
         private const int MACH_MAX_HUNDREDTHS = 99;
         private const int QNH_MIN_HPA = 900;
@@ -93,6 +95,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         public TextMeshProUGUI baroText;
         public TextMeshProUGUI altHighDigitsText;
         public GameObject altNegBadge;
+        public GameObject metricAltBox;
+        public TextMeshProUGUI metricAltValueText;
 
         public GameObject initGroup;
         public TextMeshProUGUI initTimerText;
@@ -127,6 +131,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private string[] _spdBugTable;
         private string[] _altBugTable;
         private string[] _absHundredsTable;
+        private string[] _metricAltTable;
         private string[] _machTable;
         private string[] _qnhTable;
         private string[] _initTimerTable;
@@ -182,6 +187,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
         private int _lastAltHighIdx;
         private bool _lastAltHighActive;
         private bool _lastAltNegActive;
+        private bool _lastMetricAltActive;
+        private int _lastMetricAltIdx;
 
         private bool _lastInitActive;
         private int _lastInitSec;
@@ -221,6 +228,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _spdBugTable = BuildPadded3Table(IsisDataAdapter.SPD_BUG_MAX_KT + 1);
             _altBugTable = BuildAltBug5Table(IsisDataAdapter.ALT_BUG_MAX_HUNDREDS + 1);
             _absHundredsTable = BuildAbsHundredsTable(ALT_HIGH_MAX_HUNDREDS);
+            _metricAltTable = BuildMetricValueTable(METRIC_MIN_STEP, METRIC_MAX_STEP);
             _machTable = BuildMachTable(MACH_MIN_HUNDREDTHS, MACH_MAX_HUNDREDTHS);
             _qnhTable = BuildQnhTable(QNH_MIN_HPA, QNH_MAX_HPA);
             _initTimerTable = BuildInitTimerTable(INIT_MAX_SEC);
@@ -258,6 +266,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             _lastMachIdx = int.MinValue;
             _lastBaroQnhIdx = int.MinValue;
             _lastAltHighIdx = int.MinValue;
+            _lastMetricAltIdx = int.MinValue;
             _lastInitSec = int.MinValue;
             _lastAttResetSec = int.MinValue;
             _lastBrightness = INVALID_FLOAT;
@@ -643,6 +652,19 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             }
             if (SetActiveIfChanged(altNegBadge, ref _lastAltNegActive, altValid && isNegAlt, force)) rtDirty = true;
 
+            if (SetActiveIfChanged(metricAltBox, ref _lastMetricAltActive, altValid, force)) rtDirty = true;
+            if (altValid && metricAltValueText != null)
+            {
+                int mStep = Mathf.Clamp(Mathf.RoundToInt(clampedAlt * 0.3048f / 10.0f), METRIC_MIN_STEP, METRIC_MAX_STEP);
+                int mIdx = mStep - METRIC_MIN_STEP;
+                if (force || mIdx != _lastMetricAltIdx)
+                {
+                    _lastMetricAltIdx = mIdx;
+                    metricAltValueText.text = _metricAltTable[mIdx];
+                    rtDirty = true;
+                }
+            }
+
             if (SetActiveIfChanged(initGroup, ref _lastInitActive, init, force)) rtDirty = true;
             if (init && initTimerText != null)
             {
@@ -964,6 +986,18 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Isis
             for (int i = 0; i < count; i++)
             {
                 table[i] = i.ToString();
+            }
+            return table;
+        }
+
+        private static string[] BuildMetricValueTable(int minStep, int maxStep)
+        {
+            int count = maxStep - minStep + 1;
+            if (count <= 0) return new string[0];
+            string[] table = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                table[i] = ((minStep + i) * 10).ToString();
             }
             return table;
         }

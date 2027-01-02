@@ -292,7 +292,7 @@
     "altDrumYellowBox": { "x": 379.33, "y": 236.67, "w": 72.0, "h": 48.0 },
     "altDrumRightSubBox": { "x": 434.0, "y": 236.67, "w": 17.33, "h": 48.0 },
     "altTargetTop": { "x": 380.0, "y": 105.33, "w": 56.0, "h": 14.67 },
-    "metricAltTop": { "x": 278.0, "y": 105.33, "w": 72.0, "h": 14.67 },
+    "metricAltTop": { "x": 274.0, "y": 105.33, "w": 78.0, "h": 16.0 },
     "metricAltBottomBox": { "x": 375.33, "y": 451.33, "w": 95.33, "h": 24.67 },
     "baroStdBox": { "x": 402.0, "y": 424.0, "w": 43.33, "h": 24.67 },
     "baroQnhBox": { "x": 382.0, "y": 424.0, "w": 94.67, "h": 28.0 },
@@ -682,6 +682,45 @@
           ],
           "c5": [
             { "text": "AP1+2", "color": "white", "box": true },
+            { "text": "1 FD 2", "color": "white", "box": true },
+            { "text": "A/THR", "color": "white", "box": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "metric_alt_overflow",
+      "refFile": "013_metric_alt_overflow.png",
+      "state": {
+        "pitchDeg": 2.3,
+        "rollDeg": 0.0,
+        "iasKt": 265.0,
+        "altFt": 0.0,
+        "hdgDeg": 274.1,
+        "vsFpm": -100.0,
+        "fdOn": true,
+        "lsOn": true,
+        "locDots": 0.0,
+        "gsDots": 0.0,
+        "mach": 0.78,
+        "metricAltOn": true,
+        "targetAlt": "FL 390",
+        "targetAltColor": "white",
+        "targetSpd": 350.0,
+        "greenDotKt": 228.0,
+        "vfeNextKt": 234.0,
+        "vmaxKt": 302.0,
+        "ilsIdent": "IAB",
+        "ilsFreq": "109.50",
+        "hdgBugDeg": 180.0,
+        "trkDeg": 276.1,
+        "ilsCrsDeg": 274.1,
+        "fma": {
+          "c1": [{ "text": "MACH", "color": "green", "box": true }],
+          "c2": [{ "text": "G/S", "color": "green", "box": true }],
+          "c3": [{ "text": "LOC", "color": "green", "box": true }],
+          "c5": [
+            { "text": "AP1", "color": "white", "box": true },
             { "text": "1 FD 2", "color": "white", "box": true },
             { "text": "A/THR", "color": "white", "box": true }
           ]

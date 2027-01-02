@@ -123,5 +123,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             for (int i = 0; i <= maxStep; i++) t[i] = (i * 10).ToString() + " M";
             return t;
         }
+
+        public static string[] BuildMetricValueTable(int minStep, int maxStep)
+        {
+            int count = maxStep - minStep + 1;
+            string[] t = new string[count];
+            for (int i = 0; i < count; i++) t[i] = ((minStep + i) * 10).ToString();
+            return t;
+        }
     }
 }

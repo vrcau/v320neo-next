@@ -423,6 +423,8 @@ namespace VAU.V320NeoNext.Runtime.Bus
         V32NN_Infrequent_RMP_2_Sync_PowerOn,
         V32NN_Infrequent_RMP_SelIndicatorOn,
 
+        V32NN_Infrequent_FCU_Sync_MetricAltOn,
+
         // Avionics Bus
         Count
     }
