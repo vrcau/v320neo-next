@@ -47,6 +47,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             int targetHdg = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedHeadingOrTrackDeg];
             int targetAlt = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedAltitudeFt];
             bool isAltStep100 = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_AltitudeStepIs100];
+            bool isMetricAlt = bools[(int)AvionicsBusBoolDataIds.V32NN_Infrequent_FCU_Sync_MetricAltOn];
             int targetVs = ints[(int)AvionicsBusIntDataIds.V32NN_Infrequent_FCU_Sync_SelectedVerticalSpeedFpm];
             float targetFpa = floats[(int)AvionicsBusFloatDataIds.V32NN_Infrequent_FCU_Sync_SelectedFpaDeg];
 
@@ -80,7 +81,7 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             EditorGUILayout.LabelField(
                 $"SPD: {(isMach ? $"M{targetMach:F2}" : $"{targetSpd} KT")} | " +
                 $"{(isTrkFpa ? "TRK" : "HDG")}: {(hdgDashed ? "---" : $"{targetHdg:D3}°")} | " +
-                $"ALT: {targetAlt:D5} FT | " +
+                $"ALT: {targetAlt:D5} FT | METRIC: {(isMetricAlt ? "ON" : "OFF")} | " +
                 $"V/S: {targetVs:+0000;-0000;+0000} | FPA: {targetFpa:+0.0;-0.0;+0.0}°"
             );
 
@@ -116,6 +117,12 @@ namespace VAU.V320NeoNext.Editor.InspectorEditor.AutoFlight
             {
                 SendEvent(fcuUdon, nameof(FCU.ToggleAltitudeStep));
             }
+            GUI.backgroundColor = isMetricAlt ? Color.cyan : Color.white;
+            if (GUILayout.Button("METRIC ALT"))
+            {
+                SendEvent(fcuUdon, nameof(FCU.ToggleMetricAlt));
+            }
+            GUI.backgroundColor = Color.white;
             EditorGUILayout.EndHorizontal();
 
             EditorGUILayout.BeginHorizontal();

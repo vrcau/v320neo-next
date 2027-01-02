@@ -30,6 +30,7 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
         public const int IdLocBtn = 16;
         public const int IdApprBtn = 17;
         public const int IdExpedBtn = 18;
+        public const int IdMetricAltBtn = 19;
 
         public override void _OnControlAction(int controlId, byte action, float value)
         {
@@ -95,6 +96,9 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
                 case IdExpedBtn:
                     if (action == CockpitControlActions.PrimaryPress) fcu.PressEXPED();
                     break;
+                case IdMetricAltBtn:
+                    if (action == CockpitControlActions.PrimaryPress) fcu.ToggleMetricAlt();
+                    break;
             }
         }
 
@@ -134,6 +138,8 @@ namespace VAU.V320NeoNext.Runtime.InputSystem.CockpitInteraction.Handlers
                     return fcu.IsApprArmedOrActive ? "ACTIVE" : "OFF";
                 case IdExpedBtn:
                     return fcu.IsExpedActive ? "ON" : "OFF";
+                case IdMetricAltBtn:
+                    return fcu.IsMetricAltOn ? "ON" : "OFF";
                 default:
                     return "";
             }
