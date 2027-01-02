@@ -555,7 +555,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             fdRollDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetRollDeg);
             fdPitchOffsetPx = 0f;
             fpdPitchDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_TargetFpaDeg);
-            fpdBankDeg = fdRollDeg;
+            fpdBankDeg = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_RollErrorDeg);
             yawBarNorm = _ReadFloat(AvionicsBusFloatDataIds.V32NN_Frequent_FlightDirector_YawBarNormalized);
             byte fdFlags = _ReadByte(AvionicsBusByteDataIds.V32NN_Infrequent_AutoFlight_Sync_FdCommandValidFlags);
             showFdPitchBar = (fdFlags & FdCommandValidFlags.PitchBarValid) != 0;

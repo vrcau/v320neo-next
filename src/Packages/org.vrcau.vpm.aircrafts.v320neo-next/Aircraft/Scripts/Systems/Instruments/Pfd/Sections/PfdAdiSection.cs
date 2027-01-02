@@ -93,6 +93,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
         private float _lastFpvY;
         private float _lastFpdX;
         private float _lastFpdY;
+        private float _lastFpdTiltZ;
         private bool _lastWingsDim;
         private bool _lastWingsDimAlt;
         private bool _lastAcCenterBg;
@@ -136,6 +137,7 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             _lastFpvY = PfdUiHelpers.InvalidFloat;
             _lastFpdX = PfdUiHelpers.InvalidFloat;
             _lastFpdY = PfdUiHelpers.InvalidFloat;
+            _lastFpdTiltZ = PfdUiHelpers.InvalidFloat;
             _lastRaIdx = int.MinValue;
         }
 
@@ -167,7 +169,8 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 : -PfdTextureMetrics.AdiCapLimitPx;
             float capBotPx = -botY;
 
-            Vector4 p0 = new Vector4(pitchDeg, rollDeg * Mathf.Deg2Rad, 2.0f, attValid ? 0f : 1f);
+            float rollRad = rollDeg * Mathf.Deg2Rad;
+            Vector4 p0 = new Vector4(pitchDeg, rollRad, 2.0f, attValid ? 0f : 1f);
             Vector4 cap = new Vector4(1.0f, capTopPx, capBotPx, PfdTextureMetrics.AdiCapLinePx);
             float hdgPhase10 = hdgDeg - Mathf.Floor(hdgDeg / 10f) * 10f;
             Vector4 htick = new Vector4(hdgPhase10, PfdTextureMetrics.HdgPxPerDeg, 6.0f, 1.5f);
@@ -314,8 +317,13 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
             if (fpdCircle != null && PfdUiHelpers.SetActiveIfChanged(fpdCircle.gameObject, ref _lastFpdActive, showFpd, force)) dirty = true;
             if (showBird)
             {
-                float fpvY = Mathf.Clamp(PfdPitchToPx(_dataAdapter.fpvPitchDeg) - horizonPx, -100f, 100f);
-                float fpvX = Mathf.Clamp(_dataAdapter.fpvDriftDeg * 4.0f, -90f, 90f);
+                float driftPx = Mathf.Clamp(_dataAdapter.fpvDriftDeg, -21f, 21f) * PfdTextureMetrics.HdgPxPerDeg;
+                float fpvH = PfdPitchToPx(_dataAdapter.fpvPitchDeg) - horizonPx;
+                float cosR = Mathf.Cos(rollRad);
+                float sinR = Mathf.Sin(rollRad);
+
+                float fpvX = Mathf.Clamp(driftPx * cosR - fpvH * sinR, -90f, 90f);
+                float fpvY = Mathf.Clamp(driftPx * sinR + fpvH * cosR, -100f, 100f);
                 if (fpvBird != null && (force || Mathf.Abs(fpvX - _lastFpvX) > PfdUiHelpers.DirtyEps || Mathf.Abs(fpvY - _lastFpvY) > PfdUiHelpers.DirtyEps))
                 {
                     _lastFpvX = fpvX;
@@ -325,13 +333,21 @@ namespace VAU.V320NeoNext.Runtime.Systems.Instruments.Pfd
                 }
                 if (fpdCircle != null && showFpd)
                 {
-                    float fpdY = Mathf.Clamp(PfdPitchToPx(_dataAdapter.fpdPitchDeg) - horizonPx, -100f, 100f);
-                    float fpdX = Mathf.Clamp(fpvX + _dataAdapter.fpdBankDeg * 1.5f, -90f, 90f);
+                    float fpdH = PfdPitchToPx(_dataAdapter.fpdPitchDeg) - horizonPx;
+                    float fpdX = Mathf.Clamp(driftPx * cosR - fpdH * sinR, -90f, 90f);
+                    float fpdY = Mathf.Clamp(driftPx * sinR + fpdH * cosR, -100f, 100f);
                     if (force || Mathf.Abs(fpdX - _lastFpdX) > PfdUiHelpers.DirtyEps || Mathf.Abs(fpdY - _lastFpdY) > PfdUiHelpers.DirtyEps)
                     {
                         _lastFpdX = fpdX;
                         _lastFpdY = fpdY;
                         fpdCircle.localPosition = new Vector3(fpdX, fpdY, 0f);
+                        dirty = true;
+                    }
+                    float fpdTiltZ = -Mathf.Clamp(_dataAdapter.fpdBankDeg, -45f, 45f) * 0.77f;
+                    if (force || Mathf.Abs(fpdTiltZ - _lastFpdTiltZ) > PfdUiHelpers.DirtyEps)
+                    {
+                        _lastFpdTiltZ = fpdTiltZ;
+                        fpdCircle.localRotation = Quaternion.Euler(0f, 0f, fpdTiltZ);
                         dirty = true;
                     }
                 }
